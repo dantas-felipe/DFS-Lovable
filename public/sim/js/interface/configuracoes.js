@@ -199,6 +199,7 @@
     map(v) { S.view.map = v === '1'; try { if (inFlight()) mapOn = S.view.map; } catch (e) { /* menu */ } },
     mouseFly(v) { S.inp.mouseFly = v === '1'; applyInput(); },
     invert(v) { S.inp.invert = v === '1'; },
+    fmode(v) { const on = v === 'assist'; S.inp.rudder = on; S.inp.assist = on; applyInput(); },   // ASSISTIDO / REALISTA: liga ou desliga as duas assistências juntas
     rudder(v) { S.inp.rudder = v === '1'; applyInput(); },
     assist(v) { S.inp.assist = v === '1'; applyInput(); },
     tmode(v) { S.time.mode = v; applyTime(true); },
@@ -249,6 +250,7 @@
       slider('dead', 'Zona morta do controle', 'Ignora pequenos desvios do analógico parado', !I.pad) +
       row('Eixo vertical', 'Vale para mouse, controle e toque (teclado não muda)', seg('invert', [['0', 'NORMAL'], ['1', 'INVERTIDO']], b01(I.invert))) +
       sec('ASSISTÊNCIAS') +
+      row('Modo de voo', 'ASSISTIDO: leme automático + assistente de nariz · REALISTA: tudo manual (compense com PgUp/PgDn, coordene com Q/E)', seg('fmode', [['assist', 'ASSISTIDO'], ['real', 'REALISTA']], I.rudder && I.assist ? 'assist' : !I.rudder && !I.assist ? 'real' : '')) +
       row('Leme automático', 'Coordena as curvas em voo (tecla K)', seg('rudder', OO, b01(I.rudder))) +
       row('Assistente de nariz', 'Mantém a atitude longitudinal (tecla T)', seg('assist', OO, b01(I.assist))) +
       sec('ATALHOS DO TECLADO') +
@@ -379,6 +381,7 @@
 
   window.DFS_SET = {
     open: openWin, close, get isOpen() { return isOpen; },
+    setInputMode(mode) { S.inp.rudder = S.inp.assist = mode !== 'real'; applyInput(); save(); },   // usado por js/controles/modo-de-voo.js
     atcWx() {   // o rádio ATC lê o vento/QNH que o jogador escolheu (no clima real ele continua lendo o dado real)
       if (S.wx.mode !== 'manual') return null;
       try { return { windDir: windDir, windKt: windKt, gustKt: Math.round(windKt * (WX[S.wx.key] || WX.clear).gust), press: 1013 }; } catch (e) { return null; }
