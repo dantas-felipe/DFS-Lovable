@@ -61,13 +61,13 @@
     window.DFS_ACT.mix = (v) => setMix(v);
     window.DFS_ACT.mag = (cmd) => cycleMag(cmd);
     if (typeof window.DFS_UI === 'function' && !window.DFS_UI.__motor) {
-      const ui0 = window.DFS_UI;
-      window.DFS_UI = () => Object.assign(ui0(), {
+      const ui0 = window.DFS_UI, ui1 = () => Object.assign(ui0(), {
         mixV: Math.round((Number.isFinite(P.mix) ? P.mix : 1) * 100),
         mixTxt: avail() ? mixTxt(Number.isFinite(P.mix) ? P.mix : 1) : 'N/D',
         magTxt: avail() ? (MAGL[P.mag] || 'BOTH') : 'N/D',
       });
-      window.DFS_UI.__motor = true;
+      for (const k of Object.keys(ui0)) if (k.indexOf('__') === 0) ui1[k] = ui0[k];   // preserva as marcas de outros módulos (evita embrulhar de novo)
+      ui1.__motor = true; window.DFS_UI = ui1;
     }
   }
   install();

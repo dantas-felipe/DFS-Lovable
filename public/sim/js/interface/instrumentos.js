@@ -457,6 +457,6 @@ function updateInfo() {
     <div class="sec env"><div class="st">AMBIENTE</div>${R('Tempo', `${WX[wxKey].name} · ${wx.vis >= 20000 ? '>20' : (wx.vis / 1000).toFixed(1)} km`)}${R('Vento', `${pad3((windDir + MAGVAR) % 360)}° / ${Math.round(windKt)} kt`)}${R('Vento (alt.)', waTxt)}${R('Hora', fmtTime(timeOfDay))}</div>
     <div class="sec prog"><div class="st">PROGRESSO</div>${R('Aeródromos', `${visited}/${airports.length}`)}${R('Pontos', score)}</div>`;
   const pill = (t, on) => `<span class="pill${on ? ' on' : ''}">${t}</span>`;
-  $('tr').innerHTML = pill({ cockpit: 'COCKPIT', chase: 'PERSEGUIÇÃO', tail: 'TRASEIRA', side: 'LATERAL', orbit: 'LIVRE' }[camMode], 1) + pill('MOUSE', mouseFly) + pill('SOM', Sound.on) + pill(fps + ' FPS', 0);
+  $('tr').innerHTML = pill({ cockpit: 'COCKPIT', chase: 'PERSEGUIÇÃO', tail: 'TRASEIRA', side: 'LATERAL', orbit: 'LIVRE' }[camMode], 1) + pill(pitchAssist && autoRudder ? 'ASSISTIDO' : !pitchAssist && !autoRudder ? 'REALISTA' : 'ASSIST. PARCIAL', !pitchAssist && !autoRudder) + pill('MOUSE', mouseFly) + pill('SOM', Sound.on) + pill(fps + ' FPS', 0);
   $('mapLabel').textContent = `raio ${(MAP_RANGES[mapZoom] / 1852).toFixed(1)} NM · N`;
 }
