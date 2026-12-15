@@ -60,7 +60,7 @@
   var thrUp = function () { thr.dragging = false; T.thr = null; };
   thr.addEventListener('pointerup', thrUp); thr.addEventListener('pointercancel', thrUp);
   // manche virtual (para baixo = puxa)
-  var st = $('tStick'), kn = $('tKnob'), R = 48, curve = function (v) { return Math.sign(v) * Math.pow(Math.abs(v), 1.25); };
+  var st = $('tStick'), kn = $('tKnob'), R = 48, curve = function (v) { return window.DFS_RESP ? DFS_RESP.curve(v) : Math.sign(v) * Math.pow(Math.abs(v), 1.25); };
   var moveStick = function (e) {
     var r = st.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2), l = Math.hypot(dx, dy);
     if (l > R) { dx *= R / l; dy *= R / l; }

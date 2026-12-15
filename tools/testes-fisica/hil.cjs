@@ -4,7 +4,7 @@
    sem vento e sem desenho. Serve para provar propriedades do voo (estabilidade, resposta a comandos) antes de mudar o jogo.
    Uso: const { makeSim, trimNewton } = await require('./hil.cjs').ready(); const sim = makeSim(); trimNewton(sim, 90); sim.step(120*30); sim.state() */
 const { ROOT, fs, vm, loadThree } = require('./util.cjs');
-const FILES = ['js/nucleo/dfs-seguro.js', 'js/nucleo/utilitarios.js', 'js/clima/atmosfera.js', 'js/aviao/seguranca-fisica.js', 'js/aviao/modelo-de-voo.js', 'js/aviao/peso-balanceamento.js', 'js/aviao/motor.js', 'js/aviao/frota.js'];
+const FILES = ['js/nucleo/dfs-seguro.js', 'js/nucleo/utilitarios.js', 'js/clima/atmosfera.js', 'js/aviao/seguranca-fisica.js', 'js/aviao/modelo-de-voo.js', 'js/aviao/peso-balanceamento.js', 'js/aviao/motor.js', 'js/controles/resposta-comandos.js', 'js/aviao/frota.js'];
 let THREE = null;
 function stub() { const f = function () { return p; }; const p = new Proxy(f, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'then' ? undefined : k === 'length' ? 0 : p), set: () => true, apply: () => p, construct: () => p, has: () => true }); return p; }
 function makeCtx(preset) {

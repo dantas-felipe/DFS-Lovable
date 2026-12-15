@@ -28,7 +28,7 @@ function readInput() {
   }
   const T = window.DFS_TOUCH;   // controles de toque (celular)
   if (T && useTouch) {
-    if (T.pitch || T.roll || T.yaw) { pitch = clamp(pitch + T.pitch * inv, -1, 1); roll = clamp(roll + T.roll, -1, 1); yaw = clamp(yaw + T.yaw, -1, 1); analog = true; }
+    if (T.pitch || T.roll || T.yaw) { const tg = window.DFS_RESP ? DFS_RESP.touchGain() : 1; pitch = clamp(pitch + T.pitch * inv * tg, -1, 1); roll = clamp(roll + T.roll * tg, -1, 1); yaw = clamp(yaw + T.yaw * tg, -1, 1); analog = true; }
     if (T.thr !== null) thrAbs = T.thr;
   }
   const gp = usePad && navigator.getGamepads ? [...navigator.getGamepads()].find((g) => g && g.connected) : null;
