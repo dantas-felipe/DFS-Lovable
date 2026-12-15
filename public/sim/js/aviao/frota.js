@@ -130,7 +130,8 @@ function physicsStep(dt) {
   const raw = readInput();
   const ramp = (cur, tgt, up, back) => cur + clamp(tgt - cur, -(tgt ? up : back) * dt, (tgt ? up : back) * dt);
   if (raw.analog) P.inp = { pitch: raw.pitch, roll: raw.roll, yaw: raw.yaw };
-  else P.inp = { pitch: ramp(P.inp.pitch, raw.pitch, 0.7, 2.5), roll: ramp(P.inp.roll, raw.roll, 1.8, 4), yaw: ramp(P.inp.yaw, raw.yaw, 2.2, 4) };
+  else { const rr = window.DFS_RESP ? DFS_RESP.rates() : { pitch: [0.7, 2.5], roll: [1.8, 4], yaw: [2.2, 4] };   // Configurações › Resposta dos comandos (Normal = 0,7/1,8/2,2)
+    P.inp = { pitch: ramp(P.inp.pitch, raw.pitch, rr.pitch[0], rr.pitch[1]), roll: ramp(P.inp.roll, raw.roll, rr.roll[0], rr.roll[1]), yaw: ramp(P.inp.yaw, raw.yaw, rr.yaw[0], rr.yaw[1]) }; }
   const inp = P.inp;
   if (AP.on) apStep(dt, inp, raw);   // piloto automático: assume pitch/roll
   // Assistente longitudinal: acompanha o comando do piloto e segura a última atitude ao soltar o manche.

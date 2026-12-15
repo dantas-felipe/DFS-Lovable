@@ -16,6 +16,7 @@ node tools/testes-fisica/estabilidade.test.cjs  # um arquivo
 | `clima-e2e.test.cjs` | `weather.js` ponta a ponta com `fetch` simulado (inclui falha da requisição de altitude) |
 | `magnetismo.test.cjs` | Declinação magnética por posição (UTM × Mercator), temperatura ao nível do mar, vento magnético do ATC |
 | `estabilidade.test.cjs` | **Bancada de física**: compensa o avião por Newton e prova estabilidade sem assistências (manche solto, fugóide, curva, arremetida) |
+| `resposta.test.cjs` | Resposta dos comandos (Suave · Normal · Ágil): tempo até 30° de inclinação e +10° de nariz no teclado; o analógico não muda |
 | `interface.test.cjs` | Menu lateral e teclas (jsdom): mistura, magnetos e modo de voo |
 
 ## A bancada (`hil.cjs`)

@@ -21,7 +21,7 @@
   const DEFAULTS = () => ({
     gfx: { preset: 'high', over: {} },                                                  // over: ajustes finos sobre a predefinição
     view: { fov: 72, bright: 1, fps: false, hud: false, map: false },
-    inp: { kb: true, mouse: true, pad: true, touch: true, mouseFly: false, sens: 1, dead: 0.08, invert: false, rudder: true, assist: true },
+    inp: { kb: true, mouse: true, pad: true, touch: true, mouseFly: false, sens: 1, dead: 0.08, invert: false, rudder: true, assist: true, resp: 'normal', tsens: 1 },
     time: { mode: 'real', hour: 12, speed: 0, cur: 12 },                                // speed: 0 parado · 1 / 10 / 60 = × tempo real
     wx: { mode: 'real', key: 'clear', windAuto: true, windKt: 8, windDir: 90 },         // windDir no mesmo referencial do HUD (magnético)
   });
@@ -46,6 +46,8 @@
   const S = merge(DEFAULTS(), saved);
   S.gfx.over = cleanOver(saved && saved.gfx && saved.gfx.over);
   if (!['low', 'med', 'high'].includes(S.gfx.preset)) S.gfx.preset = 'high';
+  if (!['soft', 'normal', 'agile'].includes(S.inp.resp)) S.inp.resp = 'normal';
+  S.inp.tsens = Math.max(0.5, Math.min(2, S.inp.tsens));
   S.time.cur = S.time.hour;
   const save = () => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) { /* sem armazenamento */ } };
   window.DFS_INPUT = S.inp;               // lido a cada quadro por readInput()
@@ -182,6 +184,7 @@
               set(v) { S.gfx.over.clouds = v / 100; try { QUAL[qual].clouds = v / 100; } catch (e) { warn('nuvens', e); } } },
     bright: { min: 60, max: 150, step: 5, get: () => Math.round(S.view.bright * 100), fmt: (v) => v + '%', set(v) { S.view.bright = v / 100; applyView(); } },
     fov:    { min: 40, max: 90, step: 1, get: () => Math.round(S.view.fov), fmt: (v) => v + '°', set(v) { S.view.fov = v; applyView(); } },
+    tsens:  { min: 50, max: 200, step: 5, get: () => Math.round(S.inp.tsens * 100), fmt: (v) => v + '%', set(v) { S.inp.tsens = v / 100; } },
     sens:   { min: 30, max: 200, step: 5, get: () => Math.round(S.inp.sens * 100), fmt: (v) => v + '%', set(v) { S.inp.sens = v / 100; } },
     dead:   { min: 0, max: 25, step: 1, get: () => Math.round(S.inp.dead * 100), fmt: (v) => v + '%', set(v) { S.inp.dead = v / 100; } },
     tclock: { min: 0, max: 1435, step: 5, get: () => Math.round(S.time.hour * 60 / 5) * 5, fmt: (v) => hhmm(v / 60),
@@ -199,6 +202,7 @@
     map(v) { S.view.map = v === '1'; try { if (inFlight()) mapOn = S.view.map; } catch (e) { /* menu */ } },
     mouseFly(v) { S.inp.mouseFly = v === '1'; applyInput(); },
     invert(v) { S.inp.invert = v === '1'; },
+    resp(v) { S.inp.resp = ['soft', 'normal', 'agile'].includes(v) ? v : 'normal'; },   // SUAVE / NORMAL / ÁGIL (js/controles/resposta-comandos.js)
     fmode(v) { const on = v === 'assist'; S.inp.rudder = on; S.inp.assist = on; applyInput(); },   // ASSISTIDO / REALISTA: liga ou desliga as duas assistências juntas
     rudder(v) { S.inp.rudder = v === '1'; applyInput(); },
     assist(v) { S.inp.assist = v === '1'; applyInput(); },
@@ -245,6 +249,8 @@
       note('Desligar um dispositivo ignora só os comandos de <b>voo</b> dele. <b>Esc</b>, <b>P</b> e os menus continuam funcionando.' + (pn ? '' : ' Para usar um controle, conecte-o e mova um analógico.')) +
       sec('MOUSE') +
       row('Manche no mouse', 'Mouse abaixo do centro puxa o nariz (tecla M)', seg('mouseFly', OO, b01(I.mouseFly)), !I.mouse) +
+      row('Resposta dos comandos', 'SUAVE: comandos entram devagar · NORMAL: padrão · ÁGIL: teclado e toque respondem mais rápido (a física do avião não muda)', seg('resp', [['soft', 'SUAVE'], ['normal', 'NORMAL'], ['agile', 'ÁGIL']], I.resp)) +
+      slider('tsens', 'Sensibilidade do toque', 'Quanto o manche virtual responde ao arrasto do dedo', !I.touch) +
       slider('sens', 'Sensibilidade do mouse', 'Quanto o manche responde ao movimento', !I.mouse) +
       sec('CONTROLE E ANALÓGICOS') +
       slider('dead', 'Zona morta do controle', 'Ignora pequenos desvios do analógico parado', !I.pad) +
