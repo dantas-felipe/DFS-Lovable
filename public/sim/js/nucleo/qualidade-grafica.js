@@ -2,8 +2,9 @@
 /* =========================================================================
    QUALIDADE GRÁFICA (Baixa / Média / Alta)
    ========================================================================= */
+const TOUCH = matchMedia('(pointer: coarse)').matches;
 const QUAL = {
-  low:  { name: 'Baixa', shadows: false, smap: 1024, pr: 1.0,  treeR: 1500, clouds: 0.45, tex: 512 },
+  low:  { name: 'Baixa', shadows: false, smap: 1024, pr: TOUCH ? 0.75 : 1.0, treeR: TOUCH ? 900 : 1500, clouds: TOUCH ? 0.25 : 0.45, tex: 512 },
   med:  { name: 'Média', shadows: true,  smap: 1024, pr: 1.25, treeR: 2200, clouds: 0.75, tex: 1024 },
   high: { name: 'Alta',  shadows: true,  smap: 2048, pr: 1.5,  treeR: 2600, clouds: 1.0, tex: 2048 },
 };

@@ -3,7 +3,7 @@
    RENDERIZADOR, CENA, CÉU
    ========================================================================= */
 const canvas = $('scene');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, logarithmicDepthBuffer: true, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !matchMedia('(pointer: coarse)').matches, logarithmicDepthBuffer: true, powerPreference: 'high-performance' });
 let pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
 let BASE_PR = pixelRatio;
 renderer.setPixelRatio(pixelRatio);
