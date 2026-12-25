@@ -53,3 +53,6 @@
     #railR { top: min(calc(56px + 210px * var(--s)), calc(100% - 320px - env(safe-area-inset-bottom))); }
     .is-touch #railR { top: min(calc(14px + 170px * var(--s)), calc(100% - 300px - env(safe-area-inset-bottom))); }
   }
+
+/* celular: o freio de estacionamento fica acima dos pedais, fora do menu da direita */
+.is-touch #pBrake { left: calc(86px + env(safe-area-inset-left)); right: auto; bottom: calc(114px + env(safe-area-inset-bottom)); width: 56px; height: 56px; }
