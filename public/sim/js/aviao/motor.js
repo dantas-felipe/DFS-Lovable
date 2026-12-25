@@ -1,4 +1,10 @@
 'use strict';
+/* combustível por tanque (seletor-combustivel.js); sem ele, vale o total */
+function hasFuel(P) { return typeof window !== 'undefined' && window.DFS_FUEL ? window.DFS_FUEL.has(P) : P.fuel > 0; }
+function burnFuel(P, amount) {
+  if (typeof window !== 'undefined' && window.DFS_FUEL) window.DFS_FUEL.burn(P, amount);
+  else P.fuel = Math.max(0, P.fuel - amount);
+}
 /* ========================================================================
    PROPULSÃO V11.6.1 + MOTOR C172 REALISTA (V12.2)
    - C172: modelo novo (computeC172): IO-360-L2A com hélice de passo fixo. O RPM sai do equilíbrio de
@@ -67,8 +73,8 @@ const DFS_ENGINE = (() => {
     e.torque = running ? (C172.ratedPowerW * e.power) / Math.max(2 * Math.PI * e.rpm / 60, 20) : 0;
     P.rpm = e.rpm;
     P.pf = running ? clamp01(e.power) : starting ? 0.03 * starter : 0;
-    if (running) P.fuel = Math.max(0, P.fuel - e.ff * dt / Math.max(AC.mf, 1));
-    if (P.fuel <= 0 && running) { P.engine = 'off'; P.pf = 0; }
+    if (running) burnFuel(P, e.ff * dt / Math.max(AC.mf, 1));
+    if (!hasFuel(P) && running) { P.engine = 'off'; P.pf = 0; }
     P.engineData = { type:'piston', map:e.map, cht:e.cht, oilT:e.oilT, oilP:e.oilP, fuelFlow:e.ff, power:e.power, torque:e.torque, torqueNm:e.torque, thrust:0 };
     return e;
   }
@@ -117,7 +123,7 @@ const DFS_ENGINE = (() => {
   let legacy = false;
   try { legacy = /[?&]motor=(classico|clássico|legado|legacy)/i.test((window.location && window.location.search) || ''); } catch (e) { /* sem location */ }
   const say = (m) => { try { if (typeof toast === 'function') toast(m, 3.6); } catch (e) { /* sem HUD */ } };
-  const whyNoFire = (P, phi) => P.fuel <= 0 ? 'sem combustível' : P.mag === 'off' ? 'magnetos em OFF' : P.mix < 0.08 ? 'mistura em corte (IDLE CUT-OFF)' : phi < 1 ? 'mistura pobre demais' : 'mistura rica demais para esta altitude';
+  const whyNoFire = (P, phi) => !hasFuel(P) ? 'sem combustível no tanque selecionado' : P.mag === 'off' ? 'magnetos em OFF' : P.mix < 0.08 ? 'mistura em corte (IDLE CUT-OFF)' : phi < 1 ? 'mistura pobre demais' : 'mistura rica demais para esta altitude';
 
   function computeC172New(dt, P, AC, V, rho) {
     const e = P.engineState || (P.engineState = {});
@@ -139,7 +145,7 @@ const DFS_ENGINE = (() => {
     const rf = e.rpm / 2700;
     // combustão: mistura × magnetos
     const phi = phiOf(P.mix, sigma);
-    const fmix = P.fuel > 0 ? mixPowerFactor(phi) : 0, fmag = magFactor(P.mag, mf);
+    const fmix = hasFuel(P) ? mixPowerFactor(phi) : 0, fmag = magFactor(P.mag, mf);
     const fire = running && fmix * fmag > ENG172.fireMin;
     // torque do motor × torque da hélice → aceleração angular
     const ind = fire ? ENG172.indK * pr * Math.pow(tfrac, ENG172.mapExp) * rf * tf * fmix * fmag : 0;   // ∝ pressão ambiente; a borboleta fechada perde mais que linear
@@ -164,7 +170,7 @@ const DFS_ENGINE = (() => {
     // consumo: vazão de ar (cilindrada × rpm × densidade no coletor) × φ × relação estequiométrica
     const air = rho * tfrac * ENG172.dispM3 * ENG172.etaVol * (e.rpm / 120);
     e.ff += ((alive ? air * phi * ENG172.stoich : 0) - e.ff) * Math.min(1, dt * 6);
-    if (alive) P.fuel = Math.max(0, P.fuel - e.ff * dt / Math.max(AC.mf, 1));
+    if (alive) burnFuel(P, e.ff * dt / Math.max(AC.mf, 1));
     // temperaturas
     const load = alive ? clamp01(Pnet / PR) : 0;
     const bell = Math.exp(-Math.pow((phi - 0.98) / 0.30, 2));                                     // EGT: pico perto da mistura estequiométrica
@@ -251,8 +257,8 @@ const DFS_ENGINE = (() => {
     e.ff = running ? PA46.ffIdle + (PA46.ffMax - PA46.ffIdle) * Math.pow(e.power, 1.10) : 0;
     e.oilT += ((running ? 70 + 55 * e.power : 20) - e.oilT) * Math.min(1, dt * (running ? 0.008 : 0.002));
     e.oilP = running ? clamp(0.45 + 0.55 * e.power, 0.05, 1.2) : 0;
-    if (running) P.fuel = Math.max(0, P.fuel - e.ff * dt / Math.max(AC.mf, 1));
-    if (P.fuel <= 0 && running) { P.engine = 'off'; P.pf = 0; }
+    if (running) burnFuel(P, e.ff * dt / Math.max(AC.mf, 1));
+    if (!hasFuel(P) && running) { P.engine = 'off'; P.pf = 0; }
     P.rpm = safe(e.np);
     P.pf = running ? clamp01(e.power) : starting ? 0.02 * starter : 0;
     P.engineData = { type:'turboprop', map:e.ng, ng:e.ng, np:e.np, itt:e.itt, oilT:e.oilT, oilP:e.oilP, fuelFlow:e.ff, power:e.power, torque:e.torque, torqueNm:e.torqueNm, propPitch:e.propPitch, thrust:e.thrust, beta:beta, feather:e.feather, reverse:e.reverse, J:J, pitchRad:pitchRad };
@@ -267,7 +273,7 @@ const DFS_ENGINE = (() => {
     compute,
     isLegacy: () => legacy,
     /** Motivo pelo qual a partida não vai pegar (ou null): usado para não anunciar "motor funcionando" à toa. */
-    startBlocked: (P) => (legacy || (window.DFS_CURRENT_AIRCRAFT || 'c172') === 'pa46') ? null : (P.fuel <= 0 ? 'sem combustível' : P.mag === 'off' ? 'magnetos em OFF' : (Number.isFinite(P.mix) && P.mix < 0.08) ? 'mistura em corte' : null),
+    startBlocked: (P) => (legacy || (window.DFS_CURRENT_AIRCRAFT || 'c172') === 'pa46') ? null : (!hasFuel(P) ? 'sem combustível no tanque selecionado' : P.mag === 'off' ? 'magnetos em OFF' : (Number.isFinite(P.mix) && P.mix < 0.08) ? 'mistura em corte' : null),
     setLegacy: (v) => { legacy = !!v; },
     // internos expostos para testes e ajustes finos
     c172: { PROP: PROP172, ENG: ENG172, MIX_TABLE, MAGS, propCT, propCP, phiOf, mixPowerFactor, magFactor, computeNew: computeC172New, computeLegacy: computeC172Legacy },

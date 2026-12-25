@@ -243,6 +243,7 @@ function setupAircraft(gltf) {
     m.position.copy(Gp(x, y, 0.765)); AV.root.add(m); AV.interior.push(m);
     AV.gauges[key] = { cv, ctx: cv.getContext('2d'), tex, mat }; gaugeMeshes[key] = m;
   });
+  if (window.DFS_FUEL) DFS_FUEL.install({ root: AV.root, interior: AV.interior, Gp, S });
   if (window.DFS_COCKPIT) DFS_COCKPIT.install({ model, root: AV.root, interior: AV.interior, Gp, S, gaugeMeshes });   // painel novo (painel-c172.js); se não carregar, vale o antigo
   buildAircraftLights(Gp(0, 0.9, 2.7));
   LIV.prepare();
