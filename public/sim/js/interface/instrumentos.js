@@ -354,7 +354,7 @@ function updateCockpitGauges(tgt) {
   const brg = tgt ? bearingTo(tgt) : 0;
   gaugeCanvas('gauge_hdg', (c, S) => drawHeading(c, S / 2, S / 2, S * 0.48, hdg, brg));
   gaugeCanvas('gauge_rpm', (c, S) => drawRPM(c, S / 2, S / 2, S * 0.48, P.rpm));
-  gaugeCanvas('gauge_fuel', (c, S) => drawSmallGauge(c, S / 2, S / 2, S * 0.48, 'COMB.', [[P.fuel * 0.98, 'E', -1], [P.fuel, 'D', 1]]));
+  gaugeCanvas('gauge_fuel', (c, S) => drawSmallGauge(c, S / 2, S / 2, S * 0.48, 'COMB.', (() => { const t = window.DFS_FUEL ? DFS_FUEL.levels(P) : { left: P.fuel, right: P.fuel }; return [[t.left, 'E', -1], [t.right, 'D', 1]]; })()));
   const oilT = P.engine === 'on' ? 0.45 + 0.25 * P.pf : 0.1;
   gaugeCanvas('gauge_oil', (c, S) => drawSmallGauge(c, S / 2, S / 2, S * 0.48, 'ÓLEO', [[oilT, 'T', -1], [P.engine === 'on' ? 0.55 + 0.2 * P.pf : 0, 'P', 1]]));
   const nav = window.DFS_NAVSYS ? window.DFS_NAVSYS.update() : null;

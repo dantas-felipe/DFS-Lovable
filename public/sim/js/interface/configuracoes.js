@@ -131,6 +131,10 @@
       if (isOpen && tab === 'gfx') renderPane();
       return r;
     };
+    // celular: passa uma única vez para a qualidade Baixa (depois vale a escolha do piloto)
+    if (matchMedia('(pointer: coarse)').matches && !localStorage.getItem('dfs_fps_v1')) {
+      S.gfx.preset = 'low'; S.gfx.over = {}; save(); localStorage.setItem('dfs_fps_v1', '1');
+    }
     if (QUAL[S.gfx.preset]) qual = S.gfx.preset;   // o init() chama applyQuality(qual) já com a predefinição salva
   } catch (e) { warn('qualidade', e); }
   function applyView() {
