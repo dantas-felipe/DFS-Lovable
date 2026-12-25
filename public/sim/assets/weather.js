@@ -75,7 +75,10 @@
       if (!Number.isFinite(d.elev)) { try { d.elev = Math.max(0, heightAt(P.pos.x, P.pos.z)); } catch (e) { d.elev = 0; } }
       st.last = { lat: ll[0], lon: ll[1], t: now }; window.DFS_WX_SET(d, !L);
     })
-      .catch(() => { st.retryAt = now + 20000; }).finally(() => { st.busy = false; });
+      .catch(() => {
+      st.retryAt = now + 20000;
+      if (!st.warned && window.toast) { st.warned = true; window.toast('Sem meteorologia real no momento: usando tempo sem chuva', 5); }
+    }).finally(() => { st.busy = false; });
   }
   setInterval(tick, 4000);
   window.DFSW = { refresh() { st.last = null; st.retryAt = 0; }, parseAloft };
