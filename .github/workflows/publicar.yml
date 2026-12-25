@@ -1,0 +1,42 @@
+name: Publicar no GitHub Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trazer os modelos para o repositório
+        run: |
+          set -e
+          dir=public/sim/assets/aircraft
+          mkdir -p $dir
+          baixar() {
+            [ -f "$dir/$1" ] || curl -fL --retry 3 -o "$dir/$1" "$2"
+            test "$(stat -c %s "$dir/$1")" = "$3"
+          }
+          baixar cessna172.glb https://raw.githubusercontent.com/dantas-felipe/Dantas-Flight-Simulator/main/assets/aircraft/cessna172.glb 26230112
+          baixar meridian.glb https://dantas-flight-simulator.lovable.app/__l5e/assets-v1/14370e5e-741a-4b1a-beda-c3ce36c40fe9/meridian.glb 22131920
+          sed -i -E "s#'/__l5e/[^']*/(cessna172|meridian)\.glb'#'assets/aircraft/\1.glb'#" public/sim/js/boot/asset-urls.js
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add public/sim
+          git diff --cached --quiet || { git commit -m "Modelos dos aviões no repositório" && git push; }
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public/sim
+      - id: deploy
+        uses: actions/deploy-pages@v4
