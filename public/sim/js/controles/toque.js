@@ -74,14 +74,44 @@
   $('help').addEventListener('click', function () { tap('KeyH'); });
   // olhar ao redor: arrastar um dedo na cena (simula o botão direito do mouse)
   var cv = $('scene'), lookId = null;
+  // no cockpit: dois dedos na cena dão zoom (pinça); um dedo olha ao redor
+  var fingers = new Map(), pinch = null, baseFov = null;
+  var gap = function () { var p = Array.from(fingers.values()); return Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y); };
+  var lookEnd = function () { if (lookId !== null) { lookId = null; window.dispatchEvent(new MouseEvent('mouseup', { button: 2 })); } };
   cv.addEventListener('touchstart', function (e) { e.preventDefault(); }, { passive: false });
   cv.addEventListener('pointerdown', function (e) {
-    if (e.pointerType === 'mouse' || lookId !== null) return; lookId = e.pointerId;
-    cv.dispatchEvent(new MouseEvent('mousedown', { button: 2, clientX: e.clientX, clientY: e.clientY, bubbles: true }));
+    if (e.pointerType === 'mouse') return;
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    try { cv.setPointerCapture(e.pointerId); } catch (err) { /* ponteiro já solto */ }
+    if (fingers.size === 2 && camMode === 'cockpit') {
+      lookEnd();
+      if (baseFov === null) baseFov = camera.fov;
+      pinch = { gap: Math.max(gap(), 1), fov: camera.fov };
+    } else if (fingers.size === 1) {
+      lookId = e.pointerId;
+      cv.dispatchEvent(new MouseEvent('mousedown', { button: 2, clientX: e.clientX, clientY: e.clientY, bubbles: true }));
+    }
   });
-  cv.addEventListener('pointermove', function (e) { if (e.pointerId === lookId) window.dispatchEvent(new MouseEvent('mousemove', { clientX: e.clientX, clientY: e.clientY })); });
-  var lookUp = function (e) { if (e.pointerId === lookId) { lookId = null; window.dispatchEvent(new MouseEvent('mouseup', { button: 2 })); } };
+  cv.addEventListener('pointermove', function (e) {
+    if (!fingers.has(e.pointerId)) return;
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && fingers.size >= 2) {
+      // afastar os dedos aproxima a imagem (campo de visão menor)
+      var t = Math.tan(pinch.fov * Math.PI / 360) * pinch.gap / Math.max(gap(), 1);
+      camera.fov = Math.min(90, Math.max(30, Math.atan(t) * 360 / Math.PI));
+      camera.updateProjectionMatrix();
+    } else if (e.pointerId === lookId) window.dispatchEvent(new MouseEvent('mousemove', { clientX: e.clientX, clientY: e.clientY }));
+  });
+  var lookUp = function (e) {
+    fingers.delete(e.pointerId);
+    if (fingers.size < 2) pinch = null;
+    if (e.pointerId === lookId) lookEnd();
+  };
   cv.addEventListener('pointerup', lookUp); cv.addEventListener('pointercancel', lookUp);
+  // fora do cockpit, volta o campo de visão normal
+  setInterval(function () {
+    if (baseFov !== null && camMode !== 'cockpit') { camera.fov = baseFov; baseFov = null; camera.updateProjectionMatrix(); }
+  }, 200);
   // leituras da manete
   var lastH = '', lastT = '';
   (function loop() {
