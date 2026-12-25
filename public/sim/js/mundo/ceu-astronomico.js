@@ -488,7 +488,7 @@ NuHya 10 49.6 -16 11 3.11 1.20
   setTimeout(() => { try { bakeMilkyWay(); } catch (e) { console.warn('Via Láctea:', e); } }, 60);
 
   /* --- Lua --- */
-  const MOON_URLS = ['assets/lua.jpg', 'https://unpkg.com/three@0.160.0/examples/textures/planets/moon_1024.jpg'];
+  const MOON_URLS = ['assets/lua.jpg'];
   const moonMat = new THREE.ShaderMaterial({
     uniforms: { uMap: { value: null }, uSun: { value: new THREE.Vector3(1, 0, 0) }, uBright: { value: 3.2 }, uAlpha: { value: 1 }, uEarth: { value: 0 }, uTint: { value: new THREE.Color(1, 1, 1) } },
     transparent: true, depthWrite: false, depthTest: true, fog: false, toneMapped: false,
