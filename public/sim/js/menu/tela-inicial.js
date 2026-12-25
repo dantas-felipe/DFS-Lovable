@@ -11,7 +11,14 @@
   #start .hm-card{background:rgba(8,18,32,.72);border:1px solid rgba(255,255,255,.14);border-radius:14px;backdrop-filter:blur(8px)}
   #start #startBtn{background:linear-gradient(90deg,#f0a020,#ffc247);color:#17110a;border:0}
   #start #startBtn *{color:#17110a;stroke:#17110a}
-  #start #startBtn svg *{fill:none}`;
+  #start #startBtn svg *{fill:none}
+  /* os três modos precisam caber entre o logo e o rodapé sem cortar o texto */
+  #start .hm-logo img{height:max(48px,calc(19 * var(--u)))}
+  #start .hm-left{gap:calc(2 * var(--u))}
+  #start .hm-title{margin:0;font-size:clamp(20px,5.5vh,36px)}
+  #start .hm-card{flex:none;height:auto;min-height:max(46px,calc(12 * var(--u)));padding-top:6px;padding-bottom:6px}
+  #start .hm-card .hm-t{white-space:normal}
+  #start .hm-card:not(.hm-free) .hm-t{font-size:max(12px,calc(3.1 * var(--u)))}`;
   document.head.appendChild(css);
 
   const title = document.createElement('h1');
