@@ -15,9 +15,8 @@ let wxKey = 'clear', flash = 0, nextFlash = 6;
 const wx = Object.assign({}, WX.clear);
 const wxGray = new THREE.Color();
 function realHours() { try { if (sel.open) return 11.5; } catch (e) { /* tela de seleção ainda não criada */ } const d = new Date(); return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600; }   // hora local real do jogador
-function wxWeights(h) {   // probabilidades realistas por horário (neblina de madrugada/manhã, pancadas à tarde)
-  const dawn = h >= 3 && h < 10, pm = h >= 13 && h < 19, eve = h >= 19 && h < 23;
-  return { clear: 0.40, cloudy: 0.28, fog: dawn ? 0.16 : 0, rain: 0.16 + (pm ? 0.06 : 0), storm: 0.03 + (pm ? 0.09 : eve ? 0.03 : 0) };
+function wxWeights() {   // sem dado real, nunca inventa chuva, trovoada nem neblina (só no modo manual)
+  return { clear: 0.65, cloudy: 0.35, fog: 0, rain: 0, storm: 0 };
 }
 const WX_NEXT = { clear: ['clear', 'cloudy', 'fog'], cloudy: ['clear', 'cloudy', 'rain', 'fog'], fog: ['fog', 'clear', 'cloudy'], rain: ['cloudy', 'rain', 'storm'], storm: ['rain', 'cloudy', 'storm'] };
 function pickWeather(h, from) {   // sorteio aleatório; a partir do tempo atual só há mudanças graduais

@@ -75,8 +75,11 @@ function updateClouds(cp) {
 // meteorologia real (weather.js → Open-Meteo)
 let wxLive = null;
 window.DFS_WX_SET = (d, first) => {
-  const storm = d.code >= 95, driz = d.code >= 51 && d.code <= 57, rainy = (d.code >= 61 && d.code <= 67) || (d.code >= 80 && d.code <= 82);
-  let rainI = clamp(d.precip / 4, 0, 1); if (driz) rainI = Math.max(rainI, 0.15); if (rainy) rainI = Math.max(rainI, 0.3); if (storm) rainI = Math.max(rainI, 0.9);
+  // só chove se o dado também traz precipitação: o código sozinho é estimativa do modelo
+  const wet = d.precip >= 0.1;
+  const storm = wet && d.code >= 95, driz = wet && d.code >= 51 && d.code <= 57, rainy = wet && ((d.code >= 61 && d.code <= 67) || (d.code >= 80 && d.code <= 82));
+  if (!wet && d.code >= 51) d.name = 'Nublado';
+  let rainI = wet ? clamp(d.precip / 4, 0, 1) : 0; if (driz) rainI = Math.max(rainI, 0.15); if (rainy) rainI = Math.max(rainI, 0.3); if (storm) rainI = Math.max(rainI, 0.9);
   const fog = d.code === 45 || d.code === 48 || d.vis < 1500, vis = clamp(fog ? Math.min(d.vis, 1200) : d.vis, 300, 1e5);
   WX.live = { name: d.name, cover: clamp(Math.max(d.cover, rainI * 0.85), 0, 1), vis, rain: rainI, gust: 1 + clamp((d.gustKt - d.windKt) / 10, 0, 1.4), turb: clamp(0.8 + rainI * 1.2 + (storm ? 1.2 : 0) + d.low * 0.3, 0.6, 2.8), wind: 1, clouds: 1,
     low: clamp(Math.max(d.low, rainI * 0.9, fog ? 0.8 : 0), 0, 1), mid: clamp(Math.max(d.mid, rainy || storm ? 0.7 : 0), 0, 1), high: d.high };
