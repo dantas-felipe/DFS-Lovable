@@ -104,7 +104,8 @@
   function listen(canvas) {
     const ray = new THREE.Raycaster(), p = new THREE.Vector2();
     let down = null;
-    canvas.addEventListener('pointerdown', (e) => { down = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
+    canvas.addEventListener('pointerdown', (e) => { if (!e.isPrimary) down = null; }, true);   // pinça não é toque
+    canvas.addEventListener('pointerdown', (e) => { if (e.isPrimary) down = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
     canvas.addEventListener('pointerup', (e) => {
       const d = down; down = null;
       if (!d || d.id !== e.pointerId || !plate || typeof camMode === 'undefined' || camMode !== 'cockpit') return;
