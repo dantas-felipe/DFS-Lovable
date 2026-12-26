@@ -148,7 +148,7 @@ const DFS_ATM = {
     const ms = speedKt / KT;
     out.set(-Math.sin(dir) * ms, 0, Math.cos(dir) * ms);
     /* componente vertical pequena, contínua e dependente de turbulência/chuva (agora medida em altura sobre o solo) */
-    out.y = 0.18 * this.turbulence.y * clamp(wx.turb, 0, 3) * smooth(30, 900, agl);
+    out.y = 0.04 * this.turbulence.y * clamp(wx.turb, 0, 3) * smooth(30, 900, agl);
     return out;
   },
   /** Vento médio na posição (sem rajada): { dir: ° no referencial do mundo, de onde sopra; kt }. Usado pelo HUD. */
