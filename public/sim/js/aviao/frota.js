@@ -676,6 +676,7 @@ function respawn(ap = lastAirport) {
   { const sp = typeof osmSpawn === 'function' ? osmSpawn(ap) : null; if (sp) { P.pos.set(sp.x, 0, sp.z); P.q.setFromAxisAngle(UP, -sp.hdg * Math.PI / 180); } }   // vaga real (OSM)
   if (window.DFS_START !== 'cab' && ap.real && window.DFS_SNRU) P.q.setFromAxisAngle(UP, -(ap.h + Math.PI / 2));   // Caruaru: nariz para o terminal, sobre a linha da vaga
   if (window.DFS_START === 'cab') { const b = String(ap.numB) === window.DFS_RWO, d = (b ? 1 : -1) * (ap.len / 2 - 20); P.pos.set(ap.x + ap.fx * d, 0, ap.z + ap.fz * d); P.q.setFromAxisAngle(UP, -ap.h + (b ? Math.PI : 0)); }   // cabeceira
+  window.DFS_SPAWN = { ap, x: P.pos.x, z: P.pos.z };
   basis(); placeOnGround();
   P.vel.set(0, 0, 0); P.w.set(0, 0, 0);
   Object.assign(P, { thr: 0, pf: 0, rpm: 0, mix: 1, mag: 'both', engine: 'off', starter: 0, engineState: { rpm:0, cht:20, oilT:20, oilP:0, map:0, ff:0, power:0, torque:0 }, engineData: { map:0, cht:20, oilT:20, oilP:0, fuelFlow:0, power:0, torque:0 }, flapSel: 0, flapDeg: 0, sbkSel: 0, sbk: 0, gearSel: 1, gearPos: 1, gearWarnT: 0, gearOvT: 0, propStrike: false, trim: 0.25, de: 0, da: 0, dr: 0, steer: 0, brake: 0, parking: true,
