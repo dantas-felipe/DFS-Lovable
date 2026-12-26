@@ -191,7 +191,7 @@
 
   // Divide em trechos de fala: vírgula/ponto/ponto-e-vírgula viram micro-pausas, como um controlador faria.
   function chunks(text) {
-    const raw = text.match(/[^.,;!?:]+[.,;!?:]?/g)?.map(x => x.trim()).filter(Boolean) || [text];
+    const raw = text.match(/(?:[^.!?]|\.(?=\d))+[.!?]?/g)?.map(x => x.trim()).filter(Boolean) || [text];
     const out = [];
     for (const r of raw) {                                   // junta trechos muito curtos ("Correto.", "um") ao vizinho
       if (out.length && (out[out.length - 1].length < 9) && !/[.!?]$/.test(out[out.length - 1])) out[out.length - 1] += ' ' + r;
@@ -212,7 +212,7 @@
       if (opts.urgent) rate *= 1.1;
       u.rate = Math.max(0.6, Math.min(1.6, rate));
       let pitch = (s.voicePitch || 1) * p.pitch;
-      pitch *= end ? rnd(0.93, 0.97) : comma ? rnd(1.01, 1.05) : rnd(0.99, 1.03);   // cai no fim da frase, sustenta na vírgula
+      pitch = 1 + (pitch - 1) * 0.3;   // tom perto do natural: alterar muito distorce a voz
       if (opts.urgent) pitch *= 1.06;
       u.pitch = Math.max(0.5, Math.min(1.8, pitch));
       u.volume = 1;
