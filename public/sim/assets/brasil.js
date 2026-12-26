@@ -311,7 +311,7 @@
     document.addEventListener('click', (e) => { if (e.target.closest('#brOpen')) open(); });
     $q('fpC').onclick = () => { fp.style.display = 'none'; };
     addEventListener('keydown', (e) => { if (e.key === 'Escape' && fp.style.display === 'flex') fp.style.display = 'none'; });
-    $q('fpXr').onclick = () => { $q('fpX').textContent = [0, 0, 0, 0].map(() => Math.floor(Math.random() * 8)).join(''); };
+    $q('fpXr').style.display = 'none'; $q('fpX').textContent = [0, 0, 0, 0].map(() => 1 + Math.floor(Math.random() * 6)).join('');
     $q('fpRO').onchange = (e) => { PL.rwO = e.target.value; save(); list(); }; $q('fpRD').onchange = (e) => { PL.rwD = e.target.value; save(); list(); };
     $q('fpS').onchange = (e) => { PL.spd = +e.target.value || 0; save(); list(); };
     $q('fpA').onchange = (e) => { PL.cruise = e.target.value; save(); list(); };
