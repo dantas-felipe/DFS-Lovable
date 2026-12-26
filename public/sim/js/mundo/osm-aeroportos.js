@@ -259,7 +259,7 @@ out geom;`;
     const o = ap && ap.osm; if (!o) return null;
     let big = null, ba = 0; for (const a of o.ap) { const A = areaOf(a.p); if (A > ba) { ba = A; big = mid(a.p); } }
     let st = o.st[ap.standIdx] || null;   // vaga escolhida no menu
-    if (!st && o.st.length && window.DFS_START !== 'patio') { const c = big || [ap.x, ap.z]; let bd = 1e18; for (const q of o.st) { const d = Math.hypot(q.x - c[0], q.z - c[1]); if (d < bd) { bd = d; st = q; } } }
+    if (!st && o.st.length) { const c = big || [ap.x, ap.z]; let bd = 1e18; for (const q of o.st) { const d = Math.hypot(q.x - c[0], q.z - c[1]); if (d < bd) { bd = d; st = q; } } }
     const px = st ? st.x : big ? big[0] : null, pz = st ? st.z : big ? big[1] : null; if (px == null) return null;
     let hdg = st && st.hd != null ? st.hd : null;
     if (hdg == null) {
