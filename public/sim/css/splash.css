@@ -1,0 +1,12 @@
+/* Tela de abertura: a arte é o fundo; barra e textos são desenhados por cima, nas mesmas posições (base 1494×672) */
+#splash{position:fixed;inset:0;z-index:9000;overflow:hidden;background:#0c1c30;transition:opacity .5s}
+#splash.out{opacity:0;pointer-events:none}
+#splash .sp-stage{--w:max(100vw,222.32vh);position:absolute;left:50%;top:50%;width:var(--w);aspect-ratio:1494/672;transform:translate(-50%,-50%);background:url(../assets/splash.webp) center/100% 100%;font-family:system-ui,Arial,sans-serif;color:#fff}
+#splash .sp-row{position:absolute;left:26.9%;width:46.2%;top:79.6%;display:flex;justify-content:space-between;align-items:baseline;gap:8px;white-space:nowrap;font-size:max(11px,calc(var(--w)*.0134))}
+#splash .sp-row span{color:#aab4c2;font-size:.88em;font-variant-numeric:tabular-nums}
+#splash .sp-row span b{color:#fff;font-size:1.14em}
+#splash .sp-bar{position:absolute;left:26.9%;width:46.2%;top:84.7%;height:2.9%;border:1px solid #8f9bab;border-radius:99px;background:rgba(60,70,86,.75);padding:2px;box-sizing:border-box}
+#splash .sp-bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#1878e8,#5ee6ff);box-shadow:0 0 12px 2px rgba(80,210,255,.7);transition:width .25s}
+#splash .sp-sub{position:absolute;left:5%;right:5%;top:89%;text-align:center;color:#aab4c2;line-height:1.35;font-size:max(10px,calc(var(--w)*.0105))}
+/* celular em pé: gira a tela de abertura para ela já começar na horizontal */
+@media (orientation:portrait){#splash .sp-stage{--w:max(100vh,222.32vw);transform:translate(-50%,-50%) rotate(90deg)}}
