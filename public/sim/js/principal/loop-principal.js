@@ -23,9 +23,9 @@ function stepFrame(now) {
     if (window.DFS_ATM) DFS_ATM.update(dt);
     if (window.DFS_ATM) DFS_ATM.windVectorAt(P.pos, wind);
     const ti = clamp((windKt + Math.max(0, (DFS_ATM?.gustKt || windKt) - windKt)) / 10, 0.15, 2.5) * wx.turb;
-    P.tl = P.onGround ? 0 : 0.0026 * ti * noise(gustT * 1.25, 11.7);
-    P.tm = P.onGround ? 0 : 0.0018 * ti * noise(gustT * 1.05, 21.3);
-    P.tn = P.onGround ? 0 : 0.00075 * ti * noise(gustT * 0.88, 31.9);
+    P.tl = P.onGround ? 0 : 0.0026 * 0.2 * ti * noise(gustT * 1.25, 11.7);
+    P.tm = P.onGround ? 0 : 0.0018 * 0.2 * ti * noise(gustT * 1.05, 21.3);
+    P.tn = P.onGround ? 0 : 0.00075 * 0.2 * ti * noise(gustT * 0.88, 31.9);
     // acumulador desacoplado do render: não descarta tempo físico quando há queda de FPS
     accum = Math.min(accum + dt, 0.25); let n = 0;
     while (accum >= PHYS_DT && n < 30) { physicsStep(PHYS_DT); accum -= PHYS_DT; n++; }
