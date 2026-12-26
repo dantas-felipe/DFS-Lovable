@@ -165,7 +165,9 @@
     const pants = mat(0x24304a, 0.9), vest = mat(0xff7a00, 0.8), skin = mat(0xd9a47e, 0.8), hat = mat(0xffffff, 0.5), strip = mat(0xe8e8e8, 0.5);
     for (const sx of [-1, 1]) {                                      // pernas (pivô no quadril)
       const lg = new THREE.Group(); lg.position.set(sx * 0.1, 0.86, 0); person.add(lg); legs.push(lg);
-      box(lg, 0.14, 0.82, 0.16, pants, 0, -0.41, 0); box(lg, 0.15, 0.09, 0.27, blk, 0, -0.78, -0.05);
+      box(lg, 0.14, 0.42, 0.16, pants, 0, -0.21, 0);
+      const joelho = new THREE.Group(); joelho.position.set(0, -0.42, 0); lg.add(joelho); lg.userData.joelho = joelho;
+      box(joelho, 0.125, 0.40, 0.14, pants, 0, -0.20, 0); box(joelho, 0.15, 0.09, 0.27, blk, 0, -0.36, -0.05);
     }
     upper = new THREE.Group(); upper.position.set(0, 0.86, 0); person.add(upper);
     box(upper, 0.40, 0.58, 0.22, vest, 0, 0.29, 0);
@@ -195,14 +197,20 @@
     const sp = Math.abs(U0.v), amp = 0.5 * cl(sp / 1.2, 0, 1);       // passos e rodas acompanham a velocidade
     S.walk += PI * sp * dt / 0.7;
     legs[0].rotation.x = amp * Math.sin(S.walk); legs[1].rotation.x = -amp * Math.sin(S.walk);
-    upper.rotation.x = -0.16 + 0.02 * amp * Math.sin(S.walk * 2); person.position.y = 0.02 * amp * Math.abs(Math.sin(S.walk));
+    // joelho dobra na passada; o corpo inclina conforme o esforço ao arrancar e frear
+    const c = Math.cos(S.walk);
+    legs[0].userData.joelho.rotation.x = -2 * amp * Math.max(0, c); legs[1].userData.joelho.rotation.x = -2 * amp * Math.max(0, -c);
+    const acel = dt > 0 ? cl((sp - (S.spAnt || 0)) / dt, -2, 2) : 0; S.spAnt = sp;
+    S.esforco = (S.esforco || 0) + (acel - (S.esforco || 0)) * cl(4 * dt, 0, 1);
+    const empurra = S.phase === 'push' ? 0.12 : 0;
+    upper.rotation.x = -0.16 - empurra - 0.09 * S.esforco + 0.02 * amp * Math.sin(S.walk * 2); person.position.y = 0.02 * amp * Math.abs(Math.sin(S.walk));
     for (const w of wheels) w.rotation.x -= sp * dt / 0.17;
   }
   function drive(u, tx, tz, dt, spMax, finalHdg) {                   // leva o conjunto (carrinho + pessoa) até um ponto
     const dx = tx - u.x, dz = tz - u.z, d = Math.hypot(dx, dz);
     const want = finalHdg != null && d < 1.2 ? finalHdg : Math.atan2(dx, -dz), e = wrapPi(want - u.th);
     u.th += cl(e, -1.6 * dt, 1.6 * dt);
-    const sp = Math.min(spMax, 0.5 + d * 0.9) * cl(1 - Math.abs(e) / 0.9, 0, 1), k = Math.min(d, sp * dt);
+    const sp = Math.min(spMax, 0.5 + d * 0.9) * cl(1 - Math.abs(e) / 0.9, 0, 1), k = Math.min(d, (u.spd = (u.spd || 0) + cl(sp - (u.spd || 0), -3 * dt, 0.9 * dt)) * dt);   // arranca e freia suave
     if (d > 1e-6) { u.x += dx / d * k; u.z += dz / d * k; }
     u.v = dt > 0 ? k / dt : 0;
   }
