@@ -25,10 +25,9 @@ window.DFS_SNRU = {
     poly([[-h, 14], [-h + 70, 14], [-h + 45, 30], [-h + 30, 43], [-h + 12, 45], [-h, 36]], asf, 0.03);
     poly([[h, -14], [h - 70, -14], [h - 45, -30], [h - 30, -45], [h - 10, -48], [h, -38]], asf, 0.03);
     // pátio: asfalto a oeste, placas de concreto a leste
-    poly([[-64, 104], [-35, 98], [100, 100], [101, 163], [-53, 156]], asf, 0.035);
-    poly([[36, 102], [99, 102], [100, 154], [36, 152]], con, 0.042);
-    for (let u = 36; u <= 99; u += 7) line([[u, 102], [u, 153]], 0.15, joint, 0.046);
-    for (let v = 102; v <= 153; v += 8.5) line([[36, v], [99, v]], 0.15, joint, 0.046);
+    poly([[-64, 104], [-35, 98], [100, 100], [101, 163], [-53, 156]], con, 0.035);
+    for (let u = -50; u <= 99; u += 7) line([[u, 103], [u, 154]], 0.15, joint, 0.046);
+    for (let v = 103; v <= 154; v += 8.5) line([[-52, v], [99, v]], 0.15, joint, 0.046);
     // taxiway principal (saída com curvas em Y) e taxiway diagonal oeste
     poly([[-25, 14], [31, 14], [15, 20], [11, 32], [11, 90], [16, 98], [28, 101], [-22, 101], [-9, 97], [-6, 88], [-6, 32], [-10, 20]], asf, 0.04);
     const diag = [[-297, 2], [-230, 26], [-132, 82], [-90, 115], [-52, 125]];
@@ -52,7 +51,7 @@ window.DFS_SNRU = {
 
     // pavimento para a física, vaga inicial e caminhão de abastecimento
     paved.push({ ap, u: 18, v: 131, hu: 83, hv: 33 });
-    ap.apronD = 2 * (135 - ap.wid / 2 - ap.off - 0.5);
+    ap.apronD = 2 * (137.5 - ap.wid / 2 - ap.off - 0.5);
     Object.defineProperty(ap, 'apronU', { configurable: true, get: () => (window.DFS_START === 'gate' ? -18 : 5), set() {} });
     const truck = makeFuelTruck(), hu = 70, vr = 145;
     truck.position.copy(L(hu, vr, 0)); grp.add(truck);

@@ -15,7 +15,7 @@ window.DFS_OSM_CONFIG = Object.assign({
   timeoutMs: 14000, deadlineMs: 32000,   // a consulta completa pode levar ~10–30 s na 1ª visita (depois fica 30 dias em cache)
 }, window.DFS_OSM_CONFIG || {});
 
-const osmHas = (ap) => !!(window.DFS_OSM && ap && DFS_OSM.has(ap));
+const osmHas = (ap) => !!(window.DFS_OSM && ap && DFS_OSM.has(ap) && !(ap.real && window.DFS_SNRU));
 
 // Ajusta cada aeroporto à pista real mais parecida (chamado por brasil.js · region(), depois de DFS_OSM.attachAll)
 function osmAlign(list, hAt) {
