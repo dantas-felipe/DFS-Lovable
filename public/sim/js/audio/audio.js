@@ -52,7 +52,7 @@ const Sound = {
     this.o1.frequency.setTargetAtTime(Math.max(f, 10), t, 0.04); this.o2.frequency.setTargetAtTime(Math.max(f / 2, 5), t, 0.04); this.o3.frequency.setTargetAtTime(Math.max(rpm / 60 * 2 * 2, 10), t, 0.04);
     this.lp.frequency.setTargetAtTime((inside ? 220 : 300) + rpm * (inside ? 0.45 : 0.7), t, 0.05);
     this.eg.gain.setTargetAtTime(live && rpm > 60 ? (0.05 + P.pf * 0.12) * (inside ? 1.1 : 0.8) * synthK : 0, t, 0.08);
-    this.wg.gain.setTargetAtTime(live ? Math.min(0.2, V * V * 0.00004) : 0, t, 0.2);
+    this.wg.gain.setTargetAtTime(live ? Math.min(0.2, V * V * 0.00004) * (inside ? 0.12 : 0.35) : 0, t, 0.2);
     this.bp.frequency.setTargetAtTime(350 + V * 12, t, 0.2);
     const rolling = live && P.onGround ? Math.min(0.12, P.vel.length() * 0.006) : 0;
     this.rg.gain.setTargetAtTime(rolling, t, 0.05);
