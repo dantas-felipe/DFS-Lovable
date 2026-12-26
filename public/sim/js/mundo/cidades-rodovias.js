@@ -42,8 +42,9 @@ function buildCities() {
   }
   if (!mats.length) return;
   const [map, em] = makeFacadeTextures();
-  cityMat = new THREE.MeshLambertMaterial({ map, emissiveMap: em, emissive: 0xffffff, emissiveIntensity: 0 });
-  cityMat.onBeforeCompile = (sh) => {   // janelas em escala real (4 m × 3,6 m), independente do tamanho do prédio
+  cityMat = new THREE.MeshLambertMaterial({ map, emissiveMap: em, emissive: 0xffb866, emissiveIntensity: 0 });
+  cityMat.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance *= 1.0 - smoothstep(1500.0, 5000.0, length(vViewPosition));');   // janelas em escala real (4 m × 3,6 m), independente do tamanho do prédio
     sh.vertexShader = sh.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
       { vec3 sc = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)); vec2 q;
         if (abs(normal.y) > 0.5) q = vec2(0.02);
