@@ -24,3 +24,19 @@
     }
   }, 150);
 })();
+
+/* Tela cheia: o navegador só permite depois de um toque, então entra no primeiro toque em qualquer lugar. */
+(() => {
+  const d = document, raiz = d.documentElement;
+  const entrar = () => {
+    d.removeEventListener('pointerup', entrar, true);
+    d.removeEventListener('keydown', entrar, true);
+    const pedir = raiz.requestFullscreen || raiz.webkitRequestFullscreen;
+    if (!pedir || d.fullscreenElement || d.webkitFullscreenElement) return;
+    Promise.resolve(pedir.call(raiz, { navigationUI: 'hide' }))
+      .then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape'))
+      .catch(() => { /* aparelho ou navegador sem suporte */ });
+  };
+  d.addEventListener('pointerup', entrar, true);
+  d.addEventListener('keydown', entrar, true);
+})();
