@@ -73,6 +73,20 @@
         <small class="dfs-atc-disclaimer">ATC DE SIMULAÇÃO · NÃO UTILIZAR EM OPERAÇÕES REAIS</small>
       </div>`;
     document.body.appendChild(panel);
+    // tela enxuta: última mensagem e pedidos recomendados; o restante fica em "Mais opções"
+    const enxuto = document.createElement('style');
+    enxuto.textContent = `
+      .dfs-atc-content.lite .dfs-atc-log p:not(:last-child), .dfs-atc-content.lite .dfs-atc-gen,
+      .dfs-atc-content.lite .dfs-atc-opts, .dfs-atc-content.lite .dfs-atc-hint, .dfs-atc-content.lite .dfs-atc-disclaimer,
+      .dfs-atc-content.lite .dfs-atc-sect, .dfs-atc-content.lite .dfs-atc-reqs .sub,
+      .dfs-atc-content.lite .dfs-atc-reqs:has(button.rec) button:not(.rec) { display: none !important; }
+      .dfs-atc-mais { display: block; width: 100%; min-height: 34px; margin: 6px 0; background: none; border: 0; color: #8fc4ee; font: 600 13px system-ui, sans-serif; }`;
+    document.head.appendChild(enxuto);
+    const corpo = panel.querySelector('.dfs-atc-content'), mais = document.createElement('button');
+    corpo.classList.add('lite');
+    mais.type = 'button'; mais.className = 'dfs-atc-mais'; mais.textContent = 'Mais opções ▾';
+    mais.addEventListener('click', () => { mais.textContent = corpo.classList.toggle('lite') ? 'Mais opções ▾' : 'Menos opções ▴'; });
+    corpo.querySelector('.dfs-atc-controls').before(mais);
 
     // O HUD do simulador pode ter listeners globais de toque/clique.
     // Mantém todos os eventos originados no rádio dentro do painel.
