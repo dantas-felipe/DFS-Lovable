@@ -409,7 +409,7 @@ function physicsStep(dt) {
   P.nzAero = (_F.dot(P.up) + AC.mass * G * UP.dot(P.up)) / (AC.mass * G);   // carga estrutural (sem o trem)
   /* torque + P-factor + espiral de slipstream: efeitos diminuem com a velocidade */
   const lowSpeed = 1 - smooth(12, 45, V);
-  const rolagem = P.onGround ? smooth(1, 8, P.vel.length()) : 1;   // parado no solo, os pneus seguram o torque do motor
+  const rolagem = P.onGround ? Math.max(smooth(1, 8, P.vel.length()), smooth(0.2, 0.45, P.thr)) : 1;   // parado em marcha lenta os pneus seguram; com potência o torque aparece
   const engineTorque = Number.isFinite(P.engineData?.torqueNm) ? P.engineData.torqueNm : (Number.isFinite(P.engineData?.torque) ? P.engineData.torque : 0);
   const torqueScale = Math.min(1, Math.abs(engineTorque) / 900);
   const propwash = clamp(0.25 + 0.75 * lowSpeed, 0, 1);
@@ -539,7 +539,7 @@ function physicsStep(dt) {
   P.turnRate = _wW.y;
   // estado em solo / em voo
   P.onGround = anyContact;
-  if (anyContact && Math.hypot(P.vel.x, P.vel.z) < 2.5 && Math.abs(P.inp.yaw) < 0.05) P.w.z = 0;   // parado: não gira sozinho
+  if (anyContact && Math.hypot(P.vel.x, P.vel.z) < 2.5 && Math.abs(P.inp.yaw) < 0.05 && (P.thr < 0.25 || P.brake > 0.5)) P.w.z = 0;   // parado: não gira sozinho
   if (anyContact) {
     if (P.airT > 0.6 && P.wasFlying) touchdown();
     P.airT = 0;
