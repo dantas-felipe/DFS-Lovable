@@ -409,12 +409,13 @@ function physicsStep(dt) {
   P.nzAero = (_F.dot(P.up) + AC.mass * G * UP.dot(P.up)) / (AC.mass * G);   // carga estrutural (sem o trem)
   /* torque + P-factor + espiral de slipstream: efeitos diminuem com a velocidade */
   const lowSpeed = 1 - smooth(12, 45, V);
+  const rolagem = P.onGround ? smooth(1, 8, P.vel.length()) : 1;   // parado no solo, os pneus seguram o torque do motor
   const engineTorque = Number.isFinite(P.engineData?.torqueNm) ? P.engineData.torqueNm : (Number.isFinite(P.engineData?.torque) ? P.engineData.torque : 0);
   const torqueScale = Math.min(1, Math.abs(engineTorque) / 900);
   const propwash = clamp(0.25 + 0.75 * lowSpeed, 0, 1);
-  tau.N += -0.09 * T * lowSpeed * (window.DFS_CURRENT_AIRCRAFT === 'pa46' ? 0.65 : 1);
-  tau.L += -0.02 * T * lowSpeed * (window.DFS_CURRENT_AIRCRAFT === 'pa46' ? 0.55 : 1);
-  tau.N += -0.015 * engineTorque * propwash;
+  tau.N += -0.09 * T * lowSpeed * rolagem * (window.DFS_CURRENT_AIRCRAFT === 'pa46' ? 0.65 : 1);
+  tau.L += -0.02 * T * lowSpeed * rolagem * (window.DFS_CURRENT_AIRCRAFT === 'pa46' ? 0.55 : 1);
+  tau.N += -0.015 * engineTorque * propwash * rolagem;
   // V11.10: direção de solo calculada antes do contato para que a força do
   // pneu use o comando do frame atual (sem o atraso de um frame da V11.9.2).
   // A autoridade é alta no taxi e cai de forma suave na corrida de decolagem.
@@ -538,6 +539,7 @@ function physicsStep(dt) {
   P.turnRate = _wW.y;
   // estado em solo / em voo
   P.onGround = anyContact;
+  if (anyContact && Math.hypot(P.vel.x, P.vel.z) < 2.5 && Math.abs(P.inp.yaw) < 0.05) P.w.z = 0;   // parado: não gira sozinho
   if (anyContact) {
     if (P.airT > 0.6 && P.wasFlying) touchdown();
     P.airT = 0;
@@ -672,6 +674,7 @@ function respawn(ap = lastAirport) {
   P.pos.set(ap.x + ap.fx * u + ap.rx * v, 0, ap.z + ap.fz * u + ap.rz * v);
   P.q.setFromAxisAngle(UP, -ap.h);
   { const sp = typeof osmSpawn === 'function' ? osmSpawn(ap) : null; if (sp) { P.pos.set(sp.x, 0, sp.z); P.q.setFromAxisAngle(UP, -sp.hdg * Math.PI / 180); } }   // vaga real (OSM)
+  if (window.DFS_START === 'cab') { const b = String(ap.numB) === window.DFS_RWO, d = (b ? 1 : -1) * (ap.len / 2 - 20); P.pos.set(ap.x + ap.fx * d, 0, ap.z + ap.fz * d); P.q.setFromAxisAngle(UP, -ap.h + (b ? Math.PI : 0)); }   // cabeceira
   basis(); placeOnGround();
   P.vel.set(0, 0, 0); P.w.set(0, 0, 0);
   Object.assign(P, { thr: 0, pf: 0, rpm: 0, mix: 1, mag: 'both', engine: 'off', starter: 0, engineState: { rpm:0, cht:20, oilT:20, oilP:0, map:0, ff:0, power:0, torque:0 }, engineData: { map:0, cht:20, oilT:20, oilP:0, fuelFlow:0, power:0, torque:0 }, flapSel: 0, flapDeg: 0, sbkSel: 0, sbk: 0, gearSel: 1, gearPos: 1, gearWarnT: 0, gearOvT: 0, propStrike: false, trim: 0.25, de: 0, da: 0, dr: 0, steer: 0, brake: 0, parking: true,

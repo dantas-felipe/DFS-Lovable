@@ -29,6 +29,18 @@ function buildAircraftLights(spotPos) {
   spot.position.copy(spotPos); spot.target.position.set(0, -12, -90); AV.root.add(spot, spot.target);
   AV.lights = { navL: spr(AV.pts.wingL, 0xff2a1a, 0.7), navR: spr(AV.pts.wingR, 0x2aff55, 0.7), navT: spr(tailPos, 0xffffff, 0.5),
     strobes: [spr(AV.pts.wingL, 0xffffff, 2.2), spr(AV.pts.wingR, 0xffffff, 2.2), spr(tailPos, 0xffffff, 2.2)], spot };
+  // luzes de navegação realistas: núcleo branco intenso + halo, visíveis só no setor de cada uma (110° nas asas, 140° na cauda)
+  const inv = new THREE.Matrix4(), to = new THREE.Vector3();
+  for (const [sp, side] of [[AV.lights.navL, -1], [AV.lights.navR, 1], [AV.lights.navT, 0]]) {
+    sp.scale.setScalar(0.45);
+    const core = new THREE.Sprite(sp.material.clone()); core.material.color.lerp(new THREE.Color(0xffffff), 0.65); core.scale.setScalar(0.3); sp.add(core);
+    sp.onBeforeRender = core.onBeforeRender = (r, sc, cam, g, mat) => {
+      to.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(inv.copy(AV.root.matrixWorld).invert()).sub(sp.position);
+      const a = Math.atan2(to.x, -to.z) * 180 / Math.PI;   // 0 = à frente, + = direita
+      const on = side ? a * side > -8 && a * side < 112 : Math.abs(a) > 108;
+      mat.opacity = on ? 1 : 0.06;
+    };
+  }
   // disco de hélice borrada
   const dc = document.createElement('canvas'); dc.width = dc.height = 128;
   const dg = dc.getContext('2d'), gr = dg.createRadialGradient(64, 64, 6, 64, 64, 64);
