@@ -236,12 +236,12 @@ function setupAircraft(gltf) {
   [['gauge_asi', 0.354, 1.754, 0.092], ['gauge_ai', 0.261, 1.754, 0.092], ['gauge_alt', 0.151, 1.754, 0.092], ['gauge_rpm', 0.054, 1.754, 0.092],
    ['gauge_tc', 0.354, 1.651, 0.092], ['gauge_hdg', 0.258, 1.651, 0.092], ['gauge_vsi', 0.154, 1.651, 0.092],
    ['gauge_fuel', 0.154, 1.545, 0.092], ['gauge_oil', 0.051, 1.545, 0.092], ['gauge_vor', 0.354, 1.54, 0.1]].forEach(([key, x, y, sz]) => {
-    const cv = document.createElement('canvas'); cv.width = cv.height = GAUGE_SIZE;
+    const cv = document.createElement('canvas'); cv.width = cv.height = GAUGE_SIZE * 2;   // o dobro de pixels em cada mostrador
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = MAX_ANISO;
     const mat = new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, toneMapped: false });
     const m = new THREE.Mesh(new THREE.PlaneGeometry(sz * S, sz * S), mat);
     m.position.copy(Gp(x, y, 0.765)); AV.root.add(m); AV.interior.push(m);
-    AV.gauges[key] = { cv, ctx: cv.getContext('2d'), tex, mat }; gaugeMeshes[key] = m;
+    AV.gauges[key] = { cv, ctx: cv.getContext('2d'), tex, mat, k: 2 }; gaugeMeshes[key] = m;
   });
   if (window.DFS_FUEL) DFS_FUEL.install({ root: AV.root, interior: AV.interior, Gp, S });
   if (window.DFS_COCKPIT) DFS_COCKPIT.install({ model, root: AV.root, interior: AV.interior, Gp, S, gaugeMeshes });   // painel novo (painel-c172.js); se não carregar, vale o antigo
