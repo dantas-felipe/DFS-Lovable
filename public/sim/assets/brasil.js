@@ -279,8 +279,11 @@
       let tc = Math.max(0, alt - r[0].elev * 3.281) / z.roc, td = Math.max(0, alt - r[r.length - 1].elev * 3.281) / 500;   // minutos
       let dc = z.vcl * tc / 60, dd = 0.9 * tas * td / 60; if (dc + dd > tot) { const k = tot / (dc + dd); tc *= k; td *= k; dc *= k; dd *= k; }
       const tcr = Math.max(0, tot - dc - dd) / tas * 60, ete = tc + tcr + td;
-      const trip = 10 / 60 * ff(0.1) + tc / 60 * ff(1) + tcr / 60 * ff(0.6) + td / 60 * ff(0.2), res = 0.5 * ff(0.6);
-      return { tot, ete, alt, tas, trip, res, total: trip + res, mf: A.mf, kgl: A.kgl, name: A.name, ias, au };
+      const trip = 10 / 60 * ff(0.1) + tc / 60 * ff(1) + tcr / 60 * ff(0.6) + td / 60 * ff(0.2), night = ((h) => h < 6 || h >= 18)(new Date().getHours()), resMin = night ? 45 : 30, res = resMin / 60 * ff(0.6);   // VFR: 30 min de dia, 45 à noite
+      // alternativo sugerido: aeródromo mais próximo do destino
+      const end = r[r.length - 1], near = (DB || []).filter((a) => a.code !== end.code && /^S[BDIJNSW]/.test(a.code)).map((a) => ({ a, d: dist(end.lat, end.lon, a.lat, a.lon) / NM })).filter((x) => x.d > 5).sort((x, y) => x.d - y.d)[0];
+      const altn = near ? { code: near.a.code, d: near.d, kg: near.d / tas * ff(0.6) + 5 / 60 * ff(1) } : null;
+      return { tot, ete, alt, tas, trip, res, resMin, altn, tod: { d: dd, t: ete - td }, total: trip + res + (altn ? altn.kg : 0), mf: A.mf, kgl: A.kgl, name: A.name, ias, au };
     };
     const fillRw = (id, a, pref) => { const el = $q(id); const solo = id !== 'fpRO' ? '' : [['patio', 'Iniciar no pátio'], ['gate', 'Iniciar no gate / vaga']].map(([v, t]) => `<option value="${v}"${v === pref ? ' selected' : ''}>${t}</option>`).join(''); el.innerHTML = solo + '<option value="">AUTO · ' + (a ? esc(rwyTxt(a)) : '--') + '</option>' + (a ? rwyEnds(a).map((x) => `<option value="${esc(x.id)}"${x.id === pref ? ' selected' : ''}>RWY ${esc(x.id)} · ${String(Math.round((x.h + magv() + 360) % 360)).padStart(3, '0')}°</option>`).join('') : ''); };
     window.__brCalc = () => calc();
@@ -296,7 +299,7 @@
       $q('fpD').textContent = c ? `${Math.round(c.tot)} NM · ${Math.round(c.tot * 1.852)} km` : '0 NM'; $q('fpS').value = PL.spd || (c && c.ias) || ''; $q('fpS').placeholder = c ? c.ias : '';
       $q('fpE').textContent = c ? Math.floor(c.ete / 60) + 'h' + String(Math.round(c.ete % 60)).padStart(2, '0') : '--';
       $q('fpF2').textContent = c ? `${Math.ceil(c.total)} kg · ${Math.ceil(c.total / c.kgl)} L` : '--';
-      $q('fpW').innerHTML = c ? `${esc(c.name)} · cruzeiro ${Math.round(c.alt)} ft · TAS ${Math.round(c.tas)} kt<br>Viagem ${Math.ceil(c.trip)} kg + reserva 30 min ${Math.ceil(c.res)} kg · tanque ${c.mf} kg` + (c.total > c.mf ? `<br><span class="bad">Excede o tanque em ${Math.ceil(c.total - c.mf)} kg: inclua um pouso intermediário para reabastecer.</span>` : '') + '<br>Sem vento; subida, descida e taxi estimados.' : 'Defina origem e destino para calcular distância, tempo e combustível da aeronave escolhida.';
+      $q('fpW').innerHTML = c ? `${esc(c.name)} · cruzeiro ${Math.round(c.alt)} ft · TAS ${Math.round(c.tas)} kt<br>Viagem ${Math.ceil(c.trip)} kg + reserva ${c.resMin} min ${Math.ceil(c.res)} kg${c.altn ? ` + alternativo ${Math.ceil(c.altn.kg)} kg` : ''} = <b>${Math.ceil(c.total)} kg</b> · tanque ${c.mf} kg` + (c.total > c.mf ? `<br><span class="bad">Excede o tanque em ${Math.ceil(c.total - c.mf)} kg: inclua um pouso intermediário para reabastecer.</span>` : '') + (c.altn ? `<br>Alternativo sugerido: <b>${esc(c.altn.code)}</b>, ${Math.round(c.altn.d)} NM do destino (confira a pista)` : '') + `<br>Início da descida: ${Math.round(c.tod.d)} NM antes do destino, cerca de ${Math.round(c.tod.t)} min após a decolagem` + '<br>Sem vento; subida, descida e taxi estimados.' : 'Defina origem e destino para calcular distância, tempo e combustível da aeronave escolhida.';
       const rwOf = (a, i) => (i === 0 ? ` · ${rwyTxt(a, PL.rwO)}` : i === r.length - 1 && a.code === PL.dest ? ` · ${rwyTxt(a, PL.rwD)}` : '');
       $q('fpL').innerHTML = r.map((a, i) => `<div class="it"><b>${esc(a.code)}</b><span>${esc(a.name)}${rwOf(a, i)}${i ? ` · ${Math.round((L[i - 1].b + magv() + 360) % 360)}° / ${Math.round(L[i - 1].d)} NM` : ''}</span>${i === 0 ? '<i>ORIGEM</i>' : a.code === PL.dest && i === r.length - 1 ? '<i>DESTINO</i>' : `<button data-rm="${i - 1}">✕</button>`}</div>`).join('');
     };
