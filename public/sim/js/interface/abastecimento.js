@@ -91,12 +91,14 @@ function fuelUpdate(dt, t) {
   }
   if (FUEL.state === 'coming' && (FUEL.wait = (FUEL.wait || 0) + dt) > 40 && FUEL.plan) { T.u = FUEL.plan.tu; T.v = FUEL.plan.tv; T.th = T.fin; T.path = null; FUEL.state = 'ready'; fuelOpenDlg(); }
   T.beacon.visible = FUEL.state !== 'idle' && (t % 0.9) < 0.45;
+  if (T.path && T.path.length) fuelDesvia(ap, T);
   const q = T.path && T.path[0];
+  if (!q) T.spd = 0;
   if (q) {
     const du = q[0] - T.u, dv = q[1] - T.v, d = Math.hypot(du, dv), last = T.path.length === 1;
     const hw = last && T.fin !== null && d < 4 ? T.fin : Math.atan2(-dv, du); let e = hw - T.th; e = Math.atan2(Math.sin(e), Math.cos(e));
     T.th += clamp(e, -1.3 * dt, 1.3 * dt);
-    const sp = Math.min(5.5, 0.9 + d * 0.9) * clamp(1 - Math.abs(e) / 0.9, 0, 1), k = Math.min(d, sp * dt);
+    const sp = Math.min(5.5, 0.9 + d * 0.9) * clamp(1 - Math.abs(e) / 0.9, 0, 1), k = Math.min(d, (T.spd = (T.spd || 0) + clamp(sp - (T.spd || 0), -4 * dt, 1.2 * dt)) * dt);   // arranca e freia aos poucos
     if (d > 1e-6) { T.u += du / d * k; T.v += dv / d * k; }
     if (d < 0.35 && (!last || Math.abs(e) < 0.05)) T.path.shift();
     if (!T.path.length) {
@@ -106,6 +108,17 @@ function fuelUpdate(dt, t) {
     }
   }
   T.g.position.copy(ap.L(T.u, T.v, 0)); T.g.rotation.y = T.th;
+}
+// se o trecho até o próximo ponto passa por cima do avião, contorna por fora das asas
+function fuelDesvia(ap, T) {
+  const [pu, pv] = localUV(ap, P.pos.x, P.pos.z), [qu, qv] = T.path[0];
+  const du = qu - T.u, dv = qv - T.v, L2 = du * du + dv * dv;
+  if (L2 < 1 || T.path.length > 6 || Math.hypot(T.u - pu, T.v - pv) < 8.8) return;
+  const k = clamp(((pu - T.u) * du + (pv - T.v) * dv) / L2, 0, 1);
+  let cu = T.u + du * k - pu, cv = T.v + dv * k - pv, c = Math.hypot(cu, cv);
+  if (c >= 8.8) return;
+  if (c < 0.1) { cu = -dv; cv = du; c = Math.hypot(cu, cv); }
+  T.path.unshift([pu + cu / c * 14, pv + cv / c * 14]);
 }
 $('fdR').addEventListener('input', () => { FUEL.frac = $('fdR').value / 1000; fuelRender(); });
 document.querySelectorAll('#fuelDlg [data-u]').forEach((b) => b.addEventListener('click', () => { FUEL.unit = b.dataset.u; fuelRender(); }));
