@@ -101,7 +101,7 @@ function buildAirport(ap) {
   ap.apronU = apronU; ap.apronD = apronD; ap.apronL = apronL;
   const apron = new THREE.Mesh(new THREE.PlaneGeometry(apronD, apronL).rotateX(-Math.PI / 2), matConcrete);
   const osm = typeof osmHas === 'function' && osmHas(ap);   // com traçado real (OSM) o pátio e os prédios genéricos não são criados
-  apron.position.copy(L(apronU, ap.wid / 2 + APRON_OFF + 0.5 + apronD / 2, 0.04)); apron.receiveShadow = true; if (!osm && ap.real) grp.add(apron);   // só Caruaru (dados AISWEB) usa o pátio do gerador
+  apron.position.copy(L(apronU, ap.wid / 2 + APRON_OFF + 0.5 + apronD / 2, 0.04)); apron.receiveShadow = true; if (!osm && ap.real && !window.DFS_SNRU) grp.add(apron);   // só Caruaru (dados AISWEB) usa o pátio do gerador
   const place = (src, u, v, rotY, s = 1) => {
     const o = src.clone(true); o.position.copy(L(u, v)); o.rotation.y = rotY; o.scale.setScalar(s);
     o.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });

@@ -87,6 +87,7 @@ function addAirportDetails(ap, grp, L, apronU, apronD, apronL) {
     if (window.DFS_REAL && DFS_REAL.addOsm) DFS_REAL.addOsm(ap, grp, L);   // luzes/marcas de pista e cerca
     return;
   }
+  if (window.DFS_SNRU) return DFS_SNRU.add(ap, grp, L);   // Caruaru: traçado próprio (snru-patio.js)
   const wid = ap.wid, len = ap.len, APRON_OFF = ap.off;
   paved.push({ ap, u: apronU, v: wid / 2 + APRON_OFF + 0.5 + apronD / 2, hu: apronL / 2, hv: apronD / 2 });
   // taxiway paralela entre a pista e o pátio, com ligações (conectores) pista ↔ taxiway; o pátio encosta na taxiway

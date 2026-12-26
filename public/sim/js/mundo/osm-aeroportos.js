@@ -186,6 +186,31 @@ out geom;`;
       const P = uvOf(a.p); if (P.length < 6) continue; polyInto(bApr, P, 0.04, L); polys.push(P); bounds(P, pb);
       const A = areaOf(P); if (A > big.a) big = { a: A, c: mid(P) };
     }
+    /* ----- pátio no estilo Flight Max: placas de concreto, borda vermelha e vagas ----- */
+    mApr.onBeforeCompile = (sh) => {
+      sh.vertexShader = 'varying vec2 vSlab;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vSlab = (modelMatrix * vec4(transformed, 1.0)).xz;');
+      sh.fragmentShader = 'varying vec2 vSlab;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n vec2 c = floor(vSlab / 5.0), j = step(vec2(0.012), fract(vSlab / 5.0));\n diffuseColor.rgb *= (0.9 + 0.14 * fract(sin(dot(c, vec2(12.9, 78.2))) * 43758.5)) * mix(0.72, 1.0, j.x * j.y);');
+    };
+    const mRed = mWht.clone(); mRed.color.set(0xb8433c); const bRed = newBuf();
+    for (const P of polys) ribbonInto(bRed, P.concat(P[0], P[1]), 0.3, 0.06, L);
+    if (!o.st.length && big.c) {   // sem vagas no OSM: cria até 5 ao longo do maior pátio, nariz para a pista
+      const side = big.c[1] >= 0 ? 1 : -1, hd = (Math.atan2(-side * ap.rx, side * ap.rz) * 180 / Math.PI + 360) % 360;
+      for (let k = -2; k <= 2; k++) {
+        const u = big.c[0] + k * 28, v = big.c[1], x = ap.x + ap.fx * u + ap.rx * v, z = ap.z + ap.fz * u + ap.rz * v;
+        const inside = polys.some((P) => { let c = false; for (let i = 0, n = P.length / 2, j = n - 1; i < n; j = i++) if ((P[2 * i + 1] > v) !== (P[2 * j + 1] > v) && u < (P[2 * j] - P[2 * i]) * (v - P[2 * i + 1]) / (P[2 * j + 1] - P[2 * i + 1]) + P[2 * i]) c = !c; return c; });
+        if (inside) o.st.push({ x, z, hd, ref: 'P' + (o.st.length + 1) });
+      }
+    }
+    o.st.forEach((s, i) => {
+      const h = spawnFor({ osm: o, standIdx: i, hdg: ap.hdg }).hdg * Math.PI / 180, q = localUV(ap, s.x, s.z);
+      const fu = Math.sin(h) * ap.fx - Math.cos(h) * ap.fz, fv = Math.sin(h) * ap.rx - Math.cos(h) * ap.rz;
+      const line = (B, pts, w) => ribbonInto(B, pts.flatMap(([a, r]) => [q[0] + fu * a - fv * r, q[1] + fv * a + fu * r]), w, 0.068, L);   // a = à frente, r = ao lado (m)
+      line(bYel, [[-18, 0], [3, 0]], 0.25);                                   // linha de entrada
+      line(bYel, [[3, -1.5], [3, 1.5]], 0.4);                                 // barra de parada
+      line(bRed, [[-9, -8], [6, -8], [6, 8], [-9, 8], [-9, -8]], 0.15);       // área de segurança
+      line(bWht, [[-7, 9], [3, 9], [6, 11.5], [3, 14], [-7, 14], [-7, 9]], 0.35);   // área de equipamentos
+    });
+    { const m = toMesh(bRed, mRed); if (m) grp.add(m); }
     for (const t of o.tw) {
       const P = uvOf(t.p); ribbonInto(bTw, P, t.w, 0.045, L); ribbonInto(bYel, P, 0.25, 0.062, L); lines.push({ P, w: t.w }); bounds(P, pb);
       along(P, 30, (u, v, du, dv) => { const h = t.w / 2 + 0.6; lamp(u - dv * h, v + du * h, blue); lamp(u + dv * h, v - du * h, blue); });
@@ -233,8 +258,8 @@ out geom;`;
   function spawnFor(ap) {
     const o = ap && ap.osm; if (!o) return null;
     let big = null, ba = 0; for (const a of o.ap) { const A = areaOf(a.p); if (A > ba) { ba = A; big = mid(a.p); } }
-    let st = null;
-    if (o.st.length) { const c = big || [ap.x, ap.z]; let bd = 1e18; for (const q of o.st) { const d = Math.hypot(q.x - c[0], q.z - c[1]); if (d < bd) { bd = d; st = q; } } }
+    let st = o.st[ap.standIdx] || null;   // vaga escolhida no menu
+    if (!st && o.st.length && window.DFS_START !== 'patio') { const c = big || [ap.x, ap.z]; let bd = 1e18; for (const q of o.st) { const d = Math.hypot(q.x - c[0], q.z - c[1]); if (d < bd) { bd = d; st = q; } } }
     const px = st ? st.x : big ? big[0] : null, pz = st ? st.z : big ? big[1] : null; if (px == null) return null;
     let hdg = st && st.hd != null ? st.hd : null;
     if (hdg == null) {
