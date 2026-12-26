@@ -674,6 +674,7 @@ function respawn(ap = lastAirport) {
   P.pos.set(ap.x + ap.fx * u + ap.rx * v, 0, ap.z + ap.fz * u + ap.rz * v);
   P.q.setFromAxisAngle(UP, -ap.h);
   { const sp = typeof osmSpawn === 'function' ? osmSpawn(ap) : null; if (sp) { P.pos.set(sp.x, 0, sp.z); P.q.setFromAxisAngle(UP, -sp.hdg * Math.PI / 180); } }   // vaga real (OSM)
+  if (window.DFS_START !== 'cab' && ap.real && window.DFS_SNRU) P.q.setFromAxisAngle(UP, -(ap.h + Math.PI / 2));   // Caruaru: nariz para o terminal, sobre a linha da vaga
   if (window.DFS_START === 'cab') { const b = String(ap.numB) === window.DFS_RWO, d = (b ? 1 : -1) * (ap.len / 2 - 20); P.pos.set(ap.x + ap.fx * d, 0, ap.z + ap.fz * d); P.q.setFromAxisAngle(UP, -ap.h + (b ? Math.PI : 0)); }   // cabeceira
   basis(); placeOnGround();
   P.vel.set(0, 0, 0); P.w.set(0, 0, 0);
