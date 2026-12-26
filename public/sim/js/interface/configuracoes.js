@@ -208,6 +208,7 @@ try { const t = localStorage.getItem('dfs_turb'); if (t !== null) window.DFS_TUR
     mouseFly(v) { S.inp.mouseFly = v === '1'; applyInput(); },
     invert(v) { S.inp.invert = v === '1'; },
     resp(v) { S.inp.resp = ['soft', 'normal', 'agile'].includes(v) ? v : 'normal'; },   // SUAVE / NORMAL / ÁGIL (js/controles/resposta-comandos.js)
+    autores(v) { window.DFS_AUTORES = v === '1'; try { localStorage.setItem('dfs_autores', v); } catch (e) { /* sem armazenamento */ } },
     turb(v) { window.DFS_TURB = +v; try { localStorage.setItem('dfs_turb', v); } catch (e) { /* sem armazenamento */ } },
     fmode(v) { const on = v === 'assist'; S.inp.rudder = on; S.inp.assist = on; applyInput(); },   // ASSISTIDO / REALISTA: liga ou desliga as duas assistências juntas
     rudder(v) { S.inp.rudder = v === '1'; applyInput(); },
@@ -263,6 +264,7 @@ try { const t = localStorage.getItem('dfs_turb'); if (t !== null) window.DFS_TUR
       row('Eixo vertical', 'Vale para mouse, controle e toque (teclado não muda)', seg('invert', [['0', 'NORMAL'], ['1', 'INVERTIDO']], b01(I.invert))) +
       sec('ASSISTÊNCIAS') +
       row('Modo de voo', 'ASSISTIDO: leme automático + assistente de nariz · REALISTA: tudo manual (compense com PgUp/PgDn, coordene com Q/E)', seg('fmode', [['assist', 'ASSISTIDO'], ['real', 'REALISTA']], I.rudder && I.assist ? 'assist' : !I.rudder && !I.assist ? 'real' : '')) +
+      row('Resolução automática', 'Reduz a resolução da cena quando o FPS cai', seg('autores', [['0', 'DESLIGADA'], ['1', 'LIGADA']], window.DFS_AUTORES === false ? '0' : '1')) +
       row('Turbulência', 'Intensidade dos balanços em voo', seg('turb', [['0', 'DESLIGADA'], ['0.4', 'LEVE'], ['0.7', 'MÉDIA'], ['1', 'FORTE']], window.DFS_TURB ?? 0.4)) +
       row('Leme automático', 'Coordena as curvas em voo (tecla K)', seg('rudder', OO, b01(I.rudder))) +
       row('Assistente de nariz', 'Mantém a atitude longitudinal (tecla T)', seg('assist', OO, b01(I.assist))) +
