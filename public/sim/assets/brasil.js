@@ -282,7 +282,7 @@
       const trip = 10 / 60 * ff(0.1) + tc / 60 * ff(1) + tcr / 60 * ff(0.6) + td / 60 * ff(0.2), res = 0.5 * ff(0.6);
       return { tot, ete, alt, tas, trip, res, total: trip + res, mf: A.mf, kgl: A.kgl, name: A.name, ias, au };
     };
-    const fillRw = (id, a, pref) => { const el = $q(id); el.innerHTML = '<option value="">AUTO · ' + (a ? esc(rwyTxt(a)) : '--') + '</option>' + (a ? rwyEnds(a).map((x) => `<option value="${esc(x.id)}"${x.id === pref ? ' selected' : ''}>RWY ${esc(x.id)} · ${String(Math.round((x.h + magv() + 360) % 360)).padStart(3, '0')}°</option>`).join('') : ''); };
+    const fillRw = (id, a, pref) => { const el = $q(id); const solo = id !== 'fpRO' ? '' : [['patio', 'Iniciar no pátio'], ['gate', 'Iniciar no gate / vaga']].map(([v, t]) => `<option value="${v}"${v === pref ? ' selected' : ''}>${t}</option>`).join(''); el.innerHTML = solo + '<option value="">AUTO · ' + (a ? esc(rwyTxt(a)) : '--') + '</option>' + (a ? rwyEnds(a).map((x) => `<option value="${esc(x.id)}"${x.id === pref ? ' selected' : ''}>RWY ${esc(x.id)} · ${String(Math.round((x.h + magv() + 360) % 360)).padStart(3, '0')}°</option>`).join('') : ''); };
     window.__brCalc = () => calc();
     const hintA = (c) => {
       const h = $q('fpAh'), au = c && c.au; if (!h) return;
@@ -337,11 +337,11 @@
     $q('fpOk').onclick = async () => {
       const A = window.DFS_API, c = calc(); if (!A || !PL.orig || !byCode(PL.orig)) return;
       PL.leg = 0; save(); fp.style.display = 'none'; const fuel = c ? Math.min(c.total, c.mf) : 0;
-      if (A.hasAirport(PL.orig)) { A.startFlight(PL.orig, fuel); return; }
+      if (A.hasAirport(PL.orig)) { (window.DFS_RWO = PL.rwO, window.DFS_START = PL.rwO === 'gate' || PL.rwO === 'patio' ? PL.rwO : PL.rwO ? 'cab' : 'patio', A.startFlight(PL.orig, fuel)); return; }
       const btn = $q('fpOk'); fp.style.display = 'flex'; btn.disabled = true;   // carrega o terreno da origem aqui mesmo, sem recarregar a página
       try {
         const reg = PL.orig === 'SNRU' ? await A.homeRegion() : await region(PL.orig, (f, t) => { btn.textContent = `${t || 'CARREGANDO'} ${Math.round(f * 100)}%`; });
-        await A.swapWorld(reg); fp.style.display = 'none'; A.startFlight(PL.orig, fuel);
+        await A.swapWorld(reg); fp.style.display = 'none'; (window.DFS_RWO = PL.rwO, window.DFS_START = PL.rwO === 'gate' || PL.rwO === 'patio' ? PL.rwO : PL.rwO ? 'cab' : 'patio', A.startFlight(PL.orig, fuel));
       } catch (e) { console.error(e); btn.textContent = 'ERRO: ' + e.message; await new Promise((r) => setTimeout(r, 2500)); }
       btn.disabled = false; btn.textContent = 'VOAR';
     };
