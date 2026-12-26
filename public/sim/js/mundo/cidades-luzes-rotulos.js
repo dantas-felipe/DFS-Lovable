@@ -6,7 +6,7 @@
    ========================================================================= */
 const PLC = { group: new THREE.Group(), list: [], lights: null, glows: [], labels: [], gen: 0, cur: '', t: 0, last: 0 };
 scene.add(PLC.group);
-const cityLightMat = new THREE.PointsMaterial({ size: 2.4, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false });
+const cityLightMat = new THREE.PointsMaterial({ size: 1.8, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false });
 const PL_TYPE = { city: 'cidade', town: 'cidade', suburb: 'bairro', village: 'vilarejo', hamlet: 'povoado' };
 let glowTex = null;
 function glowTexture() {
@@ -73,17 +73,18 @@ async function buildPlaces() {
 function updatePlaces(cp) {
   const now = performance.now(), dt = Math.min(0.2, (now - PLC.last) / 1000); PLC.last = now;
   const k = clamp(night * 1.15, 0, 1);
-  cityLightMat.opacity = 0.95 * k; if (PLC.lights) PLC.lights.visible = k > 0.02;
-  for (const g of PLC.glows) { g.visible = k > 0.02; g.material.opacity = 0.34 * k * g.userData.k; }
+  cityLightMat.opacity = 0.55 * k; if (PLC.lights) PLC.lights.visible = k > 0.02;
+  for (const g of PLC.glows) { g.visible = k > 0.02; g.material.opacity = 0.14 * k * g.userData.k; }
   if ((PLC.t -= dt) > 0) return; PLC.t = 0.4;
   const vis = [];
   for (const sp of PLC.labels) {
-    const p = sp.userData.p, d = Math.hypot(p.x - cp.x, p.z - cp.z), range = p.type === 'city' || p.type === 'town' ? 45000 : p.type === 'suburb' ? 9000 : 14000;
+    const p = sp.userData.p; sp.visible = false; if (p.type !== 'city' && p.type !== 'town') continue;   // só cidades
+    const d = Math.hypot(p.x - cp.x, p.z - cp.z), range = p.type === 'city' || p.type === 'town' ? 45000 : p.type === 'suburb' ? 9000 : 14000;
     sp.visible = false; if (d < range && d > 1200) { sp.material.opacity = smooth(1200, 3500, d) * (1 - smooth(range * 0.7, range, d)); vis.push([d, sp]); }
   }
   vis.sort((a, b) => a[0] - b[0]); for (let i = 0; i < Math.min(vis.length, 14); i++) vis[i][1].visible = true;
   let best = null, bd = 1e18;
-  for (const p of PLC.list) { if (!p.name) continue; const lim = Math.max(p.r * 1.1, 700), d = Math.hypot(p.x - cp.x, p.z - cp.z) / lim; if (d < 1 && d < bd) { bd = d; best = p; } }
+  for (const p of PLC.list) { if (!p.name || (p.type !== 'city' && p.type !== 'town')) continue; const lim = Math.max(p.r * 1.1, 700), d = Math.hypot(p.x - cp.x, p.z - cp.z) / lim; if (d < 1 && d < bd) { bd = d; best = p; } }
   const b = $('cityBanner'); if (!b) return;
   if (best) { const t = `📍 ${best.name}`; if (PLC.cur !== t) { PLC.cur = t; b.innerHTML = `${t} <small style="opacity:.7;font-weight:500">· ${PL_TYPE[best.type] || ''}</small>`; } b.style.opacity = 1; } else { PLC.cur = ''; b.style.opacity = 0; }
 }

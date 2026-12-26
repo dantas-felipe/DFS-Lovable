@@ -367,7 +367,7 @@ NuHya 10 49.6 -16 11 3.11 1.20
 
   /* ------------------------------ CENA ------------------------------ */
   const CFG = window.DFS_SKY_CFG || {};
-  let MOON_SCALE = CFG.moonScale || 2.0;
+  let MOON_SCALE = CFG.moonScale || 1.25;
   const MOON_GAIN = CFG.moonBrightness || 1;     // brilho da Lua (suba se a textura for escura)       // 1 = diâmetro angular real
   const SR = 41000;                               // raio da esfera celeste (câmera far = 70000)
   const root = stars;                             // já acompanha a câmera (updateWorldFollow)
@@ -490,7 +490,7 @@ NuHya 10 49.6 -16 11 3.11 1.20
   /* --- Lua --- */
   const MOON_URLS = ['assets/lua.jpg'];
   const moonMat = new THREE.ShaderMaterial({
-    uniforms: { uMap: { value: null }, uSun: { value: new THREE.Vector3(1, 0, 0) }, uBright: { value: 3.2 }, uAlpha: { value: 1 }, uEarth: { value: 0 }, uTint: { value: new THREE.Color(1, 1, 1) } },
+    uniforms: { uMap: { value: null }, uSun: { value: new THREE.Vector3(1, 0, 0) }, uBright: { value: 2.1 }, uAlpha: { value: 1 }, uEarth: { value: 0 }, uTint: { value: new THREE.Color(1, 1, 1) } },
     transparent: true, depthWrite: false, depthTest: true, fog: false, toneMapped: false,
     vertexShader: CODE_VS + `varying vec3 vN; varying vec3 vW; varying vec2 vUv;
       void main() { vUv = uv; vN = normalize(mat3(modelMatrix) * normal); vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp;
@@ -502,7 +502,7 @@ NuHya 10 49.6 -16 11 3.11 1.20
         float mu = max(dot(N, V), 0.0), mu0 = dot(N, normalize(uSun));
         float lit = max(mu0, 0.0) / (max(mu0, 0.0) + mu + 0.0005);      // Lommel-Seeliger: lua cheia plana, sem escurecimento no limbo
         lit *= 2.0 * smoothstep(-0.02, 0.07, mu0);
-        vec3 alb = texture2D(uMap, vUv).rgb;
+        vec3 alb = pow(texture2D(uMap, vUv).rgb, vec3(1.35)) * 1.2;   // realça mares e crateras
         vec3 col = alb * (lit * uBright + uEarth) * uTint;
         gl_FragColor = vec4(min(col, vec3(1.0)), uAlpha);
         #include <colorspace_fragment>
@@ -518,7 +518,7 @@ NuHya 10 49.6 -16 11 3.11 1.20
     fragmentShader: CODE_FS + `uniform float uI; uniform vec3 uCol; varying vec2 vP;
       void main() {
         ` + CODE_FE + `
-        float d = length(vP); float g = (exp(-d * d * 16.0) * 0.6 + exp(-d * 4.5) * 0.28) * (1.0 - smoothstep(0.55, 1.0, d));
+        float d = length(vP); float g = (exp(-d * d * 16.0) * 0.32 + exp(-d * 4.5) * 0.12) * (1.0 - smoothstep(0.55, 1.0, d));
         gl_FragColor = vec4(uCol, g * uI);
         #include <colorspace_fragment>
       }`,
@@ -576,7 +576,7 @@ NuHya 10 49.6 -16 11 3.11 1.20
     moonMesh.position.set(m[0] * R, m[1] * R, m[2] * R); moonMesh.scale.setScalar(rad);
     _x.set(-m[0], -m[1], -m[2]); _y.set(S.polarW[0], S.polarW[1], S.polarW[2]); _y.addScaledVector(_x, -_y.dot(_x)).normalize(); _z.crossVectors(_x, _y);
     _m4.makeBasis(_x, _y, _z); moonMesh.quaternion.setFromRotationMatrix(_m4);
-    glowMesh.position.copy(moonMesh.position); glowMat.uniforms.uSize.value = R * Math.tan(ang) * MOON_SCALE * 15;
+    glowMesh.position.copy(moonMesh.position); glowMat.uniforms.uSize.value = R * Math.tan(ang) * MOON_SCALE * 9;
     moonMat.uniforms.uSun.value.set(S.sunToMoonW[0], S.sunToMoonW[1], S.sunToMoonW[2]);
     moonMat.uniforms.uEarth.value = 0.05 * (0.5 + 0.5 * Math.cos(S.elong * D2R));   // luz da Terra no lado escuro
     STATE.dir.set(m[0], m[1], m[2]); STATE.sin = m[1]; STATE.k = S.k;
