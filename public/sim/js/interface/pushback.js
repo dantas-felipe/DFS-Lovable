@@ -496,9 +496,9 @@
   buildDlg(); buildBar();
 })();
 
-/* ===================== SERVIÇOS DE SOLO: calços e sinaleiro ===================== */
+/* ===================== SINALEIRO: aparece sozinho quando o avião chega para estacionar ===================== */
 (function () {
-  const S = { calcos: false, grupo: null, eq: null, t: 0, sin: null };
+  let sin = null, chegando = false, parado = 0;
   const mat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 });
   function caixa(p, w, h, d, c, x, y, z) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)); m.position.set(x, y, z); p.add(m); return m; }
   function pessoa(bastoes) {
@@ -511,66 +511,41 @@
     caixa(g, 0.42, 0.6, 0.23, 0xff7a00, 0, 1.15, 0); caixa(g, 0.22, 0.22, 0.22, 0xd9a47e, 0, 1.6, 0); caixa(g, 0.26, 0.1, 0.26, 0xffffff, 0, 1.75, 0);
     scene.add(g); return g;
   }
-  const noSolo = (id) => { const v = AV.pts['gear' + id].clone().applyQuaternion(P.q).add(P.pos); v.y -= (AV.radius && AV.radius[id]) || 0.2; return v; };
-  const parado = () => P.onGround && Math.hypot(P.vel.x, P.vel.z) < 0.5;
-  function limpar() { for (const k of ['grupo', 'eq', 'sin']) if (S[k]) { scene.remove(S[k]); S[k] = null; } S.calcos = false; }
-
-  const barra = document.createElement('div');
-  barra.style.cssText = 'position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:30;display:none;gap:8px';
-  const botao = () => { const b = document.createElement('button'); b.type = 'button'; b.style.cssText = 'padding:8px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(8,18,32,.75);color:#fff;font:600 12px system-ui,sans-serif'; barra.appendChild(b); return b; };
-  const bC = botao(), bS = botao(); document.body.appendChild(barra);
-
-  bC.onclick = () => {
-    if (S.eq) return;
-    if (!parado() || P.engine !== 'off') return toast('Pare o avião e corte o motor para mexer nos calços');
-    const rodas = ['L', 'R'].map(noSolo);
-    const fora = rodas[0].clone().sub(rodas[1]).setY(0).normalize();
-    S.eq = pessoa(false); S.t = 0; S.rodas = rodas; S.de = rodas[0].clone().addScaledVector(fora, 6); S.colocar = !S.calcos;
-    toast(S.colocar ? 'Mecânico indo colocar os calços' : 'Mecânico indo retirar os calços', 3);
-  };
-  bS.onclick = () => {
-    if (S.sin) { scene.remove(S.sin); S.sin = null; return; }
-    if (!P.onGround) return;
-    const f = P.fwd.clone().setY(0).normalize();
-    S.sin = pessoa(true); S.sin.position.copy(noSolo('N')).addScaledVector(f, 16);
-    S.sin.rotation.y = Math.atan2(f.x, f.z);   // de frente para o avião
-    toast('Sinaleiro à frente: taxie devagar até ele cruzar os bastões', 4);
-  };
-
+  function sair() { if (sin) { scene.remove(sin); sin = null; } parado = 0; }
+  function noPatio() {
+    for (const ap of airports) {
+      if (Math.hypot(ap.x - P.pos.x, ap.z - P.pos.z) > 3000) continue;
+      const [u, v] = localUV(ap, P.pos.x, P.pos.z);
+      if (Math.abs(v) < ap.wid / 2 && Math.hypot(ap.x - P.pos.x, ap.z - P.pos.z) < 2000) chegando = true;   // passou pela pista
+      if (typeof osmOnApron === 'function' && osmOnApron(ap, P.pos.x, P.pos.z)) return true;
+      if (!(typeof osmHas === 'function' && osmHas(ap)) && Math.abs(u - ap.apronU) < ap.apronL / 2 + 30 && v > ap.wid / 2 + ap.off - ap.tw && v < ap.wid / 2 + ap.off + ap.apronD + 12) return true;
+    }
+    return false;
+  }
   function frame(dt, t) {
-    barra.style.display = P.onGround && !P.crashed && state !== 'menu' ? 'flex' : 'none';
-    bC.textContent = S.calcos ? 'Retirar calços' : 'Colocar calços';
-    bS.textContent = S.sin ? 'Dispensar sinaleiro' : 'Sinaleiro';
-    if (P.crashed || (S.calcos && !P.onGround)) return limpar();
-    if (S.calcos) P.parking = true;
-    if (S.eq) {   // vai à roda, à outra roda e volta, a 1,4 m/s
-      const pts = [S.de, S.rodas[0], S.rodas[1], S.de]; let d = (S.t += dt) * 1.4, i = 0;
-      while (i < 3 && d > pts[i].distanceTo(pts[i + 1])) { d -= pts[i].distanceTo(pts[i + 1]); i++; }
-      if (i === 3) {
-        scene.remove(S.eq); S.eq = null; S.calcos = S.colocar;
-        if (S.calcos) {
-          S.grupo = new THREE.Group(); const f = P.fwd.clone().setY(0).normalize();
-          for (const r of S.rodas) for (const s of [-1, 1]) { const c = caixa(S.grupo, 0.4, 0.12, 0.14, 0xffc400, 0, 0, 0); c.position.copy(r).addScaledVector(f, s * 0.3); c.position.y += 0.06; c.rotation.y = Math.atan2(f.x, f.z); }
-          scene.add(S.grupo);
-        } else if (S.grupo) { scene.remove(S.grupo); S.grupo = null; }
-        toast(S.calcos ? 'Calços colocados' : 'Calços retirados', 2.5);
-      } else {
-        const a = pts[i], b = pts[i + 1], k = d / Math.max(0.01, a.distanceTo(b));
-        S.eq.position.lerpVectors(a, b, k); S.eq.rotation.y = Math.atan2(a.x - b.x, a.z - b.z);
-        S.eq.pernas.forEach((p, n) => { p.rotation.x = 0.5 * Math.sin(S.t * 7 + n * Math.PI); });
-      }
-    }
-    if (S.sin) {
-      const perto = noSolo('N').distanceTo(S.sin.position) < 7;
-      S.sin.bracos.forEach((b, n) => {
-        const s = n ? 1 : -1;   // siga: antebraços chamando; pare: bastões cruzados acima da cabeça
-        if (perto) b.rotation.set(0, 0, -s * 0.45 + s * Math.PI);
-        else b.rotation.set(2.2 + 0.6 * Math.sin(t * 5), 0, s * 0.25);
-      });
-    }
+    if (!P.onGround) { chegando = true; return sair(); }
+    const patio = noPatio(), vel = Math.hypot(P.vel.x, P.vel.z);
+    if (P.crashed || !patio) return sair();
+    if (P.engine === 'off') { chegando = false; return sair(); }
+    if (!chegando) return;
+    const f = P.fwd.clone().setY(0).normalize();
+    const nariz = AV.pts.gearN.clone().applyQuaternion(P.q).add(P.pos); nariz.y -= (AV.radius && AV.radius.N) || 0.2;
+    const alvo = nariz.clone().addScaledVector(f, 16);
+    if (!sin) { if (vel < 0.5 || vel > 8) return; sin = pessoa(true); sin.position.copy(alvo); }
+    const dist = nariz.distanceTo(sin.position), pare = dist < 7;
+    // acompanha a proa caminhando, sem pular de lugar; para quando o avião chega perto
+    if (dist > 9) { const d = alvo.clone().sub(sin.position), m = d.length(); if (m > 0.3) sin.position.addScaledVector(d, Math.min(m, 3 * dt) / m); }
+    sin.position.y = nariz.y;
+    sin.rotation.y = Math.atan2(f.x, f.z);
+    sin.bracos.forEach((b, n) => {
+      const s = n ? 1 : -1;
+      if (pare) b.rotation.set(0, 0, -s * 0.45 + s * Math.PI);
+      else b.rotation.set(2.2 + 0.6 * Math.sin(t * 5), 0, s * 0.25);
+    });
+    parado = vel < 0.3 ? parado + dt : 0;
+    if (parado > 8) { chegando = false; sair(); }
   }
   const envolve = (nome, fn) => { const o = window[nome]; if (typeof o === 'function') window[nome] = function () { return fn.call(this, o, arguments); }; };
-  envolve('fuelUpdate', function (o, a) { const r = o.apply(this, a); try { frame(a[0], a[1]); } catch (e) { console.error('[solo]', e); limpar(); } return r; });
-  envolve('toggleEngine', function (o, a) { if (S.calcos && P.engine === 'off') return toast('Retire os calços antes de acionar'); return o.apply(this, a); });
-  envolve('respawn', function (o, a) { limpar(); return o.apply(this, a); });
+  envolve('fuelUpdate', function (o, a) { const r = o.apply(this, a); try { frame(a[0], a[1]); } catch (e) { console.error('[sinaleiro]', e); sair(); } return r; });
+  envolve('respawn', function (o, a) { sair(); chegando = false; return o.apply(this, a); });
 })();
