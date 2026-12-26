@@ -512,38 +512,53 @@
     scene.add(g); return g;
   }
   function sair() { if (sin) { scene.remove(sin); sin = null; } parado = 0; }
-  function noPatio() {
+  let vaga = null;
+  // vaga à frente do avião: as do mapa (gates/posições) ou, sem elas, o centro do pátio
+  function procurarVaga(nariz, f) {
+    let melhor = null, menor = 80;
     for (const ap of airports) {
-      if (Math.hypot(ap.x - P.pos.x, ap.z - P.pos.z) > 3000) continue;
-      const [u, v] = localUV(ap, P.pos.x, P.pos.z);
-      if (Math.abs(v) < ap.wid / 2 && Math.hypot(ap.x - P.pos.x, ap.z - P.pos.z) < 2000) chegando = true;   // passou pela pista
-      if (typeof osmOnApron === 'function' && osmOnApron(ap, P.pos.x, P.pos.z)) return true;
-      if (!(typeof osmHas === 'function' && osmHas(ap)) && Math.abs(u - ap.apronU) < ap.apronL / 2 + 30 && v > ap.wid / 2 + ap.off - ap.tw && v < ap.wid / 2 + ap.off + ap.apronD + 12) return true;
+      const d0 = Math.hypot(ap.x - P.pos.x, ap.z - P.pos.z);
+      if (d0 > 3000) continue;
+      const [, v] = localUV(ap, P.pos.x, P.pos.z);
+      if (Math.abs(v) < ap.wid / 2 && d0 < 2000) chegando = true;   // passou pela pista
+      let lista = ap.osmStands;
+      if (!lista || !lista.length) { const c = ap.L(ap.apronU, ap.wid / 2 + ap.off + ap.apronD * 0.5, 0); lista = [{ x: c.x, z: c.z, hd: null }]; }
+      for (const q of lista) {
+        const dx = q.x - nariz.x, dz = q.z - nariz.z, d = Math.hypot(dx, dz);
+        if (d < menor && (dx * f.x + dz * f.z) / (d || 1) > 0.6) { menor = d; melhor = q; }
+      }
     }
-    return false;
+    return melhor;
   }
   function frame(dt, t) {
-    if (!P.onGround) { chegando = true; return sair(); }
-    const patio = noPatio(), vel = Math.hypot(P.vel.x, P.vel.z);
-    if (P.crashed || !patio) return sair();
-    if (P.engine === 'off') { chegando = false; return sair(); }
-    if (!chegando) return;
-    const f = P.fwd.clone().setY(0).normalize();
+    if (!P.onGround) { chegando = true; vaga = null; return sair(); }
+    if (P.crashed) return sair();
+    if (P.engine === 'off') { chegando = false; vaga = null; return sair(); }
+    const vel = Math.hypot(P.vel.x, P.vel.z), f = P.fwd.clone().setY(0).normalize();
     const nariz = AV.pts.gearN.clone().applyQuaternion(P.q).add(P.pos); nariz.y -= (AV.radius && AV.radius.N) || 0.2;
-    const alvo = nariz.clone().addScaledVector(f, 16);
-    if (!sin) { if (vel < 0.5 || vel > 8) return; sin = pessoa(true); sin.position.copy(alvo); }
-    const dist = nariz.distanceTo(sin.position), pare = dist < 7;
-    // acompanha a proa caminhando, sem pular de lugar; para quando o avião chega perto
-    if (dist > 9) { const d = alvo.clone().sub(sin.position), m = d.length(); if (m > 0.3) sin.position.addScaledVector(d, Math.min(m, 3 * dt) / m); }
-    sin.position.y = nariz.y;
-    sin.rotation.y = Math.atan2(f.x, f.z);
+    const nova = procurarVaga(nariz, f);
+    if (!chegando) return;
+    if (!sin) {
+      if (!nova || vel < 0.5 || vel > 8) return;
+      vaga = nova; sin = pessoa(true);
+    } else if (nova && nova !== vaga && Math.hypot(vaga.x - nariz.x, vaga.z - nariz.z) > 25) vaga = nova;
+    const dv = Math.hypot(vaga.x - nariz.x, vaga.z - nariz.z);
+    if (dv > 100) { vaga = null; return sair(); }
+    // fica parado 9 m à frente do ponto de parada, alinhado com a vaga
+    let dir = sin.userData.dir;
+    if (vaga.hd != null) dir = new THREE.Vector3(Math.sin(vaga.hd * Math.PI / 180), 0, -Math.cos(vaga.hd * Math.PI / 180));
+    else if (!dir || dv > 25) dir = new THREE.Vector3(vaga.x - nariz.x, 0, vaga.z - nariz.z).normalize();
+    sin.userData.dir = dir;
+    sin.position.set(vaga.x + dir.x * 9, nariz.y, vaga.z + dir.z * 9);
+    sin.rotation.y = Math.atan2(dir.x, dir.z);
+    const pare = Math.hypot(sin.position.x - nariz.x, sin.position.z - nariz.z) < 10;
     sin.bracos.forEach((b, n) => {
       const s = n ? 1 : -1;
       if (pare) b.rotation.set(0, 0, -s * 0.45 + s * Math.PI);
       else b.rotation.set(2.2 + 0.6 * Math.sin(t * 5), 0, s * 0.25);
     });
-    parado = vel < 0.3 ? parado + dt : 0;
-    if (parado > 8) { chegando = false; sair(); }
+    parado = pare && vel < 0.3 ? parado + dt : 0;
+    if (parado > 8) { chegando = false; vaga = null; sair(); }
   }
   const envolve = (nome, fn) => { const o = window[nome]; if (typeof o === 'function') window[nome] = function () { return fn.call(this, o, arguments); }; };
   envolve('fuelUpdate', function (o, a) { const r = o.apply(this, a); try { frame(a[0], a[1]); } catch (e) { console.error('[sinaleiro]', e); sair(); } return r; });
