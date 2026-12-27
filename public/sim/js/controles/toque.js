@@ -12,7 +12,7 @@
     try { (el.requestFullscreen || el.webkitRequestFullscreen).call(el); if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(function () {}); } catch (e) {}
   };
   var SA = 'env(safe-area-inset-left)';
-  // yoke (desenho em SVG): Cessna 172 = yoke em "U" com empunhaduras; Meridian = chifres de carneiro. O HUD troca pelo atributo data-ac.
+  // yoke (desenho em SVG): Cessna 172 = yoke em "U" com empunhaduras; demais = chifres de carneiro. O HUD troca pelo atributo data-ac.
   var YG = function (n) { return '<defs><linearGradient id="ykG' + n + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2f6fb"/><stop offset=".5" stop-color="#9fb0c4"/><stop offset="1" stop-color="#5d6c80"/></linearGradient><radialGradient id="ykH' + n + '" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#e8eef6"/><stop offset="1" stop-color="#46556a"/></radialGradient></defs>'; };
   var grip = function (x) { return '<path d="M' + x + ' 12V34" stroke="#0a0f18" stroke-width="16" stroke-linecap="round"/><path d="M' + x + ' 12V34" stroke="#1d2735" stroke-width="13" stroke-linecap="round"/><path d="M' + (x - 3) + ' 16V30" stroke="#3a4a60" stroke-width="2" stroke-linecap="round"/>'; };
   var YOKE =
@@ -22,7 +22,7 @@
       grip(18) + grip(122) + '<circle cx="23" cy="22" r="2.6" fill="#ff5a4e"/>' +
       '<circle cx="70" cy="62" r="16" fill="#0a0f18"/><circle cx="70" cy="62" r="14" fill="url(#ykHa)"/><circle cx="70" cy="62" r="7.5" fill="#1d2735" stroke="#7cc2ff" stroke-width="1.2"/>' +
     '</svg>' +
-    '<svg class="yk yk-pa46" viewBox="0 0 140 100">' + YG('b') +
+    '<svg class="yk yk-adv" viewBox="0 0 140 100">' + YG('b') +
       '<path d="M46 60H94" stroke="#0a0f18" stroke-width="13" stroke-linecap="round"/><path d="M46 60H94" stroke="url(#ykGb)" stroke-width="9" stroke-linecap="round"/>' +
       '<path d="M46 60C28 62 10 50 14 22" fill="none" stroke="#0a0f18" stroke-width="12" stroke-linecap="round"/><path d="M46 60C28 62 10 50 14 22" fill="none" stroke="url(#ykGb)" stroke-width="8" stroke-linecap="round"/>' +
       '<path d="M94 60C112 62 130 50 126 22" fill="none" stroke="#0a0f18" stroke-width="12" stroke-linecap="round"/><path d="M94 60C112 62 130 50 126 22" fill="none" stroke="url(#ykGb)" stroke-width="8" stroke-linecap="round"/>' +

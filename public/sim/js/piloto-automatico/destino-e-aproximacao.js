@@ -16,7 +16,8 @@ const APPR_OFF = 2.5 * NM;   // afastamento lateral do IAF (3 NM)
 const APPR_ICPT = 30;        // ângulo máximo de interceptação do eixo da final, em graus (45)
 const APPR_RATE = 3;         // taxa de curva na aproximação, °/s: curva-padrão "rate 1" (antes: inclinação máxima do AP)
 const APPR_WIND_W = 2.5;     // km "equivalentes" por nó de vento de proa ao escolher a cabeceira (8)
-const APPR_SPD = { c172: { ini: 90, fin: 70 }, pa46: { ini: 120, fin: 85 } };   // final ≈ 1,3 × Vs0 (Vs0 ≈ 63 kt no modelo, ~61 KIAS no POH)
+const APPR_SPD = { c172: { ini: 90, fin: 70 } };   // final ≈ 1,3 × Vs0 (Vs0 ≈ 63 kt no modelo, ~61 KIAS no POH)
+for (const [id, d] of Object.entries(window.DFS_FLEET || {})) APPR_SPD[id] = d.appr;
 const apprAim = (ap) => Math.min(300, ap.len * 0.3);   // ponto de visada = posição do PAPI
 const apprXZ = (ap, dir, s, x) => { const u = dir * (-ap.len / 2 - s), v = dir * x; return [ap.x + ap.fx * u + ap.rx * v, ap.z + ap.fz * u + ap.rz * v]; };
 const apprCrs = (ap, dir) => ((Math.atan2(dir * ap.fx, -dir * ap.fz) / DEG) + 360 + MAGVAR) % 360;
@@ -92,8 +93,8 @@ function apGoAround(why) {   // arremetida: potência máxima, sobe no rumo da p
 }
 function apprFly(dt, A) {   // sequencia os segmentos e devolve rolamento e razão vertical desejados
   const S = apSpec(), V = APPR_SPD[curAc] || APPR_SPD.c172, plan = AP.apprPlan, ap = A.ap, dir = AP.apprDir;
-  const alt = apAlt(), agl = alt - A.elevFt, armed = AP.appr, managed = armed || AP.vert === 'VNAV', gsMs = Math.max(20, Math.hypot(P.vel.x, P.vel.z));
-  const bkLim = clamp(Math.atan(gsMs * APPR_RATE * DEG / G) / DEG, 10, S.bank);   // curva-padrão: C172 ≈ 14°, Meridian ≈ 18°
+  const alt = apAlt(), agl = alt - A.elevFt - (AC.gearH || 0) * FT, armed = AP.appr, managed = armed || AP.vert === 'VNAV', gsMs = Math.max(20, Math.hypot(P.vel.x, P.vel.z));
+  const bkLim = clamp(Math.atan(gsMs * APPR_RATE * DEG / G) / DEG, 10, S.bank);   // curva-padrão: C172 ≈ 14°, turboélice ≈ 18°
   const bankTo = (course) => clamp(wrapDeg(course - trackMag()) * 1.5, -bkLim, bkLim);
   const flyBy = (dl) => gsMs / (APPR_RATE * DEG) * Math.tan(Math.min(dl, 120) * DEG / 2) + gsMs * 2;   // antecipação de curva fly-by: R·tan(Δ/2) + 2 s de atraso
   const brgTo = (x, z) => ((Math.atan2(x - P.pos.x, -(z - P.pos.z)) / DEG) + 360 + MAGVAR) % 360;

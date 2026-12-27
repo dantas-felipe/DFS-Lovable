@@ -1,13 +1,13 @@
 'use strict';
 /* =========================================================================
    PILOTO AUTOMÁTICO por modelo: Cessna 172 = Bendix/King KAP 140 (2 eixos: ROL·HDG·NAV·ALT·VS);
-   Meridian = Garmin GFC 700 (acrescenta FLC por velocidade e YD). Sem autothrottle: a potência é do piloto.
+   demais aeronaves: limites em boot/frota-dados.js (com FLC por velocidade e YD). Sem autothrottle: a potência é do piloto.
    ========================================================================= */
 const AP_SPEC = {
   c172: { name: 'KAP 140', bank: 22, vs: 1000, vsAlt: 700, vmin: 62, flc: false, spdMin: 60, spdMax: 140 },
-  pa46: { name: 'GFC 700', bank: 25, vs: 2000, vsAlt: 1200, vmin: 85, flc: true, spdMin: 85, spdMax: 188 },
 };
 const AP = { on: false, lat: 'ROL', vert: 'VS', hdgSel: -1, altSel: 0, vsSel: 0, iasSel: 120, spd: false, appr: false, gsCap: false, apprAp: null, apprDir: 1, apprAlt: 0, vnPath: false, at: null, prev: null, bkT: 0 };
+for (const [id, d] of Object.entries(window.DFS_FLEET || {})) AP_SPEC[id] = d.ap;
 const apSpec = () => AP_SPEC[curAc] || AP_SPEC.c172;
 const apAlt = () => P.pos.y * FT, apVS = () => P.vel.y * FPM, TAN3 = Math.tan(3 * DEG);
 const trackMag = () => ((Math.atan2(P.vel.x, -P.vel.z) / DEG) + 360 + MAGVAR) % 360;

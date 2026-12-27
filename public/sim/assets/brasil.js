@@ -259,10 +259,12 @@
       if (pick) { const [x, y] = P2(pick); g.strokeStyle = '#3fa4ff'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 10, 0, 7); g.stroke(); }
     };
     const legs = () => { const r = pts(); return r.slice(1).map((a, i) => ({ d: dist(r[i].lat, r[i].lon, a.lat, a.lon) / NM, b: brg(r[i].lat, r[i].lon, a.lat, a.lon) })); };
-    const CRZ = { c172: { ias: 100, roc: 650, vcl: 75, alt: 5500 }, pa46: { ias: 180, roc: 1200, vcl: 120, alt: 15500 } };   // valores de projeto do simulador (IAS de cruzeiro, razão e velocidade de subida)
+    const CRZ = { c172: { ias: 100, roc: 650, vcl: 75, alt: 5500 } };   // valores de projeto do simulador (IAS de cruzeiro, razão e velocidade de subida)
+    for (const [id, d] of Object.entries(window.DFS_FLEET || {})) CRZ[id] = d.crz;
     // Nível de cruzeiro automático: regra semicircular (rumo magnético da perna mais longa 000–179° → milhar ÍMPAR; 180–359° → PAR;
     // VFR soma 500 ft), limitado ao teto prático da aeronave, acima do terreno (+1500 ft) e compatível com a distância (subida + descida ≤ 55% da rota).
-    const LEVELS = { c172: { max: 12000, ifr: false }, pa46: { max: 25000, ifr: true } };
+    const LEVELS = { c172: { max: 12000, ifr: false } };
+    for (const [id, d] of Object.entries(window.DFS_FLEET || {})) LEVELS[id] = d.lvl;
     const autoLevel = (A, r, L, tot) => {
       if (!A || r.length < 2 || !L.length) return null;
       const lim = LEVELS[A.id] || LEVELS.c172, z = CRZ[A.id] || CRZ.c172; let k = 0; L.forEach((l, i) => { if (l.d > L[k].d) k = i; });

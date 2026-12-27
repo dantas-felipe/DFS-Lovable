@@ -25,8 +25,8 @@ function buildWorld(files, preset) {
   }
   throw new Error('buildWorld: não convergiu');
 }
-function makeSim() {
-  const ctx = buildWorld(FILES, { DFS_ASSETS: new Proxy({}, { get: () => 'x.glb' }) });
+function makeSim(preset = {}) {
+  const ctx = buildWorld(FILES, { DFS_ASSETS: new Proxy({}, { get: () => 'x.glb' }), ...preset });
   const run = (c) => vm.runInContext(c, ctx);
   run(`let pitchAssist = false, pitchAssistTarget = 0, autoRudder = false, mouseFly = false;
        var AP = { on: false, spd: false, appr: false, gsCap: false, lat: 'ROL' };

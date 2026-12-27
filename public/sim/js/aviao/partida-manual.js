@@ -4,11 +4,11 @@
    No Cessna 172 é preciso SEGURAR a tecla I (ou o botão MOTOR do menu lateral)
    para o motor de partida girar. Soltou antes do motor pegar = partida
    abortada. Com o motor ligado, um toque em I desliga como sempre.
-   O Meridian (turboprop) continua com toque único.
+   As demais aeronaves usam toque único.
    Não altera o toggleEngine original: só o envolve (wrapper).
    ========================================================================= */
 (function () {
-  const isPiston = () => (window.DFS_CURRENT_AIRCRAFT || 'c172') !== 'pa46';
+  const isPiston = () => (window.DFS_CURRENT_AIRCRAFT || 'c172') === 'c172';
   let heldStart = false;   // true = a partida em andamento foi iniciada segurando a tecla
 
   function release() {

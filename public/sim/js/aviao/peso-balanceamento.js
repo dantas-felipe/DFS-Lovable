@@ -21,21 +21,9 @@ const DFS_WB = (() => {
       cgMin: -0.04, cgMax: 0.34, maxMass: 1157,
       cgRefNorm: 0.02 / 1.49,
     },
-    pa46: {
-      datum: 0, cgRef: 0,
-      emptyMass: 1550,
-      emptyArm: 0.03,
-      fuelArm: 0.06,
-      stations: {
-        pilot: { arm: -0.20, max: 120 },
-        copilot: { arm: -0.20, max: 120 },
-        rear: { arm: 0.20, max: 360 },
-        baggage: { arm: 0.65, max: 45 },   // 100 lb
-      },
-      cgMin: -0.08, cgMax: 0.38, maxMass: 2310,   // MTOW 5.092 lb
-      cgRefNorm: 0.03 / 1.50,
-    }
   };
+
+  for (const [id, d] of Object.entries((typeof window !== 'undefined' && window.DFS_FLEET) || {})) profiles[id] = d.wb;
 
   const load = {
     pilot: 82,

@@ -36,15 +36,15 @@ const polarInterp = (xs, ys, x) => {
   const t=(x-xs[lo])/(xs[hi]-xs[lo]);
   return ys[lo] + (ys[hi]-ys[lo])*t;
 };
-// Polar preliminar por aeronave. A do Meridian é uma estimativa de engenharia para
+// Polar preliminar das demais aeronaves (frota): estimativa de engenharia para
 // comportamento coerente no simulador; deve ser substituída por dados de ensaio/POH
-// quando houver curvas aerodinâmicas verificadas para essa variante.
-const PA46_POLAR = {
+// quando houver curvas aerodinâmicas verificadas.
+const FLEET_POLAR = {
   alphaDeg: [-18,-15,-12,-10,-8,-5,0,5,8,10,12,14,16,18,20,24,30],
   CL:       [-0.68,-0.90,-0.82,-0.65,-0.45,-0.18,0.28,0.74,1.00,1.18,1.34,1.48,1.52,1.43,1.25,0.88,0.42],
   Cm:       [ 0.38, 0.30, 0.22, 0.17, 0.12, 0.06,0.00,-0.08,-0.13,-0.17,-0.20,-0.22,-0.21,-0.16,-0.11,-0.04,0.03]
 };
-const aircraftPolar = () => window.DFS_CURRENT_AIRCRAFT === 'pa46' ? PA46_POLAR : C172_POLAR;
+const aircraftPolar = () => (window.DFS_CURRENT_AIRCRAFT || 'c172') === 'c172' ? C172_POLAR : FLEET_POLAR;
 /* V12.1 — POLAR COMPLETA (−180° a +180°)
    A tabela só cobre −18° a +30°. Antes, fora dela o valor era extrapolado em reta (CL = −1,74 a +60°; +4,08 a −90°),
    o que fazia o avião girar sem controle depois do estol. Agora, fora da tabela os valores são mantidos nas pontas e

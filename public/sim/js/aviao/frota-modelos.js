@@ -1,0 +1,77 @@
+'use strict';
+/* =========================================================================
+   AVIÃO — montagem genérica dos modelos da frota (boot/frota-dados.js)
+   Os GLBs já vêm nas coordenadas do jogo (nariz para −Z, CG na origem) e com
+   peças nomeadas: prop1/prop2, wheel_L/R/N, gear_L/R/N e body.
+   ========================================================================= */
+function setupFleet(id, gltf) {
+  const data = window.DFS_FLEET[id], g = data.geo, model = gltf.scene;
+  const V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
+  shrinkTextures(model, qual === 'high' ? 4096 : QUAL[qual].tex);
+  AV.root.add(model); AV.root.updateMatrixWorld(true);
+  const meshes = []; model.traverse((o) => { if (o.isMesh) meshes.push(o); });
+  for (const o of meshes) {
+    let see = false;
+    for (const m of [].concat(o.material)) {
+      if (m.transparent) { m.depthWrite = false; see = true; }
+      for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap']) if (m[k]) m[k].anisotropy = MAX_ANISO;
+    }
+    o.castShadow = !see; o.receiveShadow = !see; if (see) o.renderOrder = 2;
+  }
+  const byPrefix = (p) => meshes.filter((m) => m.name.startsWith(p));
+  const group = (name, list, center, parent) => {
+    if (!list.length) return null;
+    const grp = new THREE.Group(); grp.name = name;
+    if (center) grp.position.copy(center); else { const b = new THREE.Box3(); list.forEach((m) => b.expandByObject(m)); b.getCenter(grp.position); }
+    (parent || AV.root).add(grp); grp.updateMatrixWorld(true);
+    list.forEach((m) => grp.attach(m));
+    return grp;
+  };
+  const part = (name, grp) => { if (grp) { AV.parts[name] = grp; AV.base[name] = { q: grp.quaternion.clone(), p: grp.position.clone() }; } };
+  g.hubs.forEach((h, i) => part(i ? 'propeller' + (i + 1) : 'propeller', group('prop' + (i + 1), byPrefix('prop' + (i + 1) + '_'), V(h))));
+  for (const k of ['L', 'R', 'N']) part('wheel_' + k, group('wheel_' + k, byPrefix('wheel_' + k + '_'), V(g.wheels[k])));
+
+  // trem retrátil: cada perna (roda + amortecedor/portas) sobe junto
+  const rig = {};
+  for (const k of ['L', 'R', 'N']) {
+    const grp = new THREE.Group(); grp.name = 'gear_' + k; AV.root.add(grp); grp.updateMatrixWorld(true);
+    byPrefix('gear_' + k + '_').forEach((m) => grp.attach(m));
+    if (AV.parts['wheel_' + k]) grp.attach(AV.parts['wheel_' + k]);
+    rig[k] = { g: grp, anchor: V(g.wheels[k]), h: Math.max(1, -g.wheels[k][1] / 1.1) };
+  }
+  AV.gearRig = rig;
+
+  const tx = g.tip[0] * 0.97;
+  AV.pts = {
+    gearL: V(g.wheels.L), gearR: V(g.wheels.R), gearN: V(g.wheels.N), eye: V(g.eye),
+    bellyF: V(g.bellyF), bellyR: V(g.bellyR), tail: V(g.tail), fin: V(g.fin), nose: V(g.nose),
+    wingL: new THREE.Vector3(-tx, g.tip[1], g.tip[2]), wingR: new THREE.Vector3(tx, g.tip[1], g.tip[2]),
+    hub: g.hubs.length ? V(g.hubs[0]) : V(g.nose), hubs: g.hubs.map(V),
+  };
+  AV.radius = { L: g.wheels.L[3], R: g.wheels.R[3], N: g.wheels.N[3], BF: 0.02, BR: 0.02 };
+  AV.propR = g.propR || 0.1;
+  // sem interior modelado: na câmera de cabine o corpo é ocultado para não tapar a visão
+  AV.body = model; AV.noCockpit = !g.cockpit; AV.chaseK = Math.max(1, data.span / 12);
+  buildAircraftLights(new THREE.Vector3(0, -0.4, g.nose[2] * 0.5));
+  if (!g.hubs.length) { AV.root.remove(AV.disc); AV.disc = null; }
+  else if (g.hubs.length > 1) { AV.disc2 = AV.disc.clone(); AV.disc2.position.copy(V(g.hubs[1])).add(new THREE.Vector3(0, 0, -0.1)); AV.root.add(AV.disc2); }
+  AV.livDims = null; AV.livMeshes = [];   // cada modelo já traz a própria pintura
+}
+
+/* Animação do trem: sobe e entra (principais para dentro, nariz para trás) e some quando recolhido. pos: 1 = baixo, 0 = cima. */
+const _gq = new THREE.Quaternion(), _gX = new THREE.Vector3(1, 0, 0), _gZ = new THREE.Vector3(0, 0, 1), _gA = new THREE.Vector3();
+function updateGearRig(pos) {
+  const rig = AV.gearRig; if (!rig) return;
+  const k = pos * pos * (3 - 2 * pos), r = 1 - k;   // r = 0 estendido, 1 recolhido
+  for (const id of ['L', 'R', 'N']) {
+    const e = rig[id]; if (!e) continue;
+    e.g.visible = pos > 0.04;
+    if (r < 1e-4) { e.g.position.set(0, 0, 0); e.g.quaternion.identity(); continue; }
+    const a = e.anchor, h = e.h || 1; let dx = 0, dy, dz = 0;
+    if (id === 'N') { _gq.setFromAxisAngle(_gX, -1.48 * r); dy = 0.80 * h * r; dz = 0.35 * h * r; }
+    else { const inward = -Math.sign(a.x) || 1; _gq.setFromAxisAngle(_gZ, inward * 1.3 * r); dx = inward * 0.4 * r; dy = 0.9 * h * r; }
+    e.g.quaternion.copy(_gq);
+    _gA.copy(a).applyQuaternion(_gq);
+    e.g.position.set(a.x - _gA.x + dx, a.y - _gA.y + dy, a.z - _gA.z + dz);
+  }
+}

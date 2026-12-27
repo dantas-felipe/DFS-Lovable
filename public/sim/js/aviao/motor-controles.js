@@ -7,12 +7,12 @@
    • Magnetos: P.mag = off | r | l | both. Menu SYSTEMS › ENGINE › MAGNETOS: cada toque avança OFF → R → L → BOTH.
      Teste de magnetos: a ~1800 rpm vá para R e depois L (queda máx. 150 rpm, diferença máx. 50 rpm) e volte para BOTH.
    • Magnetos em OFF ou mistura em corte param o motor e impedem a partida (ver motor.js).
-   • Só valem no C172 e fora do modo clássico (?motor=classico); no Meridian (turboprop) o botão mostra N/D.
+   • Só valem no C172 e fora do modo clássico (?motor=classico); nas demais aeronaves o botão mostra N/D.
    Depende de: motor.js (DFS_ENGINE), abastecimento.js (DFS_ACT), instrumentos.js (DFS_UI).
    ========================================================================= */
 (function () {
   const MAGS = ['off', 'r', 'l', 'both'], MAGL = { off: 'OFF', r: 'R', l: 'L', both: 'BOTH' };
-  const isPiston = () => (window.DFS_CURRENT_AIRCRAFT || 'c172') !== 'pa46';
+  const isPiston = () => (window.DFS_CURRENT_AIRCRAFT || 'c172') === 'c172';
   const legacy = () => !!(window.DFS_ENGINE && DFS_ENGINE.isLegacy && DFS_ENGINE.isLegacy());
   const avail = () => isPiston() && !legacy();
   const say = (m) => { try { if (typeof toast === 'function') toast(m, 2.2); } catch (e) { /* sem HUD */ } };

@@ -1,0 +1,56 @@
+'use strict';
+/* FROTA: cada aeronave de boot/frota-dados.js, com a física real — parada no solo, decolagem, cruzeiro e aproximação. */
+const { checker, read, vm } = require('./util.cjs'), T = checker('frota');
+const f = (v, d = 0) => v.toFixed(d);
+const c = { window: {} }; vm.createContext(c); vm.runInContext(read('js/boot/frota-dados.js'), c);
+const FLEET = c.window.DFS_FLEET;
+(async () => {
+  const { makeSim, trimNewton } = await require('./hil.cjs').ready();
+  const load = (id) => {
+    const sim = makeSim({ DFS_FLEET: FLEET });
+    sim.run(`window.DFS_CURRENT_AIRCRAFT = '${id}';
+      Object.assign(AC, JSON.parse(JSON.stringify(DFS_FLEET['${id}'].profile)));
+      var AV = (() => { const g = DFS_FLEET['${id}'].geo, V = (a) => new THREE.Vector3(a[0], a[1], a[2]), tx = g.tip[0] * 0.97, w = g.wheels;
+        return { root: new THREE.Group(), parts: {}, base: {}, propR: g.propR || 0.1,
+          radius: { L: w.L[3], R: w.R[3], N: w.N[3], BF: 0.02, BR: 0.02 },
+          pts: { gearL: V(w.L), gearR: V(w.R), gearN: V(w.N), eye: V(g.eye), bellyF: V(g.bellyF), bellyR: V(g.bellyR), tail: V(g.tail), fin: V(g.fin), nose: V(g.nose),
+            wingL: new THREE.Vector3(-tx, g.tip[1], g.tip[2]), wingR: new THREE.Vector3(tx, g.tip[1], g.tip[2]), hub: g.hubs.length ? V(g.hubs[0]) : V(g.nose), hubs: g.hubs.map(V) } }; })();
+      var colliders = [];`);
+    return sim;
+  };
+  for (const [id, d] of Object.entries(FLEET)) {
+    T.section(`\n${d.name}`);
+    const P = d.profile, vr = d.appr.fin * 0.95;
+    // parado no solo e decolagem com 1 ponto de flape, puxando o manche na velocidade de rotação
+    let sim = load(id);
+    sim.run(`P.pos.set(0, ${-d.geo.wheels.L[1] + d.geo.wheels.L[3] - 0.08}, 0); P.q.identity(); basis(); P.vel.set(0,0,0); P.w.set(0,0,0); P.parking = true; P.engine = 'on'; P.mix = 1; P.mag = 'both'; P.fuel = 1; P.flapSel = 1; P.flapDeg = 10; P.onGround = true;
+      for (const k of ['L','R','N','T','BF','BR']) P.gear[k] = { comp: 0, prev: 0, spin: 0, contact: false, touchV: 0, warned: false };`);
+    sim.input({ thrAbs: 0 }); sim.step(120 * 6);
+    let s = sim.state();
+    T.ok(!s.crashed && sim.get('P.vel.length()') < 0.5 && Math.abs(s.pitch) < 4 && Math.abs(s.bank) < 1, `parado no pátio (atitude ${f(s.pitch, 1)}°, inclinação ${f(s.bank, 1)}°, ${f(sim.get('P.vel.length()'), 2)} m/s)`);
+    sim.run('P.parking = false'); sim.input({ thrAbs: 1 });
+    let t = 0, liftoff = null, roll = 0;
+    for (; t < 90 && !sim.state().crashed; t += 0.1) {
+      s = sim.state();
+      const pitchCmd = s.ias > vr ? Math.max(-0.5, Math.min(0.8, (8 - s.pitch) * 0.12 - s.q * 0.08)) : 0;
+      sim.input({ pitch: pitchCmd, roll: Math.max(-0.3, Math.min(0.3, -s.bank * 0.04)), yaw: Math.max(-0.4, Math.min(0.4, -((s.hdg + 180) % 360 - 180) * 0.08)) });
+      sim.step(12);
+      if (!liftoff && !sim.get('P.onGround') && s.alt * 0.3048 > -d.geo.wheels.L[1] + 3) { liftoff = sim.state().ias; roll = Math.abs(sim.get('P.pos.z')); }
+      if (s.alt > 500) break;
+    }
+    s = sim.state();
+    T.ok(!s.crashed && liftoff && s.alt > 500, `decola: sai do chão a ${f(liftoff || 0)} kt após ${f(roll)} m, ${f(s.alt)} ft em ${f(t)} s${s.crashed ? ' (BATEU)' : ''}`);
+    // cruzeiro nivelado compensado e manche solto
+    sim = load(id); let r = trimNewton(sim, d.crz.ias * 0.9, { alt: 1500 });
+    T.ok(Math.hypot(...r.resid) < 0.1 && !r.saturated, `cruzeiro ${f(r.iasKt)} kt: compensa (α ${f(r.alphaDeg, 1)}°, manete ${f(r.thr * 100)}%, comp ${f(r.trim, 2)})`);
+    sim.assists(false, false); sim.step(120 * 60); s = sim.state();
+    T.ok(!s.crashed && Math.abs(s.bank) < 15 && Math.abs(s.ias - r.iasKt) < 12, `60 s manche solto: ${f(s.ias)} kt, inclinação ${f(s.bank, 1)}°`);
+    // resposta de rolagem
+    sim.input({ roll: 0.6 }); sim.step(120 * 3); s = sim.state();
+    T.ok(!s.crashed && s.bank > 12 && s.bank < 130, `aileron: ${f(s.bank)}° de inclinação em 3 s`);
+    // aproximação com flape cheio e trem baixado
+    sim = load(id); r = trimNewton(sim, d.appr.fin + 5, { alt: 500, flap: 3, fuel: 0.4 });
+    T.ok(Math.hypot(...r.resid) < 0.1 && !r.saturated && r.alphaDeg < 13, `aproximação ${f(r.iasKt)} kt flape cheio (α ${f(r.alphaDeg, 1)}°, manete ${f(r.thr * 100)}%, comp ${f(r.trim, 2)})`);
+  }
+  T.done();
+})();

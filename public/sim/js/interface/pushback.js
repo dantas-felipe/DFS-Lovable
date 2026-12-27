@@ -43,7 +43,7 @@
   const busy = () => S.phase === 'approach' || S.phase === 'connect' || S.phase === 'push' || S.phase === 'release';
 
   /* =====================================================================
-     GEOMETRIA DO AVIÃO (lida do modelo ativo: Cessna ou Meridian)
+     GEOMETRIA DO AVIÃO (lida do modelo ativo: qualquer aeronave)
      ===================================================================== */
   const KEYS = ['wingL', 'wingR', 'fin', 'nose', 'tail', 'hub'];
   function measure() {

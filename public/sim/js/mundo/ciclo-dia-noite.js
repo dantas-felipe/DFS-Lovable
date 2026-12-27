@@ -57,6 +57,7 @@ function updateSky(force = false) {
   let dT = Math.abs(timeOfDay - lastEnvT); if (dT > 12) dT = 24 - dT;
   if (force || dT > 0.2) rebuildEnv();
 }
+window.DFS_CHASE = () => chaseDist * (AV.chaseK || 1);   // aviões maiores: câmera externa mais afastada
 const menuCam = { span: 0 };   // >0 enquadra uma aeronave dessa envergadura (tela de seleção)
 const camDir = new THREE.Vector3(0, 0, -1), _camUp = new THREE.Vector3(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
 function updateCamera(dt, t) {
@@ -65,7 +66,7 @@ function updateCamera(dt, t) {
     let R = 22, H = 4, LY = 0.5;
     if (menuCam.span) {   // tela de seleção: enquadra o avião inteiro (mais afastado em tela estreita), câmera baixa
       const hf = 2 * Math.atan(Math.tan(camera.fov * DEG / 2) * camera.aspect);
-      R = clamp(menuCam.span * 0.64 / Math.tan(hf / 2), 15, 60); H = 1.6 + R * 0.1; LY = 0.9;
+      R = clamp(Math.max(menuCam.span * 0.64 / Math.tan(hf / 2), menuCam.span * 1.05), 15, 90); H = 1.6 + R * 0.1; LY = 0.9;
     }
     camera.position.set(P.pos.x + Math.cos(a) * R, P.pos.y + H, P.pos.z + Math.sin(a) * R);
     camera.up.set(0, 1, 0); camera.lookAt(P.pos.x, P.pos.y + LY, P.pos.z); return;
@@ -82,24 +83,27 @@ function updateCamera(dt, t) {
     _e.set(look.pitch - 0.05, look.yaw, 0, 'YXZ'); _q.setFromEuler(_e);
     camera.quaternion.copy(P.q).multiply(_q);
   } else if (camMode === 'chase') {
+    const chaseDist = window.DFS_CHASE();
     camDir.lerp(P.fwd, 1 - Math.exp(-dt * 3.5)); if (camDir.lengthSq() < 1e-4) camDir.copy(P.fwd); camDir.normalize();
     camera.position.copy(P.pos).addScaledVector(camDir, -chaseDist); camera.position.y += chaseDist * 0.24 + 1.4;
     const gmin = surfaceAt(camera.position.x, camera.position.z) + 1.5; if (camera.position.y < gmin) camera.position.y = gmin;
     _camUp.set(0, 1, 0).lerp(P.up, 0.3).normalize(); camera.up.copy(_camUp);
     camera.lookAt(_v1.copy(P.pos).addScaledVector(P.fwd, 8).add(_v2.set(0, 1.4, 0)));
   } else if (camMode === 'tail') {   // traseira: presa à aeronave, olhando para a frente
+    const chaseDist = window.DFS_CHASE();
     camera.position.copy(P.pos).addScaledVector(P.fwd, -chaseDist * 0.75).addScaledVector(P.up, 2.2 + chaseDist * 0.08);
     const gmin = surfaceAt(camera.position.x, camera.position.z) + 1.2; if (camera.position.y < gmin) camera.position.y = gmin;
     camera.up.copy(P.up); camera.lookAt(_v1.copy(P.pos).addScaledVector(P.fwd, 12));
   } else if (camMode === 'side') {   // lateral: ao lado direito, seguindo o rumo com suavidade
+    const chaseDist = window.DFS_CHASE();
     camDir.lerp(P.fwd, 1 - Math.exp(-dt * 3)); if (camDir.lengthSq() < 1e-4) camDir.copy(P.fwd); camDir.normalize();
     _v2.crossVectors(camDir, UP).normalize();
     camera.position.copy(P.pos).addScaledVector(_v2, chaseDist * 0.9).addScaledVector(camDir, 2); camera.position.y += 2.5;
     const gmin = surfaceAt(camera.position.x, camera.position.z) + 1.2; if (camera.position.y < gmin) camera.position.y = gmin;
     camera.up.set(0, 1, 0); camera.lookAt(P.pos);
   } else {
-    const hd = Math.atan2(P.fwd.x, P.fwd.z);
-    camera.position.set(P.pos.x + Math.sin(hd + orbit.yaw) * Math.cos(orbit.pitch) * orbit.dist, P.pos.y + Math.sin(orbit.pitch) * orbit.dist, P.pos.z + Math.cos(hd + orbit.yaw) * Math.cos(orbit.pitch) * orbit.dist);
+    const hd = Math.atan2(P.fwd.x, P.fwd.z), odist = orbit.dist * (AV.chaseK || 1);
+    camera.position.set(P.pos.x + Math.sin(hd + orbit.yaw) * Math.cos(orbit.pitch) * odist, P.pos.y + Math.sin(orbit.pitch) * odist, P.pos.z + Math.cos(hd + orbit.yaw) * Math.cos(orbit.pitch) * odist);
     const gmin = surfaceAt(camera.position.x, camera.position.z) + 1.2; if (camera.position.y < gmin) camera.position.y = gmin;
     camera.up.set(0, 1, 0); camera.lookAt(P.pos);
   }
@@ -148,15 +152,16 @@ function animateAircraft(dt, t) {
   for (const [n, id] of [['wheel_L', 'L'], ['wheel_R', 'R']]) { const o = AV.parts[n], b = AV.base[n]; if (o && b) o.position.copy(b.p).add(_v1.set(0, Math.min(P.gear[id].comp, 0.2), 0)); }
   if (AV.gearRig) updateGearRig(P.gearPos === undefined ? 1 : P.gearPos);
   propAngle += P.rpm / 60 * Math.PI * 2 * dt;
-  rot('propeller', ZAXIS, -propAngle);
+  rot('propeller', ZAXIS, -propAngle); rot('propeller2', ZAXIS, -propAngle);
   const blur = smooth(500, 1100, P.rpm);
   if (AV.parts.propeller) AV.parts.propeller.visible = blur < 0.95 || camMode !== 'cockpit';
-  if (AV.disc) AV.disc.material.opacity = blur * (camMode === 'cockpit' ? 0.22 : 0.6);
+  if (AV.parts.propeller2) AV.parts.propeller2.visible = blur < 0.95 || camMode !== 'cockpit';
+  if (AV.disc) AV.disc.material.opacity = blur * (camMode === 'cockpit' ? 0.22 : 0.6);   // disc2 é clone e compartilha o material
   // manche, manete e compensador
   const yk = (n) => { const o = AV.parts[n], b = AV.base[n]; if (!o || !b) return; o.position.copy(b.p).add(_v1.set(0, 0, -P.inp.pitch * -0.06)); o.quaternion.copy(b.q).multiply(_qa.setFromAxisAngle(ZAXIS, -P.inp.roll * 0.6)); };
   yk('yoke_L'); yk('yoke_R');
   const kn = (n, v) => { const o = AV.parts[n], b = AV.base[n]; if (!o || !b) return; o.position.copy(b.p).add(_v1.set(0, 0.17, 0.98).normalize().multiplyScalar((1 - v) * 0.06)); };
-  kn('throttle', P.thr); kn('mixture', window.DFS_CURRENT_AIRCRAFT === 'pa46' || !Number.isFinite(P.mix) ? 1 : P.mix);
+  kn('throttle', P.thr); kn('mixture', (window.DFS_CURRENT_AIRCRAFT || 'c172') !== 'c172' || !Number.isFinite(P.mix) ? 1 : P.mix);
   rot('trim_wheel', XAXIS, P.trim * 3);
   // luz anticolisão e piloto
   if (AV.parts.strobe_tail) AV.parts.strobe_tail.visible = (t % 1.1) < 0.08;
@@ -168,6 +173,7 @@ function animateAircraft(dt, t) {
   }
   const inside = camMode === 'cockpit' && state === 'play' && !P.crashed;
   if (AV.parts.pilot) AV.parts.pilot.visible = !inside;
+  if (AV.body) AV.body.visible = !(inside && AV.noCockpit);
   const near = camera.position.distanceTo(P.pos) < 60;
   for (const m of AV.interior) m.visible = near;
 }

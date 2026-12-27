@@ -209,128 +209,6 @@ function drawHUDPanel() {
   vsiBar(c, 502, 18, 50, 150, P.vel.y * FPM);
   label(c, `GS ${Math.round(P.vel.length() * KT)} kt`, 192, 181, 10, '#9fb0c8', 600); label(c, `${Math.round(P.pos.y)} m`, 460, 181, 10, '#9fb0c8', 600);
 }
-/* ---- telas G1000 do Meridian (PFD e MFD) ---- */
-function pfdTape(c, x, y, w, h, val, ppu, step, lab, ticksRight, bands) {
-  c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip();
-  c.fillStyle = 'rgba(14,18,28,0.85)'; c.fillRect(x, y, w, h);
-  const mid = y + h / 2, lo = val - h / 2 / ppu, hi = val + h / 2 / ppu;
-  if (bands) for (const [a, b, col] of bands) { const y1 = mid - (b - val) * ppu, y2 = mid - (a - val) * ppu; c.fillStyle = col; c.fillRect(ticksRight ? x + w - 7 : x, y1, 7, y2 - y1); }
-  c.strokeStyle = '#fff'; c.lineWidth = 1.6;
-  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) {
-    const yy = mid - (v - val) * ppu, major = Math.abs(v % lab) < 1e-6, tl = major ? 11 : 6;
-    c.beginPath(); if (ticksRight) { c.moveTo(x + w, yy); c.lineTo(x + w - tl, yy); } else { c.moveTo(x, yy); c.lineTo(x + tl, yy); } c.stroke();
-    if (major && v >= 0) label(c, String(Math.round(v)), ticksRight ? x + w - 16 : x + 16, yy, 15, '#fff', 600, ticksRight ? 'right' : 'left');
-  }
-  c.restore();
-  c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 1; c.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
-}
-function pfdReadout(c, x, y, w, h, txt, size) {
-  c.fillStyle = '#000'; c.fillRect(x, y, w, h); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
-  label(c, txt, x + w / 2, y + h / 2 + 1, size, '#fff', 700);
-}
-function drawPFD(c, W, H, tg) {
-  const av = window.DFS_AV?.state || {}; const pitch = av.pitch ?? pitchDeg(), bank = av.bank ?? bankAngle(), kt = av.ias ?? P.ias * KT, ft = av.alt ?? P.pos.y * FT, vs = av.vsi ?? P.vel.y * FPM, hdg = av.hdg ?? headingMag();
-  const aH = H * 0.84, cx = W / 2, cy = aH * 0.5, k = aH / 46;   // px por grau de arfagem
-  c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
-  // horizonte artificial
-  c.save(); c.beginPath(); c.rect(0, 0, W, aH); c.clip(); c.translate(cx, cy); c.rotate(-bank);
-  const off = clamp(pitch, -85, 85) * k, R = aH * 0.62;
-  let g = c.createLinearGradient(0, -aH * 3 + off, 0, off); g.addColorStop(0, '#1b5cb8'); g.addColorStop(1, '#4aa3ee');
-  c.fillStyle = g; c.fillRect(-W * 2, -aH * 3 + off, W * 4, aH * 3);
-  g = c.createLinearGradient(0, off, 0, off + aH * 3); g.addColorStop(0, '#8a5a2a'); g.addColorStop(1, '#4b2f14');
-  c.fillStyle = g; c.fillRect(-W * 2, off, W * 4, aH * 3);
-  c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.moveTo(-W * 2, off); c.lineTo(W * 2, off); c.stroke();
-  c.lineWidth = 1.6;
-  for (let p = -30; p <= 30; p += 2.5) {
-    if (!p) continue; const yy = off - p * k, big = p % 10 === 0, mid = p % 5 === 0, w = big ? 46 : mid ? 28 : 14;
-    if (Math.abs(yy) > aH * 0.55) continue;
-    c.beginPath(); c.moveTo(-w, yy); c.lineTo(w, yy); c.stroke();
-    if (big) { label(c, String(Math.abs(p)), -w - 14, yy, 13, '#fff'); label(c, String(Math.abs(p)), w + 14, yy, 13, '#fff'); }
-  }
-  for (const b of [-60, -45, -30, -20, -10, 0, 10, 20, 30, 45, 60]) tick(c, 0, 0, (b - 90) * DEG, R, R - (b % 30 === 0 ? 14 : 8), 2, '#fff');
-  c.restore();
-  c.fillStyle = '#fff'; c.beginPath(); c.moveTo(cx, cy - R + 1); c.lineTo(cx - 8, cy - R + 15); c.lineTo(cx + 8, cy - R + 15); c.closePath(); c.fill();
-  // símbolo da aeronave
-  c.strokeStyle = '#ffd400'; c.lineWidth = 4; c.lineJoin = 'miter';
-  c.beginPath(); c.moveTo(cx - 78, cy + 2); c.lineTo(cx - 28, cy + 2); c.lineTo(cx - 8, cy + 22); c.moveTo(cx + 78, cy + 2); c.lineTo(cx + 28, cy + 2); c.lineTo(cx + 8, cy + 22); c.stroke();
-  c.fillStyle = '#ffd400'; c.fillRect(cx - 3, cy - 1, 6, 6);
-  // fita de velocidade (esquerda)
-  const ty = aH * 0.1, th = aH * 0.8, vne = AC.vne;
-  pfdTape(c, 4, ty, 64, th, kt, 3.6, 10, 20, true, [[AC.vfe2 * 0 + 61, vne * 0.8, '#2fcf5a'], [vne * 0.8, vne, '#ffd400'], [vne, vne + 40, '#ff3b30']]);
-  pfdReadout(c, 8, ty + th / 2 - 15, 58, 30, String(Math.round(kt)), 20);
-  label(c, 'IAS KT', 36, ty - 9, 11, '#cfe3ff'); label(c, `TAS ${Math.round(av.tas ?? P.tas * KT)}`, 36, ty + th + 11, 11, '#fff');
-  // fita de altitude (direita) + VSI
-  pfdTape(c, W - 74, ty, 70, th, ft, 0.36, 20, 100, false, null);
-  pfdReadout(c, W - 82, ty + th / 2 - 15, 76, 30, String(Math.round(ft / 20) * 20), 18);
-  label(c, 'ALT FT', W - 39, ty - 9, 11, '#cfe3ff'); label(c, `BARO ${(av.qnh ?? 1013.25).toFixed(0)}`, W - 39, ty + th + 11, 11, '#9bf0ff');
-  const vx = W - 100, vy = ty + th * 0.1, vh = th * 0.8;
-  c.fillStyle = 'rgba(14,18,28,0.85)'; c.fillRect(vx, vy, 16, vh); c.strokeStyle = 'rgba(255,255,255,.55)'; c.strokeRect(vx + .5, vy + .5, 15, vh - 1);
-  for (const v of [-2000, -1000, 0, 1000, 2000]) { const yy = vy + vh / 2 - (v / 2000) * (vh / 2 - 6); c.fillStyle = '#fff'; c.fillRect(vx, yy - 1, v ? 7 : 11, 2); if (v) label(c, String(Math.abs(v) / 1000), vx - 7, yy, 10, '#fff'); }
-  const vy2 = vy + vh / 2 - clamp(vs / 2000, -1.05, 1.05) * (vh / 2 - 6);
-  c.fillStyle = '#ff5cf0'; c.beginPath(); c.moveTo(vx + 16, vy2); c.lineTo(vx + 4, vy2 - 5); c.lineTo(vx + 4, vy2 + 5); c.closePath(); c.fill();
-  if (Math.abs(vs) > 100) label(c, String(Math.round(vs / 50) * 50), vx + 8, vy - 8, 10, '#ff9cf5', 700);
-  // faixa de proa
-  const hy = aH, hh = H - aH, ppd = 3.4;
-  c.fillStyle = '#0a0e16'; c.fillRect(0, hy, W, hh); c.save(); c.beginPath(); c.rect(0, hy, W, hh); c.clip();
-  for (let d = Math.floor((hdg - 80) / 5) * 5; d <= hdg + 80; d += 5) {
-    const x = cx + (d - hdg) * ppd, dn = ((d % 360) + 360) % 360, major = dn % 10 === 0;
-    c.fillStyle = '#fff'; c.fillRect(x - 0.7, hy + 2, 1.4, major ? 12 : 6);
-    if (dn % 30 === 0) label(c, { 0: 'N', 90: 'E', 180: 'S', 270: 'W' }[dn] || String(dn / 10), x, hy + 26, 14, { 0: '#ffd400' }[dn] || '#fff', 700);
-  }
-  if (tg) { const diff = wrapDeg(tg.brg - hdg); if (Math.abs(diff) < 70) { const x = cx + diff * ppd; c.fillStyle = '#ff5cf0'; c.beginPath(); c.moveTo(x, hy + 3); c.lineTo(x - 6, hy + 11); c.lineTo(x, hy + 19); c.lineTo(x + 6, hy + 11); c.closePath(); c.fill(); } }
-  c.restore();
-  pfdReadout(c, cx - 30, hy - 15, 60, 22, pad3(hdg) + '°', 15);
-  c.fillStyle = '#ffd400'; c.beginPath(); c.moveTo(cx, hy + 1); c.lineTo(cx - 6, hy - 5); c.lineTo(cx + 6, hy - 5); c.closePath(); c.fill();
-  // dados de navegação
-  label(c, `GS ${Math.round((av.gs ?? P.vel.length() * KT))}KT`, 76, 14, 12, '#fff', 700, 'left');
-  if (tg) label(c, `${tg.code}  ${pad3(tg.brg)}°  ${tg.nm.toFixed(1)}NM`, W - 106, 14, 12, '#ff9cf5', 700, 'right');
-  label(c, `${pitch >= 0 ? '+' : ''}${pitch.toFixed(0)}°`, cx, 14, 12, '#cfe3ff', 600);
-  if (P.stalled || P.stallSig > 0.15) { c.fillStyle = 'rgba(255,40,30,.9)'; c.fillRect(cx - 52, aH * 0.72, 104, 22); label(c, 'STALL', cx, aH * 0.72 + 12, 15, '#fff', 800); }
-}
-function drawMFD(c, W, H, tg, tgt) {
-  c.fillStyle = '#04070d'; c.fillRect(0, 0, W, H);
-  const lw = W * 0.38, on = P.engine === 'on', pf = on ? P.pf : 0, thr = on ? 0.18 + 0.82 * pf : 0;
-  // coluna do motor
-  c.fillStyle = '#0b1220'; c.fillRect(0, 0, lw, H); c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(lw, 0, 1.5, H);
-  label(c, 'ENGINE', lw / 2, 16, 14, '#9bf0ff', 700);
-  const bars = [
-    ['TRQ', thr * 100, 100, 100, `${Math.round(thr * 100)}`, '%'], ['PROP', P.rpm, 2000, 1900, `${Math.round(Math.min(P.rpm, 2200) / 10) * 10}`, 'RPM'],
-    ['ITT', on ? 420 + 420 * pf : 60, 1000, 800, `${Math.round(on ? 420 + 420 * pf : 60)}`, '°C'], ['NG', on ? 52 + 46 * pf : (P.engine === 'starting' ? 10 + 25 * Math.min(1, P.starter / 1.8) : 0), 105, 100, '', '%'],
-    ['OIL P', on ? 70 + 25 * pf : 0, 120, 105, `${Math.round(on ? 70 + 25 * pf : 0)}`, 'PSI'], ['OIL T', on ? 60 + 35 * pf : 25, 140, 110, `${Math.round(on ? 60 + 35 * pf : 25)}`, '°C'],
-  ];
-  bars[3][4] = String(Math.round(bars[3][1]));
-  let y = 38;
-  for (const [nm, v, mx, red, txt, unit] of bars) {
-    label(c, nm, 8, y, 12, '#cfe3ff', 700, 'left'); label(c, `${txt}`, lw - 38, y, 13, v > red ? '#ff5a4e' : '#fff', 700, 'right'); label(c, unit, lw - 8, y, 9, '#8fa0b8', 600, 'right');
-    const bx = 8, bw = lw - 16, by = y + 11; c.fillStyle = '#1b2638'; c.fillRect(bx, by, bw, 9);
-    c.fillStyle = v > red ? '#ff3b30' : v > red * 0.9 ? '#ffd400' : '#2fcf5a'; c.fillRect(bx, by, bw * clamp(v / mx, 0, 1), 9);
-    c.fillStyle = '#ff3b30'; c.fillRect(bx + bw * red / mx - 1, by - 2, 2, 13);
-    y += 46;
-  }
-  const gal = P.fuel * 100, ff = on ? 8 + 32 * pf : 0;
-  label(c, 'FUEL QTY GAL', 8, y + 2, 11, '#cfe3ff', 700, 'left'); label(c, gal.toFixed(0), lw - 8, y + 2, 14, gal < 15 ? '#ff5a4e' : '#fff', 700, 'right');
-  c.fillStyle = '#1b2638'; c.fillRect(8, y + 12, lw - 16, 9); c.fillStyle = gal < 15 ? '#ff3b30' : '#2fcf5a'; c.fillRect(8, y + 12, (lw - 16) * P.fuel, 9);
-  label(c, 'FF GPH', 8, y + 36, 11, '#cfe3ff', 700, 'left'); label(c, ff.toFixed(0), lw - 8, y + 36, 14, '#fff', 700, 'right');
-  label(c, `${P.engine === 'on' ? 'ENG ON' : P.engine === 'starting' ? 'STARTING' : 'ENG OFF'}`, lw / 2, H - 14, 12, on ? '#47e08a' : '#ffcf4a', 700);
-  // mapa (proa para cima)
-  const mx0 = lw + 2, mw = W - mx0, mcx = mx0 + mw / 2, mcy = H * 0.64, rangeNm = 12, ppm = (mw * 0.46) / (rangeNm * 1852);
-  c.save(); c.beginPath(); c.rect(mx0, 0, mw, H); c.clip();
-  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0b2a3d'); g.addColorStop(1, '#0a3a2c'); c.fillStyle = g; c.fillRect(mx0, 0, mw, H);
-  c.strokeStyle = 'rgba(160,220,255,.28)'; c.lineWidth = 1; c.fillStyle = 'rgba(190,230,255,.7)';
-  for (const nm of [4, 8, 12]) { c.beginPath(); c.arc(mcx, mcy, nm * 1852 * ppm, 0, Math.PI * 2); c.stroke(); label(c, String(nm), mcx + nm * 1852 * ppm * 0.71 + 6, mcy - nm * 1852 * ppm * 0.71, 10, '#9fd8ff'); }
-  const h = headingDeg() * DEG, fx = Math.sin(h), fz = -Math.cos(h), rx = Math.cos(h), rz = Math.sin(h);
-  const toScr = (x, z) => { const dx = x - P.pos.x, dz = z - P.pos.z; return [mcx + (dx * rx + dz * rz) * ppm, mcy - (dx * fx + dz * fz) * ppm]; };
-  if (tgt) { const [tx, ty] = toScr(tgt.x, tgt.z); c.strokeStyle = '#ff5cf0'; c.lineWidth = 2; c.beginPath(); c.moveTo(mcx, mcy); c.lineTo(tx, ty); c.stroke(); }
-  for (const a of airports) {
-    const [ax, ay] = toScr(a.x, a.z), rel = a.h - h, half = Math.max(5, a.len / 2 * ppm), dx = Math.sin(rel) * half, dy = -Math.cos(rel) * half;
-    c.strokeStyle = a === tgt ? '#ff9cf5' : '#e9f2ff'; c.lineWidth = 3; c.beginPath(); c.moveTo(ax - dx, ay - dy); c.lineTo(ax + dx, ay + dy); c.stroke();
-    if (ax > mx0 - 20 && ax < W + 20 && ay > -20 && ay < H + 20) label(c, a.code, ax, ay + 14, 11, a === tgt ? '#ff9cf5' : '#fff', 700);
-  }
-  c.restore();
-  c.fillStyle = '#fff'; c.beginPath(); c.moveTo(mcx, mcy - 11); c.lineTo(mcx - 8, mcy + 9); c.lineTo(mcx, mcy + 4); c.lineTo(mcx + 8, mcy + 9); c.closePath(); c.fill();
-  label(c, 'MAP  HDG UP', mx0 + 8, 14, 11, '#9bf0ff', 700, 'left'); label(c, `${pad3(headingMag())}°`, W - 8, 14, 12, '#fff', 700, 'right');
-  if (tg) label(c, `→ ${tg.code}  ${tg.nm.toFixed(1)} NM`, mcx, H - 14, 13, '#ff9cf5', 700);
-}
 // painel 3D
 function gaugeCanvas(key, fn) {   // g.k > 1: a tela é desenhada em resolução k vezes maior; as funções de desenho continuam usando o tamanho lógico (S, H)
   const g = AV.gauges[key]; if (!g) return; const c = g.ctx, k = g.k || 1;
@@ -340,12 +218,7 @@ function gaugeCanvas(key, fn) {   // g.k > 1: a tela é desenhada em resolução
 function updateCockpitGauges(tgt) {
   const kt = P.ias * KT, hdg = headingMag();
   const av = window.DFS_AV?.state || P;   // V12.0: referência que faltava (o altímetro, o variômetro e os demais mostradores do Cessna paravam de atualizar)
-  if (curAc === 'pa46') {   // painel G1000 do Meridian
-    const tg = tgt ? { code: tgt.code, brg: bearingTo(tgt), nm: Math.hypot(tgt.x - P.pos.x, tgt.z - P.pos.z) / 1852 } : null;
-    gaugeCanvas('pfd_L', (c, S, H) => drawPFD(c, S, H, tg)); gaugeCanvas('pfd_R', (c, S, H) => drawPFD(c, S, H, tg));
-    gaugeCanvas('mfd', (c, S, H) => drawMFD(c, S, H, tg, tgt));
-    return;
-  }
+  if (!AV.gauges.gauge_asi) return;   // demais aeronaves usam o painel do próprio modelo
   gaugeCanvas('gauge_asi', (c, S) => drawASI(c, S / 2, S / 2, S * 0.48, kt));
   gaugeCanvas('gauge_ai', (c, S) => { c.fillStyle = '#0a0d12'; c.fillRect(0, 0, S, S); drawAttitude(c, S / 2, S / 2, S * 0.48, pitchDeg(), bankAngle()); });
   gaugeCanvas('gauge_alt', (c, S) => drawAltimeter(c, S / 2, S / 2, S * 0.48, av.alt ?? P.pos.y * FT, `QNH ${(av.qnh ?? 1013.25).toFixed(0)}`));
@@ -447,7 +320,7 @@ function updateInfo() {
   const col = tgt.visited ? 'var(--ok)' : 'var(--accent)', R = (k, v) => `<div class="row"><span class="k">${k}</span><span class="v">${v}</span></div>`;
   const wa = window.DFS_ATM && DFS_ATM.windInfoAt ? DFS_ATM.windInfoAt(P.pos.y, P.pos.x, P.pos.z) : null;
   const waTxt = wa ? `${pad3((wa.dir + MAGVAR) % 360)}° / ${Math.round(wa.kt)} kt` : '—';   // vento médio na altitude atual
-  const ed = P.engineData, onC172 = !!(ed && ed.propModel && window.DFS_CURRENT_AIRCRAFT !== 'pa46'), F = (c) => Math.round(c * 1.8 + 32);
+  const ed = P.engineData, onC172 = !!(ed && ed.propModel && window.DFS_CURRENT_AIRCRAFT === 'c172'), F = (c) => Math.round(c * 1.8 + 32);
   const engHtml = onC172 ? `<div class="sec"><div class="st">MOTOR</div>${R('RPM', Math.round(P.rpm))}${R('MAP', (ed.map * 0.2953).toFixed(1) + ' inHg')}${R('Consumo', P.engine === 'on' ? Math.round(ed.fuelFlow * 3600 / 0.72) + ' L/h · ' + (ed.fuelFlow * 3600 / 0.72 / 3.785).toFixed(1) + ' gph' : '—')}${R('EGT · CHT', P.engine === 'on' || ed.egt > 150 ? F(ed.egt) + ' · ' + F(ed.cht) + ' °F' : '—')}${R('Mistura · magnetos', (P.mix >= 0.995 ? 'RICH' : P.mix <= 0.02 ? 'CUT' : Math.round(P.mix * 100) + '%') + ' · ' + ({ off: 'OFF', r: 'R', l: 'L', both: 'BOTH' }[P.mag] || 'BOTH'))}</div>` : '';
   $('info').innerHTML = `
     <div class="sec"><div class="st">VOO</div>${R('Velocidade solo', Math.round(P.vel.length() * KT) + ' kt')}${R('Altura (AGL)', Math.round(agl * FT) + ' ft')}${R('Altitude (MSL)', Math.round(P.pos.y * FT) + ' ft')}${R('Fator de carga', P.nz.toFixed(1) + ' G')}</div>

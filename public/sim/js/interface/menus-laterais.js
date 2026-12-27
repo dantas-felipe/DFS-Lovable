@@ -20,8 +20,8 @@
   window.DFS_SYS = { state: LOC, set: function (k, v) { if (!(k in LOC)) return; LOC[k] = !!v; window.dispatchEvent(new CustomEvent('dfs-sys', { detail: { key: k, on: LOC[k] } })); }, toggle: function (k) { this.set(k, !LOC[k]); return LOC[k]; } };
   /* Equipamentos por aeronave: true = o avião tem, o botão fica ativo; false = botão cinza (N/D).
      Aeronave não listada = tudo liberado. Edite à vontade. */
-  var CAPS = { c172: { apu: false, ext: false, belt: false, smoke: false },
-               pa46: { apu: false, ext: true,  belt: true,  smoke: true } };
+  var CAPS = { c172: { apu: false, ext: false, belt: false, smoke: false } };
+  for (var fid in (window.DFS_FLEET || {})) CAPS[fid] = window.DFS_FLEET[fid].caps;
   var CAPK = { apu: 1, ext: 1, belt: 1, smoke: 1 };
   var sysOk = function (k, ac) { return !(k in CAPK) || !CAPS[ac] || !!CAPS[ac][k]; };
   /* Leitura para o código das luzes do avião: navegação = botão LUZES › NAVEGAÇÃO (nunca automática);
@@ -39,7 +39,7 @@
     { id: 'sys', n: 'SYSTEMS', ic: 'sys', cols: 2, t: 'Sistemas', tiles: [{ t: 'BATERIA', loc: 'bat' }, { t: 'MOTOR', k: 'KeyI', st: 'engine', oo: 1, hold: 1 }, { t: 'LUZES', fn: 'lights' }, { t: 'ENGINE', fn: 'engine' }, { t: 'APU', loc: 'apu' }, { t: 'SEAT BELTS', loc: 'belt' }, { t: 'NO SMOKE', loc: 'smoke' }, { t: 'EXT PWR', loc: 'ext' }] },
     { id: 'flaps', n: 'FLAPS', ic: 'flap', val: 'fl', cols: 2, t: 'Flaps', tiles: [{ t: 'UP', fn: 'flap:0', st: 'flap:0' }, { t: '10°', fn: 'flap:1', st: 'flap:1' }, { t: '20°', fn: 'flap:2', st: 'flap:2' }, { t: '30°', fn: 'flap:3', st: 'flap:3' }] },
     { id: 'sbrk', n: 'SPD BRK', ic: 'sbk', btn: 'sbrk', live: 'sbrk' },
-    { id: 'gear', n: 'TREM', ic: 'gear', btn: 'gear', live: 'gear' }] };   /* trem retrátil (Meridian): botão direto; mostra DOWN / UP / em curso */   /* speed brake: botão direto (sem painel), abaixo de FLAPS; só ativo em aeronaves que têm */
+    { id: 'gear', n: 'TREM', ic: 'gear', btn: 'gear', live: 'gear' }] };   /* trem retrátil (frota): botão direto; mostra DOWN / UP / em curso */   /* speed brake: botão direto (sem painel), abaixo de FLAPS; só ativo em aeronaves que têm */
   /* janelas sem botão na lateral: CÂMERA (ícone na barra inferior) e MENU (sanduíche na barra inferior) */
   var EXTRA = [
     { side: 'R', id: 'engine', cols: 2, t: 'Motor a pistão', x: 1, tiles: [{ t: 'MISTURA', v: 'mixTxt', drag: 'mix' }, { t: 'MAGNETOS', fn: 'mag', v: 'magTxt' }] },

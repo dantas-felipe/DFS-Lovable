@@ -10,28 +10,9 @@ const AIRCRAFT = [
       landingDampFactor: 1.70, landingBounceScale: 0.38,
     },
     stats: [['Motor', '180 hp'], ['Lugares', '4'], ['VNE', '163 kt']] },
-  { id: 'pa46', name: 'Piper PA-46 Meridian', kind: 'Monomotor turboélice', file: window.DFS_ASSETS.meridian, setup: setupMeridian, span: 13.1,
-    stats: [['Motor', '500 shp'], ['Lugares', '6'], ['VMO', '188 kt']],
-    profile: {
-      m0: 1550, mf: 517, mRef: 1850, S: 17.0, b: 13.1, c: 1.5, Ixx: 3150, Iyy: 3850, Izz: 6000,
-      aStall: 0.29, tailLiftCm: -0.68, tailQRatio: 0.92, downwash0: 0.30, downwashSlope: 0.30, machLiftStart: 0.30, machTuckStart: 0.46, machTuckK: 0.13, stallOnset: 0.045, stallFull: 0.13, buffetOnset: 0.035, buffetFull: 0.085, wingDropGain: 0.030, wingDropYawGain: 0.010,
-      CD0: 0.024, K: 0.052, mcrit: 0.68, waveK: 20,
-      // Derivadas preliminares do PA-46 Meridian; requerem calibração com dados validados.
-      Clb: -0.082, Clp: -0.52, Clr: 0.10, Clda: 0.17, Cldr: 0.012,
-      Cmq: -14.0, Cmad: -4.8, Cmde: -1.18,
-      Cnb: 0.068, Cnp: -0.030, Cnr: -0.115, Cnda: -0.018, Cndr: 0.072,
-      FLAPS: [0, 10, 20, 30], dCL: [0, 0.16, 0.34, 0.46], dCD: [0, 0.008, 0.022, 0.042], dCm: [0, -0.012, -0.028, -0.042], dAs: [0, -0.008, -0.018, -0.030],
-      Pmax: 370000, Tstatic: 5400, propD: 2.0955, propCt0: 0.105, propCtJ: 0.070, propJmax: 1.15,
-      vne: 188, vfe1: 168, vfe2: 118, vfeA: 135, burn0: 0.0000087, burn1: 0.0000435,   // VMO 188 KIAS; VFE 10°/20°/36° = 168/135/118; consumo em kg/h preservado (fração do tanque ajustada ao tanque real de 517 kg)
-     
-      gear: { L: { k: 92000, c: 7600, maxc: 0.30 }, R: { k: 92000, c: 7600, maxc: 0.30 }, N: { k: 53000, c: 4000, maxc: 0.25 }, T: { k: 106000, c: 8800, maxc: 0.18 },
-        BF: { k: 120000, c: 11000, maxc: 0.34 }, BR: { k: 120000, c: 11000, maxc: 0.34 } },   // BF/BR = fuselagem (pouso de barriga)
-      landingDampFactor: 1.90, landingBounceScale: 0.30,
-      // V12.2 — trem retrátil: tempo de curso (s), VLO = limite p/ operar o trem, VLE = limite com o trem estendido (kt), alívio de arrasto com o trem recolhido (ΔCD)
-      gearRetract: { time: 7, vlo: 129, vle: 165, dCD: 0.0045 },
-    } },
+  ...Object.entries(window.DFS_FLEET || {}).map(([id, d]) => ({ id, name: d.name, kind: d.kind, file: window.DFS_ASSETS[id], setup: (gltf) => setupFleet(id, gltf), span: d.span, stats: d.stats, profile: d.profile })),
 ];
-const AV_KEYS = ['root', 'parts', 'base', 'pts', 'gauges', 'interior', 'exterior', 'radius', 'propR', 'lights', 'disc', 'livDims', 'livMeshes', 'gearRig'];
+const AV_KEYS = ['root', 'parts', 'base', 'pts', 'gauges', 'interior', 'exterior', 'radius', 'propR', 'lights', 'disc', 'livDims', 'livMeshes', 'gearRig', 'disc2', 'body', 'noCockpit', 'chaseK'];
 const acStore = {};   // id -> { gltf, fields } (modelos já montados, mantidos em memória)
 let curAc = null;
 const snapAV = () => { const f = {}; for (const k of AV_KEYS) f[k] = AV[k]; return f; };
@@ -40,12 +21,12 @@ function registerFirstAircraft(id, gltf) {   // o primeiro modelo é montado dir
   acStore[id] = { gltf, fields: snapAV() }; curAc = id; window.DFS_CURRENT_AIRCRAFT = id;
   LIV.refresh();
 }
-async function ensureAircraft(id, onProgress) {   // baixa e monta um modelo sob demanda (o Meridian tem ~22 MB)
+async function ensureAircraft(id, onProgress) {   // baixa e monta um modelo sob demanda
   if (acStore[id]) return acStore[id];
   const def = AIRCRAFT.find((a) => a.id === id);
   const gltf = await (() => { const l = new GLTFLoader(); if (window.MeshoptDecoder) l.setMeshoptDecoder(window.MeshoptDecoder); return l; })().loadAsync(def.file, (e) => { if (e.total && onProgress) onProgress(e.loaded / e.total); });
   const keep = snapAV();
-  Object.assign(AV, { root: new THREE.Group(), parts: {}, base: {}, pts: {}, gauges: {}, interior: [], exterior: [], radius: null, propR: 1, lights: null, disc: null, livDims: null, livMeshes: null, gearRig: null });
+  Object.assign(AV, { root: new THREE.Group(), parts: {}, base: {}, pts: {}, gauges: {}, interior: [], exterior: [], radius: null, propR: 1, lights: null, disc: null, livDims: null, livMeshes: null, gearRig: null, disc2: null, body: null, noCockpit: false, chaseK: 1 });
   scene.add(AV.root);
   try { def.setup(gltf); } catch (err) { scene.remove(AV.root); Object.assign(AV, keep); throw err; }
   const entry = acStore[id] = { gltf, fields: snapAV() };
@@ -57,6 +38,7 @@ function activateAircraft(id) {   // troca o modelo visível e os coeficientes d
   const e = acStore[id]; if (!e) return;
   if (curAc && acStore[curAc]) acStore[curAc].fields.root.visible = false;
   Object.assign(AV, e.fields); AV.root.visible = true;
+  for (const k of ['gearRetract', 'gearH', 'steerDeg', 'torqueK', 'washK', 'vneMargin']) delete AC[k];
   delete AC.speedBrake;   // só existe se o perfil da nova aeronave declarar (evita herdar do avião anterior)
   Object.assign(AC, JSON.parse(JSON.stringify(AC_DEFAULT)), JSON.parse(JSON.stringify(AIRCRAFT.find((a) => a.id === id).profile)));
   curAc = id;
@@ -211,11 +193,11 @@ function physicsStep(dt) {
     // C172 (motor realista, motor.js): o próprio modelo do motor resolve a hélice (CT/CP por razão de avanço);
     // o empuxo líquido e o arrasto da hélice em moinho já vêm prontos (modo clássico: ?motor=classico usa o ramo abaixo).
     T = Math.max(0, P.engineData.thrust || 0); Tdrag = Math.max(0, P.engineData.drag || 0);
-  } else if (window.DFS_CURRENT_AIRCRAFT === 'pa46' && P.engineData && Number.isFinite(P.engineData.thrust)) {
-    // O turboprop já resolve o governador e a hélice constant-speed.
+  } else if (window.DFS_FLEET && DFS_FLEET[window.DFS_CURRENT_AIRCRAFT] && P.engineData && Number.isFinite(P.engineData.thrust)) {
+    // Frota: o modelo de motor já entrega o empuxo total (hélice de passo variável ou turbofan).
     T = Math.max(0, P.engineData.thrust);
-    const windmill = (1 - P.pf) * rho * Math.min(0.060 * V * V, 0.16 * V * V);
-    Tdrag = V > 7 ? windmill * (J > 0.8 ? 0.60 : 0.35) : 0;
+    const eng = DFS_FLEET[window.DFS_CURRENT_AIRCRAFT].engine;
+    Tdrag = V > 7 ? (1 - P.pf) * rho * 0.03 * V * V * eng.n * (eng.type === 'jet' ? 0.2 : 1) : 0;
   } else {
     const jn = clamp(J, 0, AC.propJmax || 1.05);
     const ct = Math.max(0, (AC.propCt0 || 0.064) - (AC.propCtJ || 0.055) * jn) * P.pf;
@@ -272,13 +254,11 @@ function physicsStep(dt) {
     P.stallDepth = smooth(aS + 0.005, full, absA);
     P.buffet = smooth(buffetOn, buffetFull, absA) * (1 - 0.30 * Math.min(1, Math.abs(P.w.y) / 0.9));
     // V11.7: o modelo de semi-asas é aplicado primeiro ao C172.
-    // O PA-46 permanece no modelo aerodinâmico V11.6.1 até que suas derivadas
-    // laterais e sua polar específica sejam validadas; isso evita regressão entre
-    // aeronaves durante a introdução do novo modelo.
-    const isPA46 = window.DFS_CURRENT_AIRCRAFT === 'pa46';
+    // As demais aeronaves usam asa simétrica até que suas derivadas sejam validadas.
+    const symWing = (window.DFS_CURRENT_AIRCRAFT || 'c172') !== 'c172';
     const controlStall = 1 - 0.66 * P.stallSig;
     let alphaL = alpha, alphaR = alpha, wingRawL = 0, wingRawR = 0, stallL = 0, stallR = 0, localLiftL = 0, localLiftR = 0, wingDiff = 0;
-    if (!isPA46) {
+    if (!symWing) {
       const asymAlpha = beta * 0.55 + ph * 0.12 + P.da * 0.075;
       alphaL = alpha + asymAlpha;
       alphaR = alpha - asymAlpha;
@@ -293,7 +273,7 @@ function physicsStep(dt) {
       const CLbase = aircraftLiftAt(alpha, flapDeg);
       localLiftL = localLiftR = CLbase + (AC.CLq * qh + AC.CLde * P.de) * controlStall;
     }
-    let CL = isPA46 ? localLiftL * machLift : 0.5 * (localLiftL + localLiftR) * machLift;
+    let CL = symWing ? localLiftL * machLift : 0.5 * (localLiftL + localLiftR) * machLift;
     // efeito solo: reduz o arrasto induzido e aumenta levemente a sustentação.
     const hw = Math.max(0.15, P.pos.y + 0.9 - surfaceAt(P.pos.x, P.pos.z));
     const geRatio = clamp(hw / AC.b, 0.03, 1.5);
@@ -301,7 +281,7 @@ function physicsStep(dt) {
     CL *= 1 + 0.10 * ge;
     if (AC.speedBrake) CL *= 1 - AC.speedBrake.dCL * (P.sbk || 0);   // speed brake destrói parte da sustentação
     const inducedK = AC.K * (1 - 0.55 * ge);
-    const CDinduced = isPA46 ? inducedK * CL * CL : 0.5 * inducedK * (localLiftL * localLiftL + localLiftR * localLiftR);
+    const CDinduced = symWing ? inducedK * CL * CL : 0.5 * inducedK * (localLiftL * localLiftL + localLiftR * localLiftR);
     // Arrasto de onda depende do Mach, não do ângulo de ataque. Mantemos a
     // contribuição praticamente nula no envelope normal de pistão/turboélice.
     const machExcess = Math.max(0, P.mach - (AC.mcrit || 0.68));
@@ -310,7 +290,8 @@ function physicsStep(dt) {
     const CY = AC.CYb * beta - AC.CYdr * P.dr;
     // sopro da hélice aumenta a eficácia do leme e do profundor em baixa velocidade
     const qs = Math.max(qbar, 1);
-    const ke = (qbar + 0.18 * T / 2.84) / qs, kr = (qbar + 0.45 * T / 2.84) / qs;   // profundor só parcialmente no sopro; leme bem dentro dele
+    const wash = AC.washK === undefined ? T : T * AC.washK * Math.min(1, 2500 / Math.max(AC.Tstatic, 1));   // aviões maiores: sopro proporcionalmente menor
+    const ke = (qbar + 0.18 * wash / 2.84) / qs, kr = (qbar + 0.45 * wash / 2.84) / qs;   // profundor só parcialmente no sopro; leme bem dentro dele
     // O estol reduz amortecimento e autoridade sem inverter o sinal estabilizante.
     const rollDamping = 1 - 0.55 * P.stallSig;   // V12.1: antes 0,82 — o amortecimento de rolagem quase sumia e o parafuso disparava (500°/s)
     const yawDamping = 1 - 0.50 * P.stallSig;
@@ -341,8 +322,7 @@ function physicsStep(dt) {
     // Pós-estol: perda progressiva de eficácia da cauda e tendência de nariz-baixo.
     Cm -= 2.5 * P.stallDepth * Math.max(0, Math.abs(alpha) - aS) * Math.sign(alpha);
     // Somente o C172 recebe nesta versão a nova assimetria/entrada em spin.
-    // O Meridian será calibrado separadamente em uma etapa própria.
-    if (!isPA46) {
+    if (!symWing) {
       /* V12.1 — queda de asa e parafuso recalibrados (testados em ensaio sem interface):
          • o acoplamento da diferença de sustentação entre as semi-asas era forte demais e se realimentava
            (derrapagem → asa mais estolada → mais derrapagem), então o C172 saía do estol sozinho, sem pedal;
@@ -413,15 +393,15 @@ function physicsStep(dt) {
   const engineTorque = Number.isFinite(P.engineData?.torqueNm) ? P.engineData.torqueNm : (Number.isFinite(P.engineData?.torque) ? P.engineData.torque : 0);
   const torqueScale = Math.min(1, Math.abs(engineTorque) / 900);
   const propwash = clamp(0.25 + 0.75 * lowSpeed, 0, 1);
-  tau.N += -0.09 * T * lowSpeed * rolagem * (window.DFS_CURRENT_AIRCRAFT === 'pa46' ? 0.65 : 1);
-  tau.L += -0.02 * T * lowSpeed * rolagem * (window.DFS_CURRENT_AIRCRAFT === 'pa46' ? 0.55 : 1);
+  tau.N += -0.09 * T * lowSpeed * rolagem * (AC.torqueK === undefined ? 1 : AC.torqueK);
+  tau.L += -0.02 * T * lowSpeed * rolagem * (AC.torqueK === undefined ? 1 : AC.torqueK);
   tau.N += -0.015 * engineTorque * propwash * rolagem;
   // V11.10: direção de solo calculada antes do contato para que a força do
   // pneu use o comando do frame atual (sem o atraso de um frame da V11.9.2).
   // A autoridade é alta no taxi e cai de forma suave na corrida de decolagem.
   const gsKtsPre = Math.max(0, P.vel.length() * 1.943844);
   const steerAuthorityPre = 1 - 0.82 * smooth(10, 55, gsKtsPre);
-  const maxSteerDegPre = window.DFS_CURRENT_AIRCRAFT === 'pa46' ? 24 : 28;
+  const maxSteerDegPre = AC.steerDeg || 28;
   P.steer = clamp(P.inp.yaw, -1, 1) * maxSteerDegPre * DEG * steerAuthorityPre;
   // trem de pouso
   const contactBefore = P.onGround;
@@ -503,7 +483,7 @@ function physicsStep(dt) {
     if (!contactBefore && P.airT > 0.6) gs.touchV = -P.vel.y;
   }
   // V12.2 — hélice no chão com o trem recolhido (o disco passa abaixo da barriga): motor parado
-  if (AC.gearRetract && !gearLocked && !P.propStrike && AV.pts.hub && AV.propR) {
+  if (AC.gearRetract && !gearLocked && !P.propStrike && AV.pts.hub && AV.propR && !(AV.pts.hubs && !AV.pts.hubs.length)) {
     _ro.copy(AV.pts.hub).applyQuaternion(P.q);
     const tx = P.pos.x + _ro.x - P.up.x * AV.propR, ty = P.pos.y + _ro.y - P.up.y * AV.propR, tz = P.pos.z + _ro.z - P.up.z * AV.propR;
     if (ty < heightAt(tx, tz) + 0.02) {
@@ -515,7 +495,7 @@ function physicsStep(dt) {
   // atualização final apenas para garantir coerência visual no frame seguinte.
   const gsKts = Math.max(0, P.vel.length() * 1.943844);
   const steerAuthority = 1 - 0.82 * smooth(10, 55, gsKts);
-  const maxSteerDeg = window.DFS_CURRENT_AIRCRAFT === 'pa46' ? 24 : 28;
+  const maxSteerDeg = AC.steerDeg || 28;
   P.steer = clamp(P.inp.yaw, -1, 1) * maxSteerDeg * DEG * steerAuthority;
   // integra translação
   P.vel.addScaledVector(_F, dt / AC.mass);
@@ -588,7 +568,7 @@ function landingComplete(ap) {
 function checkLimits() {
   const kias = P.ias * KT;
   P.vne = kias > AC.vne;
-  if (kias > AC.vne + 37) return crash(`Falha estrutural: velocidade nunca exceder (VNE ${AC.vne} kt) foi muito ultrapassada.`);
+  if (kias > AC.vne + (AC.vneMargin || 37)) return crash(`Falha estrutural: velocidade nunca exceder (VNE ${AC.vne} kt) foi muito ultrapassada.`);
   const nz = P.nzAero || 1;
   if (nz > 5.7 || nz < -3.0) return crash(`Falha estrutural: ${nz.toFixed(1)} G — a asa não aguentou.`);
   P.overstress = nz > 3.8 || nz < -1.52 ? 1 : 0;
@@ -623,9 +603,12 @@ function checkCollisions() {
     const cell = colGrid.get(colKey(Math.floor((_v1.x + HALF) / 256), Math.floor((_v1.z + HALF) / 256)));
     if (cell) for (const c of cell) if (hitCollider(c, _v1)) return crash(`Colisão com ${c.name}!`);
   }
-  // ponta da hélice (pá virada para baixo)
-  _v1.copy(AV.pts.hub).add(_v2.set(0, -0.95, 0)).applyQuaternion(P.q).add(P.pos);
-  if (_v1.y < heightAt(_v1.x, _v1.z) - 0.02 && P.rpm > 100) return crash('A hélice bateu no chão!');
+  // ponta da hélice (pá virada para baixo); jatos não têm hélice
+  const hubs = AV.pts.hubs || [AV.pts.hub], tipR = AV.pts.hubs ? AV.propR * 0.96 : 0.95;
+  for (const h of hubs) {
+    _v1.copy(h).add(_v2.set(0, -tipR, 0)).applyQuaternion(P.q).add(P.pos);
+    if (_v1.y < heightAt(_v1.x, _v1.z) - 0.02 && P.rpm > 100) return crash('A hélice bateu no chão!');
+  }
   // fuselagem
   _v1.set(0, -0.62, 0.3).applyQuaternion(P.q).add(P.pos);
   if (_v1.y < surfaceAt(_v1.x, _v1.z) - 0.05) return crash('A fuselagem bateu no chão!');

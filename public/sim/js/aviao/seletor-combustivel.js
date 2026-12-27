@@ -5,7 +5,7 @@
 (function () {
   const SEL = ['left', 'both', 'right'], NAME = { left: 'LEFT', both: 'BOTH', right: 'RIGHT' };
   let sel = 'both', l = 0.5, r = 0.5, knob = null, plate = null;
-  const piston = () => (window.DFS_CURRENT_AIRCRAFT || 'c172') !== 'pa46';
+  const piston = () => (window.DFS_CURRENT_AIRCRAFT || 'c172') === 'c172';
 
   /* mudanças feitas por fora (abastecimento, plano de voo, estado salvo) */
   function sync(P) {

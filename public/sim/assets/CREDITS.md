@@ -9,3 +9,10 @@
   Fonte: https://sketchfab.com/3d-models/fuel-truck-7542dfdb60e44eab9ba65a314146b1cd
   Licença: CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
   Alterações: geometria reduzida (prune/weld/quantize), reescalado para 9 m de comprimento.
+
+## Aeronaves da frota
+
+`aircraft/tbm930.glb`, `kingair.glb`, `c421.glb`, `m20m.glb`, `phenom100.glb`, `erj145.glb` e `atr72.glb`
+foram fornecidos pelo dono do projeto. **Autor e licença de cada um: a confirmar** antes de divulgar o jogo.
+Alterações: reorientados para as coordenadas do jogo, hélices, rodas e trem separados em peças
+(e removidos o disco borrado e o apoio de cauda do ATR 72).

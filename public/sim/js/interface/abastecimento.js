@@ -2,7 +2,8 @@
 /* =========================================================================
    SERVIÇO DE ABASTECIMENTO: caminhão, mangueira e tela de abastecimento
    ========================================================================= */
-const FUEL = { get KGL() { return window.DFS_CURRENT_AIRCRAFT === 'pa46' ? 0.80 : 0.72; },   // kg/L: Jet A (Meridian) ≈ 0,80; Avgas (C172) ≈ 0,72
+const FUEL = { get JET() { const d = window.DFS_FLEET && window.DFS_FLEET[window.DFS_CURRENT_AIRCRAFT]; return !!d && d.fuel === 'jeta'; },
+  get KGL() { return this.JET ? 0.80 : 0.72; },   // kg/L: Jet A ≈ 0,80; Avgas ≈ 0,72
   get CAP() { return AC.mf / this.KGL; }, get RATE() { return this.CAP / 50; },   // capacidade (L) e vazão seguem a aeronave escolhida
   state: 'idle', ap: null, f0: 0, tgt: 1, frac: 1, unit: 'kg', hose: null, worker: null, plan: null, dlg: false };
 FUEL.busy = () => FUEL.state === 'ready' || FUEL.state === 'fueling';
@@ -14,6 +15,7 @@ const fU = (f) => Math.round(toU(fKg(f))) + ' ' + FUEL.unit;
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const autF = (f) => { const m = Math.round(f / ((AC.burn0 + AC.burn1 * 0.6) * 3600) * 60); return `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}`; };
 function fuelRender() {
+  const tag = document.querySelector('#fuelDlg .fd-tag'); if (tag) tag.textContent = FUEL.JET ? 'JET A-1' : 'AVGAS 100LL';
   const cur = P.fuel, v = clamp(FUEL.frac, 0, 1), add = v - cur, lo = Math.min(cur, v) * 100, hi = Math.max(cur, v) * 100, mc = add >= 0 ? '#ffcf4a' : '#ff5a4e'; FUEL.frac = v;
   $('fdTot').textContent = Math.round(toU(fKg(v))); $('fdU').textContent = FUEL.unit;
   const r = $('fdR'); r.value = Math.round(v * 1000); r.style.background = `linear-gradient(90deg,#3fa4ff 0 ${lo}%,${mc} ${lo}% ${hi}%,rgba(255,255,255,.1) ${hi}% 100%)`;

@@ -31,8 +31,8 @@ async function motorUi() {
   const mm = (y) => mixTile.dispatchEvent(new w.MouseEvent('pointermove', { bubbles: true, clientX: 10, clientY: y }));
   pd(w, mixTile, 300); mm(280); mm(240); mixTile.dispatchEvent(new w.MouseEvent('pointerup', { bubbles: true })); ok(Math.abs(w.eval('P.mix') - 0.77) < 0.011, 'arrastar 60 px para cima: 50% → 77% (2 px por 1%)');
   mixTile.dispatchEvent(new w.WheelEvent('wheel', { deltaY: -100, bubbles: true, cancelable: true })); ok(w.eval('P.mix') > 0.77, 'roda do mouse também ajusta');
-  w.DFS_CURRENT_AIRCRAFT = 'pa46'; await wait(350); ok(val(mixTile) === 'N/D' && val(magTile) === 'N/D', 'no Meridian (turboprop) os botões mostram N/D');
-  const before = w.eval('P.mix'); w.DFS_ACT.mix(0.3); ok(w.eval('P.mix') === before, 'no Meridian a mistura não é alterada');
+  w.DFS_CURRENT_AIRCRAFT = 'tbm930'; await wait(350); ok(val(mixTile) === 'N/D' && val(magTile) === 'N/D', 'no TBM 930 (turboélice) os botões mostram N/D');
+  const before = w.eval('P.mix'); w.DFS_ACT.mix(0.3); ok(w.eval('P.mix') === before, 'no TBM 930 a mistura não é alterada');
   w.DFS_CURRENT_AIRCRAFT = 'c172'; w.DFS_ENGINE = { isLegacy: () => true }; await wait(350); ok(val(mixTile) === 'N/D', 'no modo clássico os botões mostram N/D');
   w.close();
 }

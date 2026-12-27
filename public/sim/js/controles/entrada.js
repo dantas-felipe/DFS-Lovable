@@ -160,7 +160,7 @@ function selRender() {
 const LIV_STYLES = [['LISTRAS', 'cheat'], ['BARRIGA', 'belly'], ['PONTAS', 'tips'], ['COMPLETO', 'full']];
 function selLivRender() {
   const box = $('selLiv'), tr = $('selTR'); if (!box || !tr) return;
-  tr.classList.toggle('hidden', sel.step !== 0);
+  tr.classList.toggle('hidden', sel.step !== 0 || sel.ac !== 'c172');   // as demais já vêm com pintura própria
   if (sel.step !== 0) box.classList.add('hidden');
   $('selPaintBtn').classList.toggle('on', !box.classList.contains('hidden'));
   if (sel.step !== 0 || (box.contains(document.activeElement) && document.activeElement.tagName === 'INPUT')) return;
@@ -294,7 +294,7 @@ const KEYS = [
   ['Gamepad', 'Analógicos = manche/leme · gatilhos = potência'],
   ['<kbd>V</kbd> · <kbd>N</kbd>', 'Mostrar/ocultar o mapa · zoom do mapa'],
   ['<kbd>U</kbd>', 'Esconder painéis (o mapa continua)'],
-  ['<kbd>X</kbd>', 'Trem de pouso: recolher/estender (Meridian; limite de operação 129 kt)'],
+  ['<kbd>X</kbd>', 'Trem de pouso: recolher/estender (aeronaves com trem retrátil)'],
   ['<kbd>L</kbd>', 'Farol de pouso (beacon e navegação: menu SYSTEMS › LUZES; o beacon liga sozinho na partida)'],
   ['<kbd>J</kbd>', 'Diagnóstico de desempenho (FPS, chamadas, memória)'],
   ['<kbd>Y</kbd>', 'Qualidade gráfica: baixa / média / alta'],

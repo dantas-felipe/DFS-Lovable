@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 const TITLE = "DFS — Dantas Flight Simulator";
 const DESCRIPTION =
-  "Simulador de voo 3D em mundo aberto no navegador: decole de aeroportos brasileiros com Cessna 172 e Piper Meridian.";
+  "Simulador de voo 3D em mundo aberto no navegador: decole de aeroportos brasileiros com Cessna 172, TBM 930, King Air, Cessna 421, Mooney, Phenom 100, ERJ 145 e ATR 72.";
 
 export const Route = createFileRoute("/")({
   head: () => ({
