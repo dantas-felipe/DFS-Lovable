@@ -21,3 +21,9 @@ Alterações: reorientados para as coordenadas do jogo, hélices, rodas e trem s
 
 `audio/atr-*.ogg`: pacote fornecido pelo dono do projeto, convertido de WAV para OGG.
 **Autor e licença: a confirmar** antes de divulgar o jogo.
+
+## Sons do King Air 350
+
+`audio/kingair-*.ogg`: pacote fornecido pelo dono do projeto, convertido de WAV para OGG.
+O pacote traz um `kingair-sound.xml` no formato do FlightGear, cujos arquivos costumam ser GPL.
+**Autor e licença: a confirmar** antes de divulgar o jogo.
