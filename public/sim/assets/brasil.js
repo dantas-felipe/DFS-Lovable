@@ -185,7 +185,7 @@
       const lastLeg = route().length > 0 && PL.leg === route().length - 1, cz = window.__brCalc && window.__brCalc();
       window.DFS_NAV = { name: dst.code, x: tx, z: tz, x0: fx, z0: fz, last: lastLeg, rwy: lastLeg ? rwyEnd(dst, PL.rwD).id : '', elev: dst.elev, cruise: cz ? Math.round(cz.alt) : 0 };   // rwy = cabeceira escolhida no plano (ou a de vento de proa); elev em m (OurAirports)   // lido pelo modo NAV/APP do piloto automático
     } else { box.style.display = 'none'; window.DFS_NAV = null; }
-    if (P.onGround || P.crashed || A.appActive) return;   // aproximação automática em curso: o mundo não troca
+    if (P.onGround || P.crashed || A.appActive || (typeof AP !== 'undefined' && AP.on && (AP.appr || AP.proc))) return;   // aproximação automática em curso: o mundo não troca
     const r = Math.hypot(P.pos.x, P.pos.z); if (r < 12000) { pre = null; return; }
     if (!pre) {   // a partir de 12 km do centro, monta a próxima região em segundo plano, centrada à frente (rumo do destino ou do voo)
       let sx, sz;
