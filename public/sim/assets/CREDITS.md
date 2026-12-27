@@ -16,3 +16,8 @@
 foram fornecidos pelo dono do projeto. **Autor e licença de cada um: a confirmar** antes de divulgar o jogo.
 Alterações: reorientados para as coordenadas do jogo, hélices, rodas e trem separados em peças
 (e removidos o disco borrado e o apoio de cauda do ATR 72).
+
+## Sons do ATR 72-500
+
+`audio/atr-*.ogg`: pacote fornecido pelo dono do projeto, convertido de WAV para OGG.
+**Autor e licença: a confirmar** antes de divulgar o jogo.
