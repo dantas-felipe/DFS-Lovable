@@ -29,3 +29,6 @@ que não vinha no modelo, é um espelho do direito.
 `audio/kingair-*.ogg`: pacote fornecido pelo dono do projeto, convertido de WAV para OGG.
 O pacote traz um `kingair-sound.xml` no formato do FlightGear, cujos arquivos costumam ser GPL.
 **Autor e licença: a confirmar** antes de divulgar o jogo.
+
+Na cabine do King Air, os mostradores são desenhados pelo jogo (`js/aviao/cockpit-kingair.js`) sobre o
+painel do modelo.
