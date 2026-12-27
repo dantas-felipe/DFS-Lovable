@@ -203,6 +203,7 @@ const DFS_ENGINE = (() => {
     const n1 = jet ? (running ? 20 + 80 * e.spool : 25 * starter * (starting ? 1 : 0) + (running || starting ? 0 : Math.min(12, V * 0.1))) : 0;
     const npTarget = jet ? 25 * n1 : running ? E.idleRpm + (E.rpm - E.idleRpm) * clamp(lever * 4, 0, 1) : starting ? 250 : Math.min(400, V * 6);
     e.np += (npTarget - e.np) * Math.min(1, dt * (jet ? 3 : 2.5));
+    if (P.eng && E.n === 2) return computeTwin(dt, P, AC, V, E, e, lapse);
     const load = clamp01((e.spool - E.idle) / (1 - E.idle));
     e.ff = running ? E.ffIdle + (E.ffMax - E.ffIdle) * Math.pow(load, 1.1) * (0.4 + 0.6 * lapse) : 0;
     e.torque = e.power;
@@ -216,6 +217,36 @@ const DFS_ENGINE = (() => {
     P.pf = running ? clamp01(e.spool) : starting ? 0.02 * starter : 0;
     const ng = jet ? n1 : running ? 55 + 45 * load : starting ? 18 * starter : 0;
     P.engineData = { type: E.type, engines: E.n, map: ng, ng, n1, np: e.np, itt: e.itt, cht: e.itt, oilT: e.oilT, oilP: e.oilP, fuelFlow: e.ff, power: e.power, torque: e.torque, torqueNm: e.torqueNm, thrust: e.thrust };
+    return e;
+  }
+
+  /* Bimotor: cada motor tem seu regime; empuxo, consumo e indicações somam os dois. */
+  function computeTwin(dt, P, AC, V, E, e, lapse) {
+    const jet = E.type === 'jet', piston = E.type === 'piston', lever = clamp01(P.thr), tau = jet ? 2.0 : piston ? 0.45 : 1.0;
+    const arm = [-(E.arm || 2), E.arm || 2];
+    let T = 0, yaw = 0, ff = 0;
+    const each = P.eng.map((m, i) => {
+      const on = m.st === 'on', st = m.st === 'starting', k = clamp01(m.t / 1.8);
+      m.spool += ((on ? E.idle + (1 - E.idle) * Math.pow(lever, jet ? 1.2 : 1.0) : st ? 0.02 * k : 0) - m.spool) * Math.min(1, dt / tau);
+      const power = on ? clamp01(m.spool * lapse) : 0;
+      const th = (jet ? E.staticN * power * (1 - 0.28 * clamp(V / 340, 0, 0.85)) : Math.min(E.staticN * power, E.powerW * E.n * power * 0.83 / Math.max(V, 12))) / 2;
+      const load = clamp01((m.spool - E.idle) / (1 - E.idle)), f = on ? (E.ffIdle + (E.ffMax - E.ffIdle) * Math.pow(load, 1.1) * (0.4 + 0.6 * lapse)) / 2 : 0;
+      const n1 = jet ? (on ? 20 + 80 * m.spool : st ? 25 * k : Math.min(12, V * 0.1)) : 0;
+      const npT = jet ? 25 * n1 : on ? E.idleRpm + (E.rpm - E.idleRpm) * clamp(lever * 4, 0, 1) : st ? 250 : Math.min(400, V * 6);
+      m.np = (m.np || 0) + (npT - (m.np || 0)) * Math.min(1, dt * (jet ? 3 : 2.5));
+      m.itt = (m.itt || 20) + ((on ? (piston ? 130 + 90 * power : 480 + 340 * power) : st ? 250 + 400 * k : 20) - (m.itt || 20)) * Math.min(1, dt * (on || st ? 1.6 : 0.4));
+      T += th; yaw -= th * arm[i]; ff += f;
+      return { st: m.st, power, torque: power, n1, ng: jet ? n1 : on ? 55 + 45 * load : st ? 18 * k : 0, np: m.np, itt: m.itt, cht: m.itt, fuelFlow: f };
+    });
+    const max = (key) => Math.max(each[0][key], each[1][key]), running = P.engine === 'on';
+    e.power = (each[0].power + each[1].power) / 2; e.thrust = T; e.torque = e.power; e.torqueNm = 0; e.ff = ff; e.itt = max('itt'); e.np = max('np');
+    e.oilT += ((running ? 65 + 35 * e.power : 20) - e.oilT) * Math.min(1, dt * (running ? 0.008 : 0.002));
+    e.oilP = running ? clamp(0.45 + 0.55 * e.power, 0.05, 1.2) : 0;
+    if (ff > 0) burnFuel(P, ff * dt / Math.max(AC.mf, 1));
+    if (!hasFuel(P) && running) { P.engine = 'off'; P.pf = 0; }
+    P.rpm = safe(e.np);
+    P.pf = running ? clamp01(Math.max(P.eng[0].spool, P.eng[1].spool)) : P.engine === 'starting' ? 0.02 * clamp01(P.starter / 1.8) : 0;
+    P.engineData = { type: E.type, engines: 2, each, yaw, map: max('ng'), ng: max('ng'), n1: max('n1'), np: e.np, itt: e.itt, cht: e.itt, oilT: e.oilT, oilP: e.oilP, fuelFlow: ff, power: e.power, torque: e.torque, torqueNm: 0, thrust: T };
     return e;
   }
 

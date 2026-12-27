@@ -36,7 +36,7 @@
   R: [
     { id: 'ap', n: 'PILOTO', ic: 'ap', val: 'apR', cols: 1, t: 'Piloto automático', custom: 1, tiles: [] },
     { id: 'ground', n: 'GROUND', ic: 'truck', cols: 2, t: 'Serviços de solo', tiles: [{ t: 'COMBUSTÍVEL', fn: 'fuel', v: 'fuelS', close: 1 }, { t: 'PUSHBACK', fn: 'push', live: 'push', st: 'push', close: 1 }, { t: 'CARGA', fn: 'cargo', live: 'cargo', close: 1 }, { t: 'PAX', fn: 'pax', live: 'pax', close: 1 }, { t: 'ATC', fn: 'atc', close: 1 }] },
-    { id: 'sys', n: 'SYSTEMS', ic: 'sys', cols: 2, t: 'Sistemas', tiles: [{ t: 'BATERIA', loc: 'bat' }, { t: 'MOTOR', k: 'KeyI', st: 'engine', oo: 1, hold: 1 }, { t: 'LUZES', fn: 'lights' }, { t: 'ENGINE', fn: 'engine' }, { t: 'APU', loc: 'apu' }, { t: 'SEAT BELTS', loc: 'belt' }, { t: 'NO SMOKE', loc: 'smoke' }, { t: 'EXT PWR', loc: 'ext' }] },
+    { id: 'sys', n: 'SYSTEMS', ic: 'sys', cols: 2, t: 'Sistemas', tiles: [{ t: 'BATERIA', loc: 'bat' }, { t: 'MOTOR', k: 'KeyI', st: 'engine', oo: 1, hold: 1 }, { t: 'MOTOR ESQ.', fn: 'eng:0', live: 'eng0', st: 'eng0' }, { t: 'MOTOR DIR.', fn: 'eng:1', live: 'eng1', st: 'eng1' }, { t: 'LUZES', fn: 'lights' }, { t: 'ENGINE', fn: 'engine' }, { t: 'APU', loc: 'apu' }, { t: 'SEAT BELTS', loc: 'belt' }, { t: 'NO SMOKE', loc: 'smoke' }, { t: 'EXT PWR', loc: 'ext' }] },
     { id: 'flaps', n: 'FLAPS', ic: 'flap', val: 'fl', cols: 2, t: 'Flaps', tiles: [{ t: 'UP', fn: 'flap:0', st: 'flap:0' }, { t: '10°', fn: 'flap:1', st: 'flap:1' }, { t: '20°', fn: 'flap:2', st: 'flap:2' }, { t: '30°', fn: 'flap:3', st: 'flap:3' }, { t: '—', fn: 'flap:4', st: 'flap:4' }] },
     { id: 'sbrk', n: 'SPD BRK', ic: 'sbk', btn: 'sbrk', live: 'sbrk' },
     { id: 'gear', n: 'TREM', ic: 'gear', btn: 'gear', live: 'gear' }] };   /* trem retrátil (frota): botão direto; mostra DOWN / UP / em curso */   /* speed brake: botão direto (sem painel), abaixo de FLAPS; só ativo em aeronaves que têm */
@@ -84,7 +84,7 @@
   var toggle = function (id) { var p = $('dp_' + id), was = p.classList.contains('open'); closeAll(); if (!was) { p.classList.add('open'); var r = hud.querySelector('[data-pop="' + id + '"]'); if (r) r.classList.add('on'); } };
   var run = function (b, down) {
     if (b.dataset.loc) { if (!down) return; var k = b.dataset.loc; if (!sysOk(k, hud.dataset.ac)) { if (typeof toast === 'function') toast(LOCN[k] + ': indisponível neste avião'); return; } var on = window.DFS_SYS.toggle(k); if (typeof toast === 'function') toast(LOCN[k] + ': ' + (on ? 'ON' : 'OFF')); return; }
-    if (b.dataset.fn) { if (!down) return; var f = b.dataset.fn; if (f === 'fs') fs(); else if (f === 'lights') toggle('lights'); else if (f === 'engine') toggle('engine'); else if (f === 'fmode') { window.DFS_ACT && window.DFS_ACT.fmode && window.DFS_ACT.fmode(); } else if (f === 'mag') { window.DFS_ACT && window.DFS_ACT.mag && window.DFS_ACT.mag(); } else if (f === 'exit') { if (confirm('Sair do voo e voltar ao menu inicial?')) location.href = location.pathname; } else if (f === 'atc') { window.DFS_ATC_UI && window.DFS_ATC_UI.open(); } else if (f === 'settings') { window.DFS_SET && window.DFS_SET.open('play'); } else if (f === 'fuel') window.DFS_ACT && window.DFS_ACT.fuel(); else if (f === 'push') window.DFS_PUSH && window.DFS_PUSH.open(); else if (f === 'pax' || f === 'cargo') window.DFS_GS && window.DFS_GS.open(f); else if (f.indexOf('flap:') === 0) window.DFS_ACT && window.DFS_ACT.flap(+f.slice(5)); else if (f.indexOf('ap:') === 0) window.DFS_ACT && window.DFS_ACT.ap && window.DFS_ACT.ap(f.slice(3)); return; }
+    if (b.dataset.fn) { if (!down) return; var f = b.dataset.fn; if (f.indexOf('eng:') === 0) { window.DFS_ENG && window.DFS_ENG.toggle(+f.slice(4)); } else if (f === 'fs') fs(); else if (f === 'lights') toggle('lights'); else if (f === 'engine') toggle('engine'); else if (f === 'fmode') { window.DFS_ACT && window.DFS_ACT.fmode && window.DFS_ACT.fmode(); } else if (f === 'mag') { window.DFS_ACT && window.DFS_ACT.mag && window.DFS_ACT.mag(); } else if (f === 'exit') { if (confirm('Sair do voo e voltar ao menu inicial?')) location.href = location.pathname; } else if (f === 'atc') { window.DFS_ATC_UI && window.DFS_ATC_UI.open(); } else if (f === 'settings') { window.DFS_SET && window.DFS_SET.open('play'); } else if (f === 'fuel') window.DFS_ACT && window.DFS_ACT.fuel(); else if (f === 'push') window.DFS_PUSH && window.DFS_PUSH.open(); else if (f === 'pax' || f === 'cargo') window.DFS_GS && window.DFS_GS.open(f); else if (f.indexOf('flap:') === 0) window.DFS_ACT && window.DFS_ACT.flap(+f.slice(5)); else if (f.indexOf('ap:') === 0) window.DFS_ACT && window.DFS_ACT.ap && window.DFS_ACT.ap(f.slice(3)); return; }
     if (!b.dataset.k || b.classList.contains('inf')) return;
     if (b.dataset.hold) key(b.dataset.k, down); else if (down) { key(b.dataset.k, true); key(b.dataset.k, false); }
   };
@@ -139,14 +139,22 @@
     try {
       if (!window.DFS_UI || !window.DFS_STAT) return; var u = window.DFS_UI(), s = window.DFS_STAT(); flapMenu(u.acId);
       $('pBrake').classList.toggle('on', !!u.park); if (hud.dataset.ac !== u.acId) hud.dataset.ac = u.acId;
-      hud.querySelectorAll('[data-st]').forEach(function (b) { var k = b.dataset.st, on = k.indexOf('cam:') === 0 ? u.cam === k.slice(4) : k.indexOf('flap:') === 0 ? u.flapSel === +k.slice(5) : !!u[k]; b.classList.toggle('on', on); });
-      hud.querySelectorAll('[data-loc]').forEach(function (b) { var k = b.dataset.loc, ok = sysOk(k, u.acId); if (!ok && LOC[k]) LOC[k] = false; var on = !!LOC[k]; b.classList.toggle('on', on); b.classList.toggle('off', !ok); var v = b.querySelector('[data-lv]'); if (v) set2(v, !ok ? 'N/D' : on ? 'ON' : 'OFF'); });
+      hud.querySelectorAll('[data-st]').forEach(function (b) { var k = b.dataset.st; if (k.indexOf('eng') === 0 && k !== 'engine') return; var on = k.indexOf('cam:') === 0 ? u.cam === k.slice(4) : k.indexOf('flap:') === 0 ? u.flapSel === +k.slice(5) : !!u[k]; b.classList.toggle('on', on); });
+      hud.querySelectorAll('[data-loc]').forEach(function (b) { var k = b.dataset.loc, ok = sysOk(k, u.acId); if (!ok && LOC[k]) LOC[k] = false; var on = !!LOC[k]; b.classList.toggle('on', on); b.classList.toggle('off', !ok); b.style.display = ok ? '' : 'none'; var v = b.querySelector('[data-lv]'); if (v) set2(v, !ok ? 'N/D' : on ? 'ON' : 'OFF'); });
+      var twin = !!(window.DFS_ENG && window.DFS_ENG.count() > 1);   // bimotor: um botão por motor
+      hud.querySelectorAll('.tl[data-k="KeyI"]').forEach(function (b) { b.style.display = twin ? 'none' : ''; });
+      hud.querySelectorAll('.tl[data-fn^="eng:"]').forEach(function (b) {
+        b.style.display = twin ? '' : 'none'; if (!twin) return;
+        var st = window.DFS_ENG.state(+b.dataset.fn.slice(4)); b.classList.toggle('on', st !== 'off');
+        var v = b.querySelector('[data-live]'); if (v) set2(v, st === 'on' ? 'ON' : st === 'starting' ? 'PARTIDA' : 'OFF');
+      });
+      hud.querySelectorAll('.tl[data-fn="engine"]').forEach(function (b) { b.style.display = u.acId === 'c172' ? '' : 'none'; });   // mistura e magnetos: só no Cessna
       hud.querySelectorAll('[data-oo]').forEach(function (e) { set2(e, u[e.dataset.oo] ? 'ON' : 'OFF'); });
       hud.querySelectorAll('[data-v]').forEach(function (e) { set2(e, String(u[e.dataset.v])); });
       var GS = window.DFS_GS, SB = window.DFS_SPEEDBRAKE, sbOk = !!(SB && SB.available()), GR = window.DFS_GEAR, grOk = !!(GR && GR.available());
-      hud.querySelectorAll('[data-live]').forEach(function (e) { var k = e.dataset.live; set2(e, k === 'sbrk' ? (sbOk ? (SB.sel() ? 'EXT' : 'RET') : 'N/D') : k === 'gear' ? (grOk ? GR.label() : 'FIXO') : k === 'push' ? (window.DFS_PUSH ? window.DFS_PUSH.label() : '') : GS ? GS.label(k) : ''); });
-      hud.querySelectorAll('[data-btn="sbrk"]').forEach(function (b) { b.classList.toggle('off', !sbOk); b.classList.toggle('act', sbOk && SB.pos() > 0.02); });
-      hud.querySelectorAll('[data-btn="gear"]').forEach(function (b) { b.classList.toggle('off', !grOk); b.classList.toggle('act', grOk && GR.pos() < 0.98); });
+      hud.querySelectorAll('[data-live]').forEach(function (e) { var k = e.dataset.live; set2(e, k.indexOf('eng') === 0 ? e.textContent : k === 'sbrk' ? (sbOk ? (SB.sel() ? 'EXT' : 'RET') : 'N/D') : k === 'gear' ? (grOk ? GR.label() : 'FIXO') : k === 'push' ? (window.DFS_PUSH ? window.DFS_PUSH.label() : '') : GS ? GS.label(k) : ''); });
+      hud.querySelectorAll('[data-btn="sbrk"]').forEach(function (b) { b.classList.toggle('off', !sbOk); b.style.display = sbOk ? '' : 'none'; b.classList.toggle('act', sbOk && SB.pos() > 0.02); });
+      hud.querySelectorAll('[data-btn="gear"]').forEach(function (b) { b.classList.toggle('off', !grOk); b.style.display = grOk ? '' : 'none'; b.classList.toggle('act', grOk && GR.pos() < 0.98); });
       set('bSpd', String(Math.round(s.ias))); set('bAgl', String(Math.round(s.agl))); set('bMsl', String(Math.round(s.msl))); set('bHdg', String(Math.round(s.hdg) % 360).padStart(3, '0'));
       set('bAut', hm(s.aut)); set('bEte', hm(s.ete)); set('bComb', String(Math.round(s.comb))); set('bPwr', Math.round(s.pwr * 100) + '%'); set('bFps', String(s.fps));
     } catch (e) {}

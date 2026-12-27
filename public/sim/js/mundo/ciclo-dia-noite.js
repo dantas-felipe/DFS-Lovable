@@ -140,6 +140,7 @@ function updateWorldFollow(t) {
 const PAPI_W = new THREE.Color(1, 1, 1), PAPI_R = new THREE.Color(1, 0.08, 0.05);
 const _qa = new THREE.Quaternion(), XAXIS = new THREE.Vector3(1, 0, 0), YAXIS = new THREE.Vector3(0, 1, 0), ZAXIS = new THREE.Vector3(0, 0, 1);
 let propAngle = 0;
+const propAngles = [0, 0];
 function animateAircraft(dt, t) {
   AV.root.position.copy(P.pos); AV.root.quaternion.copy(P.q);
   const rot = (n, axis, ang) => { const o = AV.parts[n], b = AV.base[n]; if (!o || !b) return; o.quaternion.copy(b.q).multiply(_qa.setFromAxisAngle(axis, ang)); };
@@ -159,7 +160,9 @@ function animateAircraft(dt, t) {
   for (const [n, id] of [['wheel_L', 'L'], ['wheel_R', 'R']]) { const o = AV.parts[n], b = AV.base[n]; if (o && b) o.position.copy(b.p).add(_v1.set(0, Math.min(P.gear[id].comp, 0.2), 0)); }
   if (AV.gearRig) updateGearRig(P.gearPos === undefined ? 1 : P.gearPos);
   propAngle += P.rpm / 60 * Math.PI * 2 * dt;
-  rot('propeller', ZAXIS, -propAngle); rot('propeller2', ZAXIS, -propAngle);
+  const each = P.engineData && P.engineData.each, dd = window.DFS_FLEET && DFS_FLEET[window.DFS_CURRENT_AIRCRAFT], hubs = dd && dd.geo.hubs;
+  if (each && hubs && hubs.length === 2) hubs.forEach((h, i) => { const m = each[h[0] < 0 ? 0 : 1]; propAngles[i] += m.np / 60 * Math.PI * 2 * dt; rot(i ? 'propeller2' : 'propeller', ZAXIS, -propAngles[i]); });
+  else { rot('propeller', ZAXIS, -propAngle); rot('propeller2', ZAXIS, -propAngle); }
   const blur = smooth(500, 1100, P.rpm);
   if (AV.parts.propeller) AV.parts.propeller.visible = blur < 0.95 || camMode !== 'cockpit';
   if (AV.parts.propeller2) AV.parts.propeller2.visible = blur < 0.95 || camMode !== 'cockpit';

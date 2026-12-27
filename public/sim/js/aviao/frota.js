@@ -157,7 +157,8 @@ function physicsStep(dt) {
   const gearLocked = P.gearPos >= 0.98;
   P.brake = raw.brake || (P.parking ? 1 : 0);
   // motor
-  if (P.engine === 'starting') { P.starter += dt; if (P.starter > 1.8) { P.engine = 'on'; if (!(window.DFS_ENGINE && DFS_ENGINE.startBlocked && DFS_ENGINE.startBlocked(P))) toast('Motor funcionando — acelere com W'); } }
+  if (window.DFS_ENG && DFS_ENG.sync(dt)) {} // bimotor: cada motor dá partida por si
+  else if (P.engine === 'starting') { P.starter += dt; if (P.starter > 1.8) { P.engine = 'on'; if (!(window.DFS_ENGINE && DFS_ENGINE.startBlocked && DFS_ENGINE.startBlocked(P))) toast('Motor funcionando — acelere com W'); } }
   basis();
   // Dados cinemáticos no referencial do ar: a atmosfera é a referência da aerodinâmica.
   const rho = window.DFS_ATM ? DFS_ATM.densityAt(P.pos.y) : isaRho(P.pos.y), sigma = rho / 1.225;
@@ -400,6 +401,7 @@ function physicsStep(dt) {
   tau.N += -0.09 * T * lowSpeed * rolagem * (AC.torqueK === undefined ? 1 : AC.torqueK);
   tau.L += -0.02 * T * lowSpeed * rolagem * (AC.torqueK === undefined ? 1 : AC.torqueK);
   tau.N += -0.015 * engineTorque * propwash * rolagem;
+  tau.N += (P.engineData && P.engineData.yaw) || 0;   // bimotor com empuxo desigual: o nariz vai para o lado do motor parado
   // V11.10: direção de solo calculada antes do contato para que a força do
   // pneu use o comando do frame atual (sem o atraso de um frame da V11.9.2).
   // A autoridade é alta no taxi e cai de forma suave na corrida de decolagem.
@@ -666,7 +668,7 @@ function respawn(ap = lastAirport) {
   window.DFS_SPAWN = { ap, x: P.pos.x, z: P.pos.z };
   basis(); placeOnGround();
   P.vel.set(0, 0, 0); P.w.set(0, 0, 0);
-  Object.assign(P, { thr: 0, pf: 0, rpm: 0, mix: 1, mag: 'both', engine: 'off', starter: 0, engineState: { rpm:0, cht:20, oilT:20, oilP:0, map:0, ff:0, power:0, torque:0 }, engineData: { map:0, cht:20, oilT:20, oilP:0, fuelFlow:0, power:0, torque:0 }, flapSel: 0, flapDeg: 0, sbkSel: 0, sbk: 0, gearSel: 1, gearPos: 1, gearWarnT: 0, gearOvT: 0, propStrike: false, trim: 0.25, de: 0, da: 0, dr: 0, steer: 0, brake: 0, parking: true,
+  Object.assign(P, { thr: 0, pf: 0, rpm: 0, mix: 1, mag: 'both', engine: 'off', eng: null, engAgg: 'off', starter: 0, engineState: { rpm:0, cht:20, oilT:20, oilP:0, map:0, ff:0, power:0, torque:0 }, engineData: { map:0, cht:20, oilT:20, oilP:0, fuelFlow:0, power:0, torque:0 }, flapSel: 0, flapDeg: 0, sbkSel: 0, sbk: 0, gearSel: 1, gearPos: 1, gearWarnT: 0, gearOvT: 0, propStrike: false, trim: 0.25, de: 0, da: 0, dr: 0, steer: 0, brake: 0, parking: true,
     onGround: true, airT: 0, wasFlying: false, touch: null, stalled: false, fuel: 1, spinState: 0, spinDir: 0, spinEntry: 0, alphaPrev: 0, betaPrev: 0, alphaDot: 0, betaDot: 0, stallState: 0, stallSig: 0, stallDepth: 0, buffet: 0, wingDrop: 0, stallSign: 1, landingDampT: 0, inp: { pitch: 0, roll: 0, yaw: 0 } });
   for (const k of ['L', 'R', 'N', 'T', 'BF', 'BR']) P.gear[k] = Object.assign(P.gear[k] || {}, { comp: 0, prev: 0, spin: 0, contact: false, touchV: 0, warned: false });
   camDir.copy(P.fwd); look.yaw = 0; look.pitch = 0;

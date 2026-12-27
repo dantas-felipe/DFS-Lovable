@@ -174,6 +174,13 @@ function speedBands() {
 /** Indicações de motor conforme o tipo: jato (N1/ITT), turboélice (torque/Np/Ng/ITT) ou pistão (MAP/RPM/CHT). */
 function engineRows() {
   const d = fleetData(), ed = P.engineData; if (!d || !ed) return null;
+  if (ed.each) {
+    const two = (f) => ed.each.map(f).join(' | '), t = d.engine.type, kgh = (x) => Math.round(x.fuelFlow * 3600);
+    const map = (x) => (x.st === 'on' ? 12 + 26 * x.power : 29.9).toFixed(0);
+    if (t === 'jet') return { short: `N1 ${two((x) => Math.round(x.n1))}`, rows: [['N1 (%)', two((x) => x.n1.toFixed(0))], ['ITT (°C)', two((x) => Math.round(x.itt))], ['Fluxo (kg/h)', two(kgh)]] };
+    if (t === 'turboprop') return { short: `TQ ${two((x) => Math.round(x.torque * 100))}`, rows: [['Torque (%)', two((x) => Math.round(x.torque * 100))], ['Hélice (rpm)', two((x) => Math.round(x.np))], ['Ng (%)', two((x) => Math.round(x.ng))], ['ITT (°C)', two((x) => Math.round(x.itt))], ['Fluxo (kg/h)', two(kgh)]] };
+    return { short: `MAP ${two(map)}`, rows: [['MAP (inHg)', two(map)], ['RPM', two((x) => Math.round(x.np))], ['CHT (°C)', two((x) => Math.round(x.cht))], ['Fluxo (kg/h)', two(kgh)]] };
+  }
   const E = d.engine, on = P.engine !== 'off', pct = (v) => Math.round((v || 0) * 100) + '%', ff = on ? Math.round((ed.fuelFlow || 0) * 3600) + ' kg/h' : '—';
   if (E.type === 'jet') return { short: `N1 ${Math.round(ed.n1 || 0)}%`, rows: [['N1', (ed.n1 || 0).toFixed(1) + ' %'], ['ITT', Math.round(ed.itt || 20) + ' °C'], ['Fluxo (total)', ff]] };
   if (E.type === 'turboprop') return { short: `TQ ${pct(ed.torque)}`, rows: [['Torque', pct(ed.torque)], ['Hélice (Np)', Math.round(ed.np || 0) + ' rpm'], ['Ng', (ed.ng || 0).toFixed(1) + ' %'], ['ITT', Math.round(ed.itt || 20) + ' °C'], ['Fluxo (total)', ff]] };

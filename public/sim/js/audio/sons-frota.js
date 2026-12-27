@@ -109,7 +109,7 @@
     const agl = (P.pos.y - surfaceAt(P.pos.x, P.pos.z) - (AC.gearH || 0)) * 3.28084;
     const apOn = typeof AP !== 'undefined' && !!AP.on;
     const door = !!(window.DFS_GS && DFS_GS.busy());
-    const now = { eng: P.engine, gear: P.gearSel, gearPos: P.gearPos, flap: P.flapDeg, gnd, ap: apOn, trim: P.trim, t, agl, vne: !!P.vne, door };
+    const now = { ns: P.eng ? P.eng.filter((x) => x.st === 'starting').length : 0, nr: P.eng ? P.eng.filter((x) => x.st === 'on').length : 0, eng: P.engine, gear: P.gearSel, gearPos: P.gearPos, flap: P.flapDeg, gnd, ap: apOn, trim: P.trim, t, agl, vne: !!P.vne, door };
     const prev = last || now, dt = Math.max(t - prev.t, 1e-3);
 
     // --- motores e hélices ---
@@ -121,6 +121,8 @@
         if (prev.eng === 'on') play('shutdown', inside ? 0.7 : 1);
       }
     }
+    else if (now.ns > (prev.ns || 0)) play(startName, 0.9);                       // segundo motor dando partida
+    else if (now.nr < (prev.nr || 0)) play('shutdown', inside ? 0.7 : 1);         // um motor cortado, o outro segue
     const spin = on ? (startAt ? clamp((t - startAt - set.spinAt) / set.spinDur, 0, 1) : 1) : 0;
     if (atr) {
       const k = inside ? 0.35 : 1, rate = 0.75 + 0.25 * clamp(np / 1200, 0, 1.1) + 0.08 * power;

@@ -226,7 +226,7 @@
     if (p.ckgear) p.ckgear.g.position.y += (p.ckgear.pos.y + (P.gearSel === 0 ? 0.045 : 0) - p.ckgear.g.position.y) * 0.3;
     const flip = (n, on) => { if (p[n]) rx(n, on ? -0.45 : 0.25); };
     flip('ckswbatL', powered()); flip('ckswbatR', powered());
-    flip('ckswstartL', P.engine !== 'off'); flip('ckswstartR', P.engine !== 'off');
+    flip('ckswstartL', DFS_ENG.state(0) !== 'off'); flip('ckswstartR', DFS_ENG.state(1) !== 'off');
     const now = performance.now();
     for (const k of ck.gauges) k.m.visible = camMode === 'cockpit';
     if (inCockpit() && now - ck.last > 80) { ck.last = now; drawAll(ck); }
@@ -270,6 +270,7 @@
     else if (name === 'ckgear') { if (window.DFS_GEAR) DFS_GEAR.toggle(); }
     else if (name.startsWith('ckswbat')) { if (window.DFS_SYS) toast('Bateria: ' + (DFS_SYS.toggle('bat') ? 'ON' : 'OFF')); }
     else if (P.engine === 'off' && !powered()) toast('Bateria desligada — ligue a BATERIA antes de dar partida', 3);
+    else if (name.startsWith('ckswstart')) DFS_ENG.toggle(name.endsWith('L') ? 0 : 1);
     else toggleEngine();
   }
   let drag = null, tap = null;
