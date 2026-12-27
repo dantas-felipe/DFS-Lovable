@@ -39,6 +39,8 @@ function activateAircraft(id) {   // troca o modelo visível e os coeficientes d
   if (curAc && acStore[curAc]) acStore[curAc].fields.root.visible = false;
   Object.assign(AV, e.fields); AV.root.visible = true;
   for (const k of ['gearRetract', 'gearH', 'steerDeg', 'torqueK', 'washK', 'vneMargin']) delete AC[k];
+  for (const k of ['polar', 'vfe', 'flapNames', 'apFlaps']) delete AC[k];
+  P.flapSel = 0; P.flapDeg = Math.min(P.flapDeg || 0, 0);
   delete AC.speedBrake;   // só existe se o perfil da nova aeronave declarar (evita herdar do avião anterior)
   Object.assign(AC, JSON.parse(JSON.stringify(AC_DEFAULT)), JSON.parse(JSON.stringify(AIRCRAFT.find((a) => a.id === id).profile)));
   curAc = id;
@@ -134,7 +136,9 @@ function physicsStep(dt) {
   P.thr = clamp(P.thr + raw.thr * 0.5 * dt, 0, 1);
   if (raw.thrAbs !== null) P.thr = raw.thrAbs;
   if (AP.spd) apThrottle(dt, raw);   // SPD: auto-aceleração segura a velocidade escolhida
-  if (P.flapSel > 1 && P.ias * KT > AC.vfeA) { P.flapSel = 1; toast('Flaps recolhidos pela pressão do ar — VFE excedida'); }   // VFE: 110 kt (10°) / 85 kt (20–30°)
+  if (AC.vfe) {   // frota: cada posição tem seu limite; passando dele (+12 kt) a pressão do ar recolhe um ponto
+    if (P.flapSel > 0 && P.ias * KT > AC.vfe[P.flapSel] + 12) { P.flapSel--; toast('Flaps recolhidos pela pressão do ar — VFE excedida'); }
+  } else if (P.flapSel > 1 && P.ias * KT > AC.vfeA) { P.flapSel = 1; toast('Flaps recolhidos pela pressão do ar — VFE excedida'); }   // VFE: 110 kt (10°) / 85 kt (20–30°)
   P.flapDeg += clamp(AC.FLAPS[P.flapSel] - P.flapDeg, -5 * dt, 5 * dt);   // flaps elétricos: ~5°/s
   // speed brake: só age se o perfil da aeronave declarar AC.speedBrake; o curso leva AC.speedBrake.time s (padrão 1,5 s)
   const sbTgt = AC.speedBrake && P.sbkSel ? 1 : 0, sbStep = dt / ((AC.speedBrake && AC.speedBrake.time) || 1.5), sb0 = P.sbk || 0;
@@ -146,7 +150,7 @@ function physicsStep(dt) {
     P.gearWarnT = Math.max(0, (P.gearWarnT || 0) - dt); P.gearOvT = Math.max(0, (P.gearOvT || 0) - dt);
     if (P.gearPos < 0.98 && !P.onGround && P.gearWarnT <= 0) {
       const agl = P.pos.y - surfaceAt(P.pos.x, P.pos.z);
-      if (agl < 150 && agl > 4 && P.vel.y < 0.5 && (P.thr < 0.3 || P.flapSel >= 2)) { toast('⚠ TREM RECOLHIDO — estenda o trem de pouso!', 3); P.gearWarnT = 6; }
+      if (agl < 150 && agl > 4 && P.vel.y < 0.5 && (P.thr < 0.3 || P.flapSel >= (AC.apFlaps ? AC.apFlaps[1] : 2))) { toast('⚠ TREM RECOLHIDO — estenda o trem de pouso!', 3); P.gearWarnT = 6; }
     }
     if (P.gearPos > 0.02 && P.ias * KT > gr.vle && P.gearOvT <= 0) { toast(`⚠ Velocidade acima do limite com o trem estendido (VLE ${gr.vle} kt)`, 3); P.gearOvT = 10; }
   } else P.gearPos = 1;

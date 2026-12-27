@@ -192,7 +192,7 @@ function updateWarnings(t) {
     if (P.stallSig > 0.15 && !P.onGround) txt = '⚠ ESTOL — BAIXE O NARIZ E APLIQUE POTÊNCIA';
     else if (P.overstress) txt = `⚠ EXCESSO DE G (${P.nz.toFixed(1)})`;
     else if (P.vne) txt = '⚠ VELOCIDADE MÁXIMA (VNE)';
-    else if ((P.flapDeg > 10.5 && P.ias * KT > AC.vfe2) || (P.flapDeg > 0.5 && P.ias * KT > AC.vfe1)) txt = '⚠ VELOCIDADE DE FLAPS EXCEDIDA (VFE)';
+    else if (AC.vfe ? (P.flapDeg > 0.5 && P.ias * KT > (AC.vfe[Math.max(1, AC.FLAPS.findIndex((v) => v >= P.flapDeg - 0.5))] || AC.vfe2)) : ((P.flapDeg > 10.5 && P.ias * KT > AC.vfe2) || (P.flapDeg > 0.5 && P.ias * KT > AC.vfe1))) txt = '⚠ VELOCIDADE DE FLAPS EXCEDIDA (VFE)';
     else if (!P.onGround && agl < 100 && P.vel.y < -8 && !padAt(P.pos.x, P.pos.z)) txt = '⚠ TERRENO — PUXE!';
     else if (Math.max(Math.abs(P.pos.x), Math.abs(P.pos.z)) > HALF - 500) txt = 'SAINDO DA ÁREA DE EXPLORAÇÃO';
   }

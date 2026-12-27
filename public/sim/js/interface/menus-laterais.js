@@ -37,7 +37,7 @@
     { id: 'ap', n: 'PILOTO', ic: 'ap', val: 'apR', cols: 1, t: 'Piloto automático', custom: 1, tiles: [] },
     { id: 'ground', n: 'GROUND', ic: 'truck', cols: 2, t: 'Serviços de solo', tiles: [{ t: 'COMBUSTÍVEL', fn: 'fuel', v: 'fuelS', close: 1 }, { t: 'PUSHBACK', fn: 'push', live: 'push', st: 'push', close: 1 }, { t: 'CARGA', fn: 'cargo', live: 'cargo', close: 1 }, { t: 'PAX', fn: 'pax', live: 'pax', close: 1 }, { t: 'ATC', fn: 'atc', close: 1 }] },
     { id: 'sys', n: 'SYSTEMS', ic: 'sys', cols: 2, t: 'Sistemas', tiles: [{ t: 'BATERIA', loc: 'bat' }, { t: 'MOTOR', k: 'KeyI', st: 'engine', oo: 1, hold: 1 }, { t: 'LUZES', fn: 'lights' }, { t: 'ENGINE', fn: 'engine' }, { t: 'APU', loc: 'apu' }, { t: 'SEAT BELTS', loc: 'belt' }, { t: 'NO SMOKE', loc: 'smoke' }, { t: 'EXT PWR', loc: 'ext' }] },
-    { id: 'flaps', n: 'FLAPS', ic: 'flap', val: 'fl', cols: 2, t: 'Flaps', tiles: [{ t: 'UP', fn: 'flap:0', st: 'flap:0' }, { t: '10°', fn: 'flap:1', st: 'flap:1' }, { t: '20°', fn: 'flap:2', st: 'flap:2' }, { t: '30°', fn: 'flap:3', st: 'flap:3' }] },
+    { id: 'flaps', n: 'FLAPS', ic: 'flap', val: 'fl', cols: 2, t: 'Flaps', tiles: [{ t: 'UP', fn: 'flap:0', st: 'flap:0' }, { t: '10°', fn: 'flap:1', st: 'flap:1' }, { t: '20°', fn: 'flap:2', st: 'flap:2' }, { t: '30°', fn: 'flap:3', st: 'flap:3' }, { t: '—', fn: 'flap:4', st: 'flap:4' }] },
     { id: 'sbrk', n: 'SPD BRK', ic: 'sbk', btn: 'sbrk', live: 'sbrk' },
     { id: 'gear', n: 'TREM', ic: 'gear', btn: 'gear', live: 'gear' }] };   /* trem retrátil (frota): botão direto; mostra DOWN / UP / em curso */   /* speed brake: botão direto (sem painel), abaixo de FLAPS; só ativo em aeronaves que têm */
   /* janelas sem botão na lateral: CÂMERA (ícone na barra inferior) e MENU (sanduíche na barra inferior) */
@@ -124,10 +124,19 @@
   hud.querySelectorAll('.dx').forEach(function (x) { x.addEventListener('pointerdown', function (e) { e.preventDefault(); closeAll(); }); });
   $('pBrake').addEventListener('pointerdown', function (e) { e.preventDefault(); key('KeyB', true); key('KeyB', false); });
   $('scene').addEventListener('pointerdown', closeAll);
+  /* os botões de flape mostram as posições reais de cada aeronave */
+  var flapAc = null, flapMenu = function (acId) {
+    var key = acId + ':' + AC.FLAPS.join(','); if (key === flapAc) return; flapAc = key;
+    hud.querySelectorAll('[data-st^="flap:"]').forEach(function (b, i) {
+      b.style.display = i < AC.FLAPS.length ? '' : 'none';
+      if (i < AC.FLAPS.length) setLabel(b, AC.FLAPS[i] === 0 ? 'UP' : AC.FLAPS[i] + '°');
+    });
+  };
+  var setLabel = function (b, t) { for (var n = b.firstChild; n; n = n.nextSibling) if (n.nodeType === 3) { n.textContent = t; return; } var e = b.querySelector('b, span'); if (e) e.textContent = t; };
   var set = function (id, v) { var el = $(id); if (el && el.textContent !== v) el.textContent = v; }, hm = function (sec) { return sec < 0 || !isFinite(sec) ? '--:--' : Math.floor(sec / 3600) + ':' + String(Math.floor(sec % 3600 / 60)).padStart(2, '0'); };
   setInterval(function () {
     try {
-      if (!window.DFS_UI || !window.DFS_STAT) return; var u = window.DFS_UI(), s = window.DFS_STAT();
+      if (!window.DFS_UI || !window.DFS_STAT) return; var u = window.DFS_UI(), s = window.DFS_STAT(); flapMenu(u.acId);
       $('pBrake').classList.toggle('on', !!u.park); if (hud.dataset.ac !== u.acId) hud.dataset.ac = u.acId;
       hud.querySelectorAll('[data-st]').forEach(function (b) { var k = b.dataset.st, on = k.indexOf('cam:') === 0 ? u.cam === k.slice(4) : k.indexOf('flap:') === 0 ? u.flapSel === +k.slice(5) : !!u[k]; b.classList.toggle('on', on); });
       hud.querySelectorAll('[data-loc]').forEach(function (b) { var k = b.dataset.loc, ok = sysOk(k, u.acId); if (!ok && LOC[k]) LOC[k] = false; var on = !!LOC[k]; b.classList.toggle('on', on); b.classList.toggle('off', !ok); var v = b.querySelector('[data-lv]'); if (v) set2(v, !ok ? 'N/D' : on ? 'ON' : 'OFF'); });

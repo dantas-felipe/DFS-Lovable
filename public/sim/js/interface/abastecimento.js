@@ -129,4 +129,4 @@ document.querySelectorAll('#fuelDlg [data-p]').forEach((b) => b.addEventListener
   FUEL.frac = p === '-5' ? FUEL.frac - step : p === '+5' ? FUEL.frac + step : p === 'cur' ? P.fuel : +p; fuelRender();
 }));
 $('fdX').addEventListener('click', () => fuelReturn('Abastecimento cancelado')); $('fdC').addEventListener('click', () => fuelReturn('Abastecimento cancelado')); $('fdGo').addEventListener('click', fuelStart);
-window.DFS_ACT = { fuel: fuelCall, trim(v) { P.trim = clamp(+v || 0, -1, 1); }, flap(i) { i = clamp(i, 0, 3); if (P.flapSel !== i) { P.flapSel = i; toast(`Flaps ${AC.FLAPS[i]}°`); } } };
+window.DFS_ACT = { fuel: fuelCall, trim(v) { P.trim = clamp(+v || 0, -1, 1); }, flap(i) { i = clamp(i, 0, AC.FLAPS.length - 1); if (P.flapSel !== i) { P.flapSel = i; toast(`Flaps ${AC.FLAPS[i]}°`); } } };

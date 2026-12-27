@@ -2,7 +2,7 @@
 /* FROTA: cada aeronave de boot/frota-dados.js, com a física real — parada no solo, decolagem, cruzeiro e aproximação. */
 const { checker, read, vm } = require('./util.cjs'), T = checker('frota');
 const f = (v, d = 0) => v.toFixed(d);
-const c = { window: {} }; vm.createContext(c); vm.runInContext(read('js/boot/frota-dados.js'), c);
+const c = { window: {} }; vm.createContext(c); vm.runInContext(read('js/boot/frota-dados.js'), c); vm.runInContext(read('js/boot/frota-particular.js'), c);
 const FLEET = c.window.DFS_FLEET;
 (async () => {
   const { makeSim, trimNewton } = await require('./hil.cjs').ready();
@@ -49,7 +49,7 @@ const FLEET = c.window.DFS_FLEET;
     sim.input({ roll: 0.6 }); sim.step(120 * 3); s = sim.state();
     T.ok(!s.crashed && s.bank > 12 && s.bank < 130, `aileron: ${f(s.bank)}° de inclinação em 3 s`);
     // aproximação com flape cheio e trem baixado
-    sim = load(id); r = trimNewton(sim, d.appr.fin + 5, { alt: 500, flap: 3, fuel: 0.4 });
+    sim = load(id); r = trimNewton(sim, d.appr.fin + 5, { alt: 500, flap: P.FLAPS.length - 1, fuel: 0.4 });
     T.ok(Math.hypot(...r.resid) < 0.1 && !r.saturated && r.alphaDeg < 13, `aproximação ${f(r.iasKt)} kt flape cheio (α ${f(r.alphaDeg, 1)}°, manete ${f(r.thr * 100)}%, comp ${f(r.trim, 2)})`);
   }
   T.done();

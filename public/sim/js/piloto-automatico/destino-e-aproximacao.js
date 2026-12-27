@@ -106,7 +106,7 @@ function apprFly(dt, A) {   // sequencia os segmentos e devolve rolamento e raz�
     const e = apprEntryPhase(ap, dir, plan, A.d, A.xte, alt);
     if (e !== 'IAF') {
       AP.apprPh = e; AP.apprSide = A.xte >= 0 ? 1 : -1; AP.apprSafe = null; AP.apprFlyBy = false;
-      if (e === 'BASE' && managed) P.flapSel = Math.max(P.flapSel, 1);
+      if (e === 'BASE' && managed) P.flapSel = Math.max(P.flapSel, AC.apFlaps ? AC.apFlaps[0] : 1);
       toast(e === 'FINAL' ? `APPR: interceptando a final direto · pista ${apprRw()}` : `APPR: entrada direta na perna base · pista ${apprRw()}`, 4);
     }
   }
@@ -123,7 +123,7 @@ function apprFly(dt, A) {   // sequencia os segmentos e devolve rolamento e raz�
         bkT = bankTo(radial + turn * (90 + clamp((dist - R) / 12, -60, 80)));
         if (!high) AP.apprOrbit = false;
       } else bkT = bankTo(brgTo(wx_, wz_));
-      if (!AP.apprOrbit && !high && dist < Math.max(900, flyBy(Math.abs(wrapDeg(apprCrs(ap, dir) - AP.apprSide * 90 - trackMag()))))) { AP.apprPh = 'BASE'; AP.apprSafe = null; if (managed) P.flapSel = Math.max(P.flapSel, 1); toast(`APPR: IAF · perna base · flaps ${AC.FLAPS[1]}°`, 4); }
+      if (!AP.apprOrbit && !high && dist < Math.max(900, flyBy(Math.abs(wrapDeg(apprCrs(ap, dir) - AP.apprSide * 90 - trackMag()))))) { AP.apprPh = 'BASE'; AP.apprSafe = null; if (managed) P.flapSel = Math.max(P.flapSel, AC.apFlaps ? AC.apFlaps[0] : 1); toast(`APPR: IAF · perna base · flaps ${AC.FLAPS[1]}°`, 4); }
     } else {
       const lead = flyBy(Math.abs(wrapDeg(A.crs - trackMag())));   // início da curva fly-by para a final
       bkT = bankTo(apprCrs(ap, dir) - AP.apprSide * 90 + clamp((A.d - plan.sIf) / 25, -35, 35) * AP.apprSide);
@@ -144,8 +144,9 @@ function apprFly(dt, A) {   // sequencia os segmentos e devolve rolamento e raz�
     if (managed && !AP.gsCap && Math.abs(A.xte) < 500 && err <= 60 && err > -300 && A.d > 1500) { AP.gsCap = true; apprSpeed(A.d < plan.sFaf ? V.fin : V.ini); toast('Rampa 3° capturada', 4); }
     if (managed && AP.gsCap) {   // configuração por distância na rampa: flaps intermediários ~1 NM antes do FAF, final no FAF
       if (A.d < plan.sFaf + 3 * NM && window.DFS_GEAR && DFS_GEAR.available() && DFS_GEAR.pos() < 0.98 && DFS_GEAR.sel() === false && P.ias * KT <= AC.gearRetract.vlo) DFS_GEAR.set(true);   // V12.2: trem na aproximação
-      if (A.d < plan.sFaf + NM && P.flapSel < 1) { P.flapSel = 1; toast(`Flaps ${AC.FLAPS[1]}°`, 3); }
-      if (A.d < plan.sFaf) { apprSpeed(V.fin); if (P.flapSel < 2) { P.flapSel = 2; toast(`Flaps ${AC.FLAPS[2]}° · velocidade de final ${V.fin} kt`, 3); } } else apprSpeed(V.ini);
+      const fi = AC.apFlaps ? AC.apFlaps[0] : 1, ff = AC.apFlaps ? AC.apFlaps[1] : 2;
+      if (A.d < plan.sFaf + NM && P.flapSel < fi) { P.flapSel = fi; toast(`Flaps ${AC.FLAPS[fi]}°`, 3); }
+      if (A.d < plan.sFaf) { apprSpeed(V.fin); if (P.flapSel < ff) { P.flapSel = ff; toast(`Flaps ${AC.FLAPS[ff]}° · velocidade de final ${V.fin} kt`, 3); } } else apprSpeed(V.ini);
     }
     if (AP.gsCap) {
       AP.apprVsI = clamp(AP.apprVsI + err * 0.3 * dt, -250, 250);

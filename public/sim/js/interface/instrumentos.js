@@ -159,6 +159,27 @@ function drawCDI(c, x, y, r, nav) {
   c.strokeStyle = '#ff8a3a'; c.lineWidth = r * 0.04; c.beginPath(); c.moveTo(x, y - r * 0.86); c.lineTo(x - r * 0.08, y - r * 0.68); c.lineTo(x + r * 0.08, y - r * 0.68); c.closePath(); c.stroke();
   label(c, `${Math.abs(nav.crossTrackNm).toFixed(2)} NM`, x, y + r * 0.76, r * 0.11, '#9fb0c8', 600);
 }
+/* ---- particularidades por aeronave (boot/frota-particular.js) ---- */
+const fleetData = () => (window.DFS_FLEET && window.DFS_FLEET[window.DFS_CURRENT_AIRCRAFT]) || null;
+/** Faixas da fita de velocidade: flapes (branco), operação normal (verde), atenção (amarelo), limite (vermelho), Vmca (vermelho fino) e Vyse (azul). */
+function speedBands() {
+  const d = fleetData(), s = d && d.spd;
+  if (!s) return [[44, 129, '#2fcf5a', 0, 5], [33, 85, '#f4f4f4', 6, 2], [129, 163, '#ffcf4a', 0, 5], [163, 220, '#ff4d4d', 0, 5]];   // Cessna 172
+  const top = s.vno || s.max, b = [[s.vs1, top, '#2fcf5a', 0, 5], [s.vs0, s.vfe, '#f4f4f4', 6, 2], [s.max, s.max + 200, '#ff4d4d', 0, 5], [0, s.vs0, '#ff4d4d', 0, 3]];
+  if (s.vno) b.push([s.vno, s.max, '#ffcf4a', 0, 5]);
+  if (s.vmca) b.push([s.vmca - 0.6, s.vmca + 0.6, '#ff4d4d', 0, 14]);
+  if (s.vyse) b.push([s.vyse - 0.8, s.vyse + 0.8, '#4aa8ff', 0, 14]);
+  return b;
+}
+/** Indicações de motor conforme o tipo: jato (N1/ITT), turboélice (torque/Np/Ng/ITT) ou pistão (MAP/RPM/CHT). */
+function engineRows() {
+  const d = fleetData(), ed = P.engineData; if (!d || !ed) return null;
+  const E = d.engine, on = P.engine !== 'off', pct = (v) => Math.round((v || 0) * 100) + '%', ff = on ? Math.round((ed.fuelFlow || 0) * 3600) + ' kg/h' : '—';
+  if (E.type === 'jet') return { short: `N1 ${Math.round(ed.n1 || 0)}%`, rows: [['N1', (ed.n1 || 0).toFixed(1) + ' %'], ['ITT', Math.round(ed.itt || 20) + ' °C'], ['Fluxo (total)', ff]] };
+  if (E.type === 'turboprop') return { short: `TQ ${pct(ed.torque)}`, rows: [['Torque', pct(ed.torque)], ['Hélice (Np)', Math.round(ed.np || 0) + ' rpm'], ['Ng', (ed.ng || 0).toFixed(1) + ' %'], ['ITT', Math.round(ed.itt || 20) + ' °C'], ['Fluxo (total)', ff]] };
+  const map = P.engine === 'on' ? 12 + 26 * (ed.power || 0) : 29.9;   // turboalimentado: ~38 inHg na potência máxima
+  return { short: `${map.toFixed(0)}" ${Math.round(P.rpm)}`, rows: [['MAP', map.toFixed(1) + ' inHg'], ['RPM', String(Math.round(P.rpm))], ['CHT', Math.round(ed.cht || 20) + ' °C'], ['Fluxo (total)', ff]] };
+}
 function drawPower(c) {
   const x = 18, y = 30, w = 28, h = 112;
   label(c, 'POT.', x + w / 2, 17, 10);
@@ -173,7 +194,8 @@ function drawPower(c) {
   lamp(78, P.parking ? 'FREIO EST.' : 'FREIO', '#ff5a4e', P.brake > 0 && P.onGround);
   lamp(102, 'ESTOL', '#ff5a4e', P.stallSig > 0.15 && !P.onGround);
   lamp(126, `TRIM ${P.trim >= 0 ? '▲' : '▼'}${Math.abs(Math.round(P.trim * 100))}`, '#c9a0ff', Math.abs(P.trim) > 0.02);
-  label(c, `${Math.round(P.rpm)} RPM`, lx - 6, 150, 10.5, '#9fb0c8', 600, 'left');
+  const er = engineRows();
+  label(c, er ? er.short : `${Math.round(P.rpm)} RPM`, lx - 6, 150, 10.5, '#9fb0c8', 600, 'left');
 }
 // fita vertical (velocidade / altitude): bandas coloridas, marcas, leitura central
 function tapeV(c, x, y, w, h, val, step, ppu, every, side, bands, txt) {
@@ -202,7 +224,7 @@ function drawHUDPanel() {
   drawPower(c); c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(156, 16, 1, PH - 32);
   const av = window.DFS_AV?.state || P, kt = av.ias ?? P.ias * KT, ft = av.alt ?? P.pos.y * FT;
   label(c, 'IAS KT', 192, 10, 9); label(c, 'ALT FT', 460, 10, 9); label(c, 'V/S FPM', 524, 10, 9);
-  tapeV(c, 160, 18, 64, 150, kt, 5, 2.2, 2, 1, [[44, 129, '#2fcf5a', 0, 5], [33, 85, '#f4f4f4', 6, 2], [129, 163, '#ffcf4a', 0, 5], [163, 220, '#ff4d4d', 0, 5]], String(Math.round(kt)));
+  tapeV(c, 160, 18, 64, 150, kt, 5, 2.2, 2, 1, speedBands(), String(Math.round(kt)));
   drawAttitude(c, 326, 94, 84, pitchDeg(), bankAngle());
   label(c, `G ${P.nz.toFixed(1)}`, 326 + 80, 94 + 78, 10, P.overstress ? '#ff5a4e' : '#e9f2ff', 700, 'right');
   tapeV(c, 424, 18, 72, 150, ft, 20, 0.28, 5, -1, null, String(Math.round(ft)));
@@ -322,9 +344,11 @@ function updateInfo() {
   const waTxt = wa ? `${pad3((wa.dir + MAGVAR) % 360)}° / ${Math.round(wa.kt)} kt` : '—';   // vento médio na altitude atual
   const ed = P.engineData, onC172 = !!(ed && ed.propModel && window.DFS_CURRENT_AIRCRAFT === 'c172'), F = (c) => Math.round(c * 1.8 + 32);
   const engHtml = onC172 ? `<div class="sec"><div class="st">MOTOR</div>${R('RPM', Math.round(P.rpm))}${R('MAP', (ed.map * 0.2953).toFixed(1) + ' inHg')}${R('Consumo', P.engine === 'on' ? Math.round(ed.fuelFlow * 3600 / 0.72) + ' L/h · ' + (ed.fuelFlow * 3600 / 0.72 / 3.785).toFixed(1) + ' gph' : '—')}${R('EGT · CHT', P.engine === 'on' || ed.egt > 150 ? F(ed.egt) + ' · ' + F(ed.cht) + ' °F' : '—')}${R('Mistura · magnetos', (P.mix >= 0.995 ? 'RICH' : P.mix <= 0.02 ? 'CUT' : Math.round(P.mix * 100) + '%') + ' · ' + ({ off: 'OFF', r: 'R', l: 'L', both: 'BOTH' }[P.mag] || 'BOTH'))}</div>` : '';
+  const er = engineRows(), fd = fleetData();
+  const fleetHtml = er ? `<div class="sec"><div class="st">${fd.engine.n > 1 ? 'MOTORES' : 'MOTOR'}</div>${er.rows.map((x) => R(x[0], x[1])).join('')}</div>` : '';
   $('info').innerHTML = `
     <div class="sec"><div class="st">VOO</div>${R('Velocidade solo', Math.round(P.vel.length() * KT) + ' kt')}${R('Altura (AGL)', Math.round(agl * FT) + ' ft')}${R('Altitude (MSL)', Math.round(P.pos.y * FT) + ' ft')}${R('Fator de carga', P.nz.toFixed(1) + ' G')}</div>
-    ${engHtml}
+    ${engHtml}${fleetHtml}
     <div class="sec"><div class="st">${tgt.visited ? 'AERÓDROMO MAIS PRÓXIMO' : 'PRÓXIMO A DESCOBRIR'}</div><div class="dest"><b style="color:${col}">${tgt.code}</b><span>${tgt.name}</span></div>
       ${R('Distância · rumo', `${(d / 1852).toFixed(1)} NM · ${pad3(bearingTo(tgt))}°`)}${R('Tempo estimado', ete)}${R('Pista · elevação', `${tgt.numA}/${tgt.numB} · ${Math.round(tgt.elev * FT)} ft`)}</div>
     <div class="sec env"><div class="st">AMBIENTE</div>${R('Tempo', `${WX[wxKey].name} · ${wx.vis >= 20000 ? '>20' : (wx.vis / 1000).toFixed(1)} km`)}${R('Vento', `${pad3((windDir + MAGVAR) % 360)}° / ${Math.round(windKt)} kt`)}${R('Vento (alt.)', waTxt)}${R('Hora', fmtTime(timeOfDay))}</div>

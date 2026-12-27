@@ -19,7 +19,8 @@ const AC = {
   machLiftStart: 0.30, machTuckStart: 0.48, machTuckK: 0.10,
   gear: { L: { k: 52000, c: 4300, maxc: 0.30 }, R: { k: 52000, c: 4300, maxc: 0.30 }, N: { k: 30000, c: 2300, maxc: 0.25 }, T: { k: 60000, c: 5000, maxc: 0.18 } },
 };
-const flapInterp = (arr, deg) => { const f = clamp(deg / 10, 0, 3), i = Math.min(2, Math.floor(f)); return lerp(arr[i], arr[i + 1], f - i); };
+/* interpola pelos graus reais de cada posição (AC.FLAPS): o C172 usa 0/10/20/30, os demais têm as suas próprias */
+const flapInterp = (arr, deg) => { const D = AC.FLAPS, n = arr.length - 1; if (deg <= D[0]) return arr[0]; let i = 0; while (i < n - 1 && deg > D[i + 1]) i++; return lerp(arr[i], arr[i + 1], clamp((deg - D[i]) / (D[i + 1] - D[i]), 0, 1)); };
 // Tabela aerodinâmica aproximada do C172: substitui a reta CL=CLa*alpha por
 // uma curva contínua de pré-estol -> estol -> pós-estol. Os pontos são em graus.
 const C172_POLAR = {
@@ -44,7 +45,7 @@ const FLEET_POLAR = {
   CL:       [-0.68,-0.90,-0.82,-0.65,-0.45,-0.18,0.28,0.74,1.00,1.18,1.34,1.48,1.52,1.43,1.25,0.88,0.42],
   Cm:       [ 0.38, 0.30, 0.22, 0.17, 0.12, 0.06,0.00,-0.08,-0.13,-0.17,-0.20,-0.22,-0.21,-0.16,-0.11,-0.04,0.03]
 };
-const aircraftPolar = () => (window.DFS_CURRENT_AIRCRAFT || 'c172') === 'c172' ? C172_POLAR : FLEET_POLAR;
+const aircraftPolar = () => (window.DFS_CURRENT_AIRCRAFT || 'c172') === 'c172' ? C172_POLAR : (AC.polar || FLEET_POLAR);
 /* V12.1 — POLAR COMPLETA (−180° a +180°)
    A tabela só cobre −18° a +30°. Antes, fora dela o valor era extrapolado em reta (CL = −1,74 a +60°; +4,08 a −90°),
    o que fazia o avião girar sem controle depois do estol. Agora, fora da tabela os valores são mantidos nas pontas e

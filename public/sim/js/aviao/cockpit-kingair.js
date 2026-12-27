@@ -149,7 +149,7 @@
     n1: (c, d) => dial(c, d.n1, { title: 'TURBINE', unit: '% RPM', min: 0, max: 110, a0: 210, a1: 500, step: 5, label: 20, arcs: [[60, 101, '#3fbf5f'], [101, 104, '#e33']] }),
     ff: (c, d) => dial(c, d.ff, { title: 'FUEL FLOW', unit: 'PPH x100', min: 0, max: 8, a0: 210, a1: 500, step: 0.5, label: 2 }),
     oil: (c, d) => { dial(c, d.oilp, { title: 'OIL', unit: 'PSI', min: 0, max: 200, a0: 210, a1: 500, step: 10, label: 50, arcs: [[60, 135, '#3fbf5f']] }); text(c, Math.round(d.oilt) + ' °C', 128, 200, 24, '#9fe6b0'); },
-    flaps: (c, d) => dial(c, d.flap, { title: 'FLAPS', min: 0, max: 30, a0: -20, a1: 180, step: 5, label: 10, font: 26 })
+    flaps: (c, d) => dial(c, d.flap, { title: 'FLAPS', min: 0, max: 35, a0: -20, a1: 180, step: 5, label: 10, font: 26 })
   };
 
   /* posição no painel, tamanho (m) e tipo. ef = tela eletrônica (apaga sem bateria) */
@@ -222,7 +222,7 @@
     rx('ckpower', -0.45 * P.thr);
     rx('ckcond', P.engine === 'off' ? 0 : -0.35);
     if (p.cktrim) p.cktrim.g.rotation.x = P.trim * 4;
-    if (p.ckflap) p.ckflap.g.position.y = p.ckflap.pos.y - (P.flapDeg || 0) / 30 * 0.03;
+    if (p.ckflap) p.ckflap.g.position.y = p.ckflap.pos.y - (P.flapDeg || 0) / 35 * 0.03;
     if (p.ckgear) p.ckgear.g.position.y += (p.ckgear.pos.y + (P.gearSel === 0 ? 0.045 : 0) - p.ckgear.g.position.y) * 0.3;
     const flip = (n, on) => { if (p[n]) rx(n, on ? -0.45 : 0.25); };
     flip('ckswbatL', powered()); flip('ckswbatR', powered());
@@ -266,7 +266,7 @@
     return null;
   }
   function use(name) {
-    if (name === 'ckflap') { P.flapSel = (P.flapSel + 1) % 4; toast('Flaps ' + AC.FLAPS[P.flapSel] + '°'); }
+    if (name === 'ckflap') { P.flapSel = (P.flapSel + 1) % AC.FLAPS.length; toast('Flaps ' + AC.FLAPS[P.flapSel] + '°'); }
     else if (name === 'ckgear') { if (window.DFS_GEAR) DFS_GEAR.toggle(); }
     else if (name.startsWith('ckswbat')) { if (window.DFS_SYS) toast('Bateria: ' + (DFS_SYS.toggle('bat') ? 'ON' : 'OFF')); }
     else if (P.engine === 'off' && !powered()) toast('Bateria desligada — ligue a BATERIA antes de dar partida', 3);

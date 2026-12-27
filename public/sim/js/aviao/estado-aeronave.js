@@ -73,7 +73,7 @@ const DFS_STATE = (() => {
       if (typeof d !== 'number') continue;
       if (!Number.isFinite(v) || (AC_POSITIVE.includes(k) && !(v > 0))) { S.invalid(T, 'AC.' + k, v); AC[k] = d; problems.push('AC.' + k); }
     }
-    if (!Array.isArray(AC.FLAPS) || AC.FLAPS.length < 4) { S.invalid(T, 'AC.FLAPS', AC.FLAPS); AC.FLAPS = AC_DEFAULT.FLAPS.slice(); problems.push('AC.FLAPS'); }
+    if (!Array.isArray(AC.FLAPS) || AC.FLAPS.length < 2) { S.invalid(T, 'AC.FLAPS', AC.FLAPS); AC.FLAPS = AC_DEFAULT.FLAPS.slice(); problems.push('AC.FLAPS'); }
     for (const k of ['eye', 'gearL', 'gearR', 'gearN']) if (!AV.pts || !S.vecOk(AV.pts[k])) problems.push('AV.pts.' + k);
     for (const k of ['L', 'R', 'N']) if (!AV.radius || !Number.isFinite(AV.radius[k])) problems.push('AV.radius.' + k);
     if (!AV.root) problems.push('AV.root');

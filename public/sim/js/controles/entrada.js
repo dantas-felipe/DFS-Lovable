@@ -73,7 +73,7 @@ addEventListener('keydown', (e) => {
       break;
     case 'Digit1': case 'Digit2': case 'Digit3': case 'Digit4': case 'Digit5': setCam(CAMS[+e.code.slice(5) - 1]); break;
     case 'KeyI': toggleEngine(); break;
-    case 'KeyF': if (P.flapSel < 3) { P.flapSel++; toast(`Flaps ${AC.FLAPS[P.flapSel]}°`); } break;
+    case 'KeyF': if (P.flapSel < AC.FLAPS.length - 1) { P.flapSel++; toast(`Flaps ${AC.FLAPS[P.flapSel]}°`); } break;
     case 'KeyG': if (P.flapSel > 0) { P.flapSel--; toast(`Flaps ${AC.FLAPS[P.flapSel]}°`); } break;
     case 'KeyX': if (window.DFS_GEAR) DFS_GEAR.toggle(); break;
     case 'KeyB': if (FUEL.busy()) { toast('Aguarde o fim do abastecimento'); break; } P.parking = !P.parking; toast(P.parking ? 'Freio de estacionamento ACIONADO' : 'Freio de estacionamento solto'); break;

@@ -24,7 +24,7 @@ const DFS_PHYSICS_GUARD = (() => {
   function state(P) {
     const before = faults;
     for (const k of SCALARS) if (!Number.isFinite(P[k])) { const bad = P[k]; P[k] = k === 'fuel' ? good.fuel : (SAFE[k] || 0); hit('Physics', k, bad); }
-    if (!Number.isInteger(P.flapSel) || P.flapSel < 0 || P.flapSel > 3) { hit('Physics', 'flapSel', P.flapSel); P.flapSel = 0; }
+    if (!Number.isInteger(P.flapSel) || P.flapSel < 0 || P.flapSel >= (typeof AC !== 'undefined' && AC.FLAPS ? AC.FLAPS.length : 4)) { hit('Physics', 'flapSel', P.flapSel); P.flapSel = 0; }
     if (P.inp) for (const k of ['pitch', 'roll', 'yaw']) if (!Number.isFinite(P.inp[k])) { hit('Input', 'inp.' + k, P.inp[k]); P.inp[k] = 0; }
     vec3(P.pos, 0, 'pos', good.has ? good.pos : null); vec3(P.vel, 0, 'vel', good.has ? good.vel : null); vec3(P.w, 0, 'w');
     vec3(P.airVelocity, 0, 'airVelocity'); vec3(P.windVelocity, 0, 'windVelocity'); vec3(P.airBody, 0, 'airBody');
