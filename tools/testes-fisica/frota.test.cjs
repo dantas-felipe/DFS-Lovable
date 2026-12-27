@@ -52,5 +52,13 @@ const FLEET = c.window.DFS_FLEET;
     sim = load(id); r = trimNewton(sim, d.appr.fin + 5, { alt: 500, flap: P.FLAPS.length - 1, fuel: 0.4 });
     T.ok(Math.hypot(...r.resid) < 0.1 && !r.saturated && r.alphaDeg < 13, `aproximação ${f(r.iasKt)} kt flape cheio (α ${f(r.alphaDeg, 1)}°, manete ${f(r.thr * 100)}%, comp ${f(r.trim, 2)})`);
   }
+  // velocidade mínima do piloto automático: acima do estol com flape recolhido e sem travar a aproximação com flape cheio
+  T.section('piloto automático: velocidade mínima por flape');
+  const src = read('js/piloto-automatico/piloto-automatico.js'), bloco = src.slice(src.indexOf('const apFloor'), src.indexOf('const apAlt'));
+  for (const [id, d] of Object.entries(FLEET)) {
+    const min = (deg) => new Function('window', 'curAc', 'P', 'AP_SPEC', 'clamp', bloco + ' return apSpec().spdMin;')({ DFS_FLEET: FLEET }, id, { flapDeg: deg }, { [id]: d.ap }, (v, a, b) => Math.max(a, Math.min(b, v)));
+    const F = d.profile.FLAPS, limpo = min(0), cheio = min(F[F.length - 1]);
+    T.ok(limpo >= 1.19 * d.spd.vs1 && cheio <= d.appr.fin, `${id}: mínima ${limpo} kt limpo (estol ${d.spd.vs1}) e ${cheio} kt flape cheio (final ${d.appr.fin})`);
+  }
   T.done();
 })();

@@ -8,7 +8,16 @@ const AP_SPEC = {
 };
 const AP = { on: false, lat: 'ROL', vert: 'VS', hdgSel: -1, altSel: 0, vsSel: 0, iasSel: 120, spd: false, appr: false, gsCap: false, apprAp: null, apprDir: 1, apprAlt: 0, vnPath: false, at: null, prev: null, bkT: 0 };
 for (const [id, d] of Object.entries(window.DFS_FLEET || {})) AP_SPEC[id] = d.ap;
-const apSpec = () => AP_SPEC[curAc] || AP_SPEC.c172;
+/* Frota: a velocidade mínima acompanha o flape (1,2 × estol no peso máximo, pelos dados de boot/frota-particular.js). */
+const apFloor = () => {
+  const d = window.DFS_FLEET && window.DFS_FLEET[curAc], s = d && d.spd; if (!s) return 0;
+  const F = d.profile.FLAPS, f = clamp((P.flapDeg || 0) / F[F.length - 1], 0, 1);
+  return Math.ceil(1.2 * (s.vs1 + (s.vs0 - s.vs1) * Math.pow(f, 0.65)) - 1e-6);
+};
+const apSpec = () => {
+  const S = AP_SPEC[curAc] || AP_SPEC.c172, min = apFloor();
+  return min ? Object.assign({}, S, { vmin: Math.max(S.vmin, min), spdMin: Math.max(S.spdMin, min) }) : S;
+};
 const apAlt = () => P.pos.y * FT, apVS = () => P.vel.y * FPM, TAN3 = Math.tan(3 * DEG);
 const trackMag = () => ((Math.atan2(P.vel.x, -P.vel.z) / DEG) + 360 + MAGVAR) % 360;
 function apOff(msg) { AP.appr = false; AP.gsCap = false; if (!AP.on) return; AP.on = false; AP.lat = 'ROL'; AP.proc = false; AP.prev = null; pitchAssistTarget = pitchDeg(); toast(msg || 'Piloto automático desligado'); }
@@ -27,6 +36,8 @@ function atEngage(keep) {
 function apThrottle(dt, raw) {
   if (P.onGround || P.crashed || P.engine !== 'on') { AP.spd = false; return; }
   if (raw.thrAbs !== null || Math.abs(raw.thr) > 0.01) { AP.spd = false; toast('SPD desconectado: manete movida pelo piloto'); return; }
+  const min = apSpec().spdMin;
+  if (AP.iasSel < min) { AP.iasSel = min; toast(`SPD: mínima de ${min} kt nesta configuração de flape`, 4); }   // flape recolhido com SPD ligado
   const ias = P.ias * KT, prev = AP.at, acc = prev ? prev.acc + ((ias - prev.ias) / dt - prev.acc) * Math.min(1, dt * 3) : 0;
   AP.at = { ias, acc };
   P.thr = clamp(P.thr + clamp(0.012 * (AP.iasSel - ias) - 0.09 * acc, -0.12, 0.12) * dt, 0, 1);

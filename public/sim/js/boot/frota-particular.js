@@ -54,6 +54,7 @@
     p.dAs = x.flaps.map((f) => +(-0.035 * f[1] / 45).toFixed(3));
     p.vfe1 = p.vfe[1]; p.vfe2 = p.vfe[p.vfe.length - 1]; p.vfeA = p.vfe2;
     p.apFlaps = x.apFlaps;
+    d.ap.spdMin = Math.min(d.ap.spdMin, d.appr.fin); d.ap.vmin = Math.min(d.ap.vmin, d.appr.fin);   // o piloto automático precisa aceitar a velocidade de final
     d.spd = { vs1: x.vs1, vs0: x.vs0, vfe1: p.vfe1, vfe: p.vfe2, max: p.vne, vmo: d.engine.type !== 'piston', vno: id === 'c421' ? 201 : id === 'm20m' ? 174 : 0, vyse: x.spd.vyse, vmca: x.spd.vmca };
   }
 })();

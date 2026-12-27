@@ -82,7 +82,7 @@ function apStep(dt, inp, raw) {
   if (!AP.appr && AP.vert === 'VS' && AP.altSel && AP.vsSel * err > 0 && near) { AP.vert = 'ALT'; toast('ALT capturado ' + AP.altSel + ' ft'); }
   if (!AP.appr && AP.vert === 'FLC' && near) { AP.vert = 'ALT'; toast('ALT capturado ' + AP.altSel + ' ft'); }
   let thT;
-  if (!AP.appr && AP.vert === 'FLC') thT = th + clamp(0.5 * (ias - AP.iasSel), -6, 6);
+  if (!AP.appr && AP.vert === 'FLC') thT = th + clamp(0.5 * (ias - Math.max(AP.iasSel, S.vmin)), -6, 6);
   else {
     let vsT;
     if (F && (AP.appr || AP.vert === 'VNAV')) {

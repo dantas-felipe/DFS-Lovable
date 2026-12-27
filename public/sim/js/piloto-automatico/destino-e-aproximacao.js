@@ -87,7 +87,7 @@ function apprGeo() {   // d = distância até a cabeceira (m), xte = desvio do e
   return { ap, d: -ap.len / 2 - dir * u, xte: dir * v, crs: apprCrs(ap, dir), elevFt: ap.elev * FT };
 }
 const apprRw = () => AP.apprDir > 0 ? AP.apprAp.numA : AP.apprAp.numB;
-function apprSpeed(kt) { const S = apSpec(); if (AP.apprSpd && AP.apprTgt !== kt) { AP.apprTgt = kt; AP.iasSel = clamp(kt, S.spdMin, S.spdMax); } }
+function apprSpeed(kt) { const S = apSpec(); if (AP.apprSpd && (AP.apprTgt !== kt || AP.apprMin !== S.spdMin)) { AP.apprTgt = kt; AP.apprMin = S.spdMin; AP.iasSel = clamp(kt, S.spdMin, S.spdMax); } }
 function apGoAround(why) {   // arremetida: potência máxima, sobe no rumo da pista até a plataforma e repete o procedimento
   AP.apprPh = 'GA'; AP.gsCap = false; AP.apprMin = false; AP.apprVsI = 0; AP.spd = false; AP.apprSpd = false; P.thr = 1; P.flapSel = Math.min(P.flapSel, 1);
   toast(`ARREMETIDA: ${why}`, 5);
