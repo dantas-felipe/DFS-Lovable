@@ -13,6 +13,7 @@ const NM = 1852;
 const APPR_AGL = 1300;       // altura da plataforma (IAF/IF) sobre a cabeceira, em ft (1600). Menor = final mais curta
 const APPR_INT = 2 * NM;     // segmento intermediário IF→FAF (3 NM)
 const APPR_OFF = 2.5 * NM;   // afastamento lateral do IAF (3 NM)
+const apprOff = () => (curAc === 'c172' ? 1.5 * NM : APPR_OFF), apprInt = () => (curAc === 'c172' ? NM : APPR_INT);   // circuito mais curto no C172
 const APPR_ICPT = 30;        // ângulo máximo de interceptação do eixo da final, em graus (45)
 const APPR_RATE = 3;         // taxa de curva na aproximação, °/s: curva-padrão "rate 1" (antes: inclinação máxima do AP)
 const APPR_WIND_W = 2.5;     // km "equivalentes" por nó de vento de proa ao escolher a cabeceira (8)
@@ -32,8 +33,8 @@ function apprPlan(ap, dir) {   // altitude de plataforma e posições do FAF / I
   const elevFt = ap.elev * FT;
   let plat = Math.ceil((elevFt + APPR_AGL) / 100) * 100, sFaf = 5 * NM, sIf = 8 * NM;
   for (let k = 0; k < 3; k++) {   // garante 1000 ft sobre o relevo nos segmentos inicial e intermediário
-    sFaf = Math.max(4 * NM, (plat / FT - ap.elev) / TAN3 - apprAim(ap)); sIf = sFaf + APPR_INT;
-    const a = apprXZ(ap, dir, sIf, -APPR_OFF), b = apprXZ(ap, dir, sIf, APPR_OFF), i = apprXZ(ap, dir, sIf, 0), f = apprXZ(ap, dir, sFaf, 0);
+    sFaf = Math.max(4 * NM, (plat / FT - ap.elev) / TAN3 - apprAim(ap)); sIf = sFaf + apprInt();
+    const a = apprXZ(ap, dir, sIf, -apprOff()), b = apprXZ(ap, dir, sIf, apprOff()), i = apprXZ(ap, dir, sIf, 0), f = apprXZ(ap, dir, sFaf, 0);
     const need = Math.ceil((Math.max(terrMax(...a, ...b, 900), terrMax(...i, ...f, 900)) + 1000) / 100) * 100;
     if (need <= plat) break;
     plat = need;
@@ -64,7 +65,7 @@ function apprPick(dest) {
     const [u, v] = localUV(ap, P.pos.x, P.pos.z), s = -ap.len / 2 - dir * u, x = dir * v;
     const est = Math.abs(wrapDeg(trackMag() - apprCrs(ap, dir))) < 45 && s > 3000 && Math.abs(x) < 400 + s * 0.12;   // já estabilizado nesta final
     const entry = apprEntryPhase(ap, dir, plan, s, x, apAlt());
-    let score = (entry === 'IAF' ? Math.hypot(Math.abs(x) - APPR_OFF, s - plan.sIf) + APPR_OFF : Math.hypot(s - plan.sIf, x)) / 1000;   // km até entrar na final
+    let score = (entry === 'IAF' ? Math.hypot(Math.abs(x) - apprOff(), s - plan.sIf) + apprOff() : Math.hypot(s - plan.sIf, x)) / 1000;   // km até entrar na final
     if (head < -5) score += 1000 - head;                    // vento de cauda acima de 5 kt: evitar
     else if (Math.abs(head) >= 3) score -= head * APPR_WIND_W;
     if (plan.clear < 150) score += 500;                     // relevo próximo demais da rampa
@@ -110,7 +111,7 @@ function apprFly(dt, A) {   // sequencia os segmentos e devolve rolamento e raz�
     }
   }
   if (AP.apprPh === 'IAF' || AP.apprPh === 'BASE') {
-    const iaf = AP.apprPh === 'IAF', [wx_, wz_] = apprXZ(ap, dir, plan.sIf, iaf ? AP.apprSide * APPR_OFF : 0), dist = Math.hypot(wx_ - P.pos.x, wz_ - P.pos.z);
+    const iaf = AP.apprPh === 'IAF', [wx_, wz_] = apprXZ(ap, dir, plan.sIf, iaf ? AP.apprSide * apprOff() : 0), dist = Math.hypot(wx_ - P.pos.x, wz_ - P.pos.z);
     if (AP.apprSafe === null || (AP.apprT -= dt) <= 0) { AP.apprT = 1; const k = Math.min(1, 20000 / (dist || 1)); AP.apprSafe = Math.ceil((terrMax(P.pos.x, P.pos.z, P.pos.x + (wx_ - P.pos.x) * k, P.pos.z + (wz_ - P.pos.z) * k, 600) + 1000) / 100) * 100; }
     const far = dist > 25000, tgt = Math.max(plan.plat, AP.apprSafe, far ? AP.apprEntry : 0), high = managed && alt > plan.plat + 300;
     if (iaf) {
@@ -185,9 +186,10 @@ function lnavProc() {
     }
     AP.proc = false;
   }
-  if (Math.hypot(N.x - P.pos.x, N.z - P.pos.z) > 40000) return false;
+  if (Math.hypot(N.x - P.pos.x, N.z - P.pos.z) > 60000) return false;   // carrega cedo, para dar tempo de descer
   if (!D) { if (AP.noRw !== N.name) { AP.noRw = N.name; toast('LNAV: destino sem pista carregada, sem procedimento de aproximação', 6); } return false; }
   if (!apprPick(D.ap)) return false;
+  AP.vert = 'VNAV';   // com a aproximação carregada, desce sozinho até a cabeceira
   AP.proc = true; AP.apprSpd = !!AP.spd; AP.apprOrbit = false; AP.apprFafMsg = false;
   toast(`LNAV: aproximação ${D.ap.code} pista ${apprRw()} carregada · ${AP.apprPlan.plat} ft`, 6); return true;
 }
