@@ -126,6 +126,7 @@
   $('scene').addEventListener('pointerdown', closeAll);
   /* os botões de flape mostram as posições reais de cada aeronave */
   var flapAc = null, flapMenu = function (acId) {
+    if (typeof AC === 'undefined' || !AC.FLAPS) return;
     var key = acId + ':' + AC.FLAPS.join(','); if (key === flapAc) return; flapAc = key;
     hud.querySelectorAll('[data-st^="flap:"]').forEach(function (b, i) {
       b.style.display = i < AC.FLAPS.length ? '' : 'none';
