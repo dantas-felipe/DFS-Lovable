@@ -68,7 +68,10 @@ function apStep(dt, inp, raw) {
     else {
       const cx = N.x - N.x0, cz = N.z - N.z0, cl = Math.hypot(cx, cz) || 1, ux = cx / cl, uz = cz / cl, xte = (P.pos.x - N.x0) * -uz + (P.pos.z - N.z0) * ux;   // + = à direita da rota
       const crs = ((Math.atan2(ux, -uz) / DEG) + 360 + MAGVAR) % 360, brg = ((Math.atan2(N.x - P.pos.x, -(N.z - P.pos.z)) / DEG) + 360 + MAGVAR) % 360;
-      const des = Math.hypot(N.x - P.pos.x, N.z - P.pos.z) < 1500 ? brg : crs - clamp(xte * 0.02, -35, 35);
+      const passou = N.last !== false && (P.pos.x - N.x) * ux + (P.pos.z - N.z) * uz > 0;   // já passou do destino
+      if (passou && !AP.passou) toast('LNAV: passou do destino, voltando para ' + N.name, 5);
+      AP.passou = passou;
+      const des = passou || Math.hypot(N.x - P.pos.x, N.z - P.pos.z) < 1500 ? brg : crs - clamp(xte * 0.02, -35, 35);
       bkT = clamp(wrapDeg(des - trackMag()) * 1.2, -S.bank, S.bank);   // segue o rumo no solo: compensa o vento
     }
   }
