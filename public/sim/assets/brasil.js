@@ -124,7 +124,8 @@
     const hAt = (x, z) => { const i = clamp(Math.round((x + HALF) / CELL), 0, N - 1), j = clamp(Math.round((z + HALF) / CELL), 0, N - 1); return H[j * N + i]; };
     const airports = [];
     for (const a of list) {
-      if (Math.abs(a.lat - lat0) > 0.2 || Math.abs(a.lon - lon0) > 0.2 / cos0) continue;
+      const isDest = typeof destCode === 'function' && a.code === destCode();   // o destino entra mesmo longe do centro, para o piloto automático ter a pista
+      if (!isDest && (Math.abs(a.lat - lat0) > 0.2 || Math.abs(a.lon - lon0) > 0.2 / cos0)) continue;
       const [x, z] = toXZ(a.lat, a.lon); if (Math.abs(x) > HALF - 600 || Math.abs(z) > HALF - 600 || a.len < 250) continue;
       const isC = a.code === code;   // dimensões da pista = as reais (OurAirports → ajustadas à pista do OSM por osmAlign); nada de tamanhos "padrão" por categoria
       airports.push({
