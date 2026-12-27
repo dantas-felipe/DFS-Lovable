@@ -146,7 +146,7 @@ function apprFly(dt, A) {   // sequencia os segmentos e devolve rolamento e raz�
       if (A.d < plan.sFaf + 3 * NM && window.DFS_GEAR && DFS_GEAR.available() && DFS_GEAR.pos() < 0.98 && DFS_GEAR.sel() === false && P.ias * KT <= AC.gearRetract.vlo) DFS_GEAR.set(true);   // V12.2: trem na aproximação
       const fi = AC.apFlaps ? AC.apFlaps[0] : 1, ff = AC.apFlaps ? AC.apFlaps[1] : 2;
       if (A.d < plan.sFaf + NM && P.flapSel < fi) { P.flapSel = fi; toast(`Flaps ${AC.FLAPS[fi]}°`, 3); }
-      if (A.d < plan.sFaf) { apprSpeed(V.fin); if (P.flapSel < ff) { P.flapSel = ff; toast(`Flaps ${AC.FLAPS[ff]}° · velocidade de final ${V.fin} kt`, 3); } } else apprSpeed(V.ini);
+      if (A.d < plan.sFaf) { apprSpeed(V.fin); if (P.flapSel < ff && P.ias * KT <= V.fin + 12) { P.flapSel = ff; toast(`Flaps ${AC.FLAPS[ff]}° · velocidade de final ${V.fin} kt`, 3); } } else apprSpeed(V.ini);
     }
     if (AP.gsCap) {
       AP.apprVsI = clamp(AP.apprVsI + err * 0.3 * dt, -250, 250);
@@ -190,7 +190,7 @@ function lnavProc() {
   if (Math.hypot(N.x - P.pos.x, N.z - P.pos.z) > 60000) return false;   // carrega cedo, para dar tempo de descer
   if (!D) { if (AP.noRw !== N.name) { AP.noRw = N.name; toast('LNAV: destino sem pista carregada, sem procedimento de aproximação', 6); } return false; }
   if (!apprPick(D.ap)) return false;
-  AP.vert = 'VNAV';   // com a aproximação carregada, desce sozinho até a cabeceira
+  if (curAc === 'c172') toast('KAP 140: aperte APR para descer na rampa até a pista', 8); else AP.vert = 'VNAV';   // o KAP 140 não tem VNAV
   AP.proc = true; AP.apprSpd = !!AP.spd; AP.apprOrbit = false; AP.apprFafMsg = false;
   toast(`LNAV: aproximação ${D.ap.code} pista ${apprRw()} carregada · ${AP.apprPlan.plat} ft`, 6); return true;
 }
