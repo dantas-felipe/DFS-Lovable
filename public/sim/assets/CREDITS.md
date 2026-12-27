@@ -16,6 +16,8 @@
 foram fornecidos pelo dono do projeto. **Autor e licença de cada um: a confirmar** antes de divulgar o jogo.
 Alterações: reorientados para as coordenadas do jogo, hélices, rodas e trem separados em peças
 (e removidos o disco borrado e o apoio de cauda do ATR 72).
+No King Air também foram separados flaps, ailerons, profundores, leme e porta; o aileron esquerdo,
+que não vinha no modelo, é um espelho do direito.
 
 ## Sons do ATR 72-500
 

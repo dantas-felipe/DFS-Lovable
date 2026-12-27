@@ -41,6 +41,27 @@ function setupFleet(id, gltf) {
   }
   AV.gearRig = rig;
 
+  // superfícies móveis e porta: o eixo local (x, y ou z) do grupo é alinhado com a articulação
+  AV.surfaces = [];
+  const AXIS = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
+  for (const [name, h] of Object.entries(g.hinges || {})) {
+    const list = byPrefix(name + '_');
+    if (!list.length) continue;
+    const grp = new THREE.Group(); grp.name = name; grp.position.copy(V(h.p));
+    grp.quaternion.setFromUnitVectors(V(AXIS[h.local]), V(h.axis).normalize());
+    AV.root.add(grp); grp.updateMatrixWorld(true);
+    list.forEach((m) => grp.attach(m));
+    part(name, grp); AV.surfaces.push(grp);
+  }
+
+  // roda do nariz: a perna (sem as portas) vira junto com o comando de guinada
+  if (g.noseSteer && AV.parts.wheel_N) {
+    const box = new THREE.Box3(), c = V(g.wheels.N);
+    const strut = byPrefix('gear_N_').filter((m) => { box.setFromObject(m); return Math.max(Math.abs(box.min.x), Math.abs(box.max.x)) < 0.13; });
+    const grp = group('nosegear', [...strut, AV.parts.wheel_N], c, rig.N.g);
+    part('nosegear', grp);
+  }
+
   const tx = g.tip[0] * 0.97;
   AV.pts = {
     gearL: V(g.wheels.L), gearR: V(g.wheels.R), gearN: V(g.wheels.N), eye: V(g.eye),
