@@ -3,7 +3,13 @@
    Pacotes fornecidos pelo dono do projeto: autor e licença a confirmar (ver assets/CREDITS.md). */
 (function () {
   // loop: arquivos repetidos; trim: trecho usado no loop (s), sem os estalos de início e fim
+  // jatos Embraer: mesmo pacote; V1/VR/V2 aproximadas
+  const jet = (v1, vr, v2) => ({ prefix: 'emb', jet: true,
+    names: ['starter', 'shutdown', 'jet', 'jet-inside', 'whine', 'flaps', 'gears', 'ap-off', 'caution', 'cabinalert', 'v1', 'vr', 'v2', '80kt'],
+    loop: ['jet', 'jet-inside', 'whine', 'flaps'], trim: {}, spinAt: 8, spinDur: 8, v: { v1, vr, v2 } });
   const SETS = {
+    phenom100: jet(95, 100, 110),
+    erj145: jet(125, 130, 140),
     atr72: {
       prefix: 'atr',
       names: ['startup', 'startup-loop', 'shutdown', 'engine-inside', 'props', 'roll', 'wind', 'flaps', 'gears', 'touch', 'stall',
@@ -130,6 +136,12 @@
       loop('startup-loop', spin * 0.55 * (1 - 0.6 * power) * (inside ? 0.25 : 1), 0.95 + 0.15 * power);
       loop('engine-inside', inside ? spin * (0.55 + 0.5 * power) : 0, 0.92 + 0.12 * power);
       if (buf.props && buf['engine-inside']) { mute(this.eg); mute(this._idleGain); }
+    } else if (set.jet) {
+      const n1 = clamp(Math.max(power, P.thr || 0), 0, 1);
+      loop('jet-inside', inside ? spin * (0.3 + 0.45 * n1) : 0, 0.75 + 0.35 * n1);
+      loop('jet', inside ? 0 : spin * (0.15 + 0.7 * n1), 0.75 + 0.4 * n1);
+      loop('whine', spin * (0.3 - 0.2 * n1) * (inside ? 0.35 : 1), 0.8 + 0.45 * n1);
+      if (buf.jet && buf['jet-inside']) { mute(this.eg); mute(this._idleGain); }
     } else {
       // King Air: turbina (running) sempre; hélice só na câmera externa
       const rpm = clamp(np / 1700, 0, 1.1);
@@ -168,6 +180,7 @@
         if (kias >= v1 && !called.v1) { called.v1 = true; play('v1', 1); }
         if (kias >= vr && !called.vr) { called.vr = true; play('vr', 1); }
       }
+      if (gnd && on && P.thr > 0.7 && kias >= 80 && !called.k80) { called.k80 = true; play('80kt', 1); }
       if (!gnd && called.vr && kias >= v2 && !called.v2 && now.agl > 10) { called.v2 = true; play('v2', 1); }
     }
     if (now.agl > 700) ft500 = true;
