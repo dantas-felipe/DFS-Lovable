@@ -150,9 +150,9 @@ function animateAircraft(dt, t) {
   rot('flap2_R', XAXIS, P.flapDeg * DEG); rot('flap2_L', XAXIS, P.flapDeg * DEG);
   rot('elevator_R', XAXIS, P.de); rot('elevator_L', XAXIS, P.de);
   if (AV.parts.door) {   // porta-escada: abre durante o embarque de passageiros ou de carga
-    const target = window.DFS_GS && DFS_GS.busy() ? 1 : 0;
+    const target = window.DFS_DOOR && DFS_DOOR.open() ? 1 : 0, dc = (window.DFS_FLEET && DFS_FLEET[window.DFS_CURRENT_AIRCRAFT] && DFS_FLEET[window.DFS_CURRENT_AIRCRAFT].door) || { closed: 0, open: 2.5 };
     AV.doorPos = clamp((AV.doorPos || 0) + Math.sign(target - (AV.doorPos || 0)) * dt / 1.2, 0, 1);
-    rot('door', ZAXIS, 2.5 * AV.doorPos * AV.doorPos * (3 - 2 * AV.doorPos));
+    rot('door', ZAXIS, dc.closed + (dc.open - dc.closed) * AV.doorPos * AV.doorPos * (3 - 2 * AV.doorPos));
   }
   rot('nosegear', YAXIS, -P.steer);
   for (const [n, id] of [['wheel_L', 'L'], ['wheel_R', 'R'], ['wheel_N', 'N']]) { const g = P.gear[id]; g.ang = (g.ang || 0) - g.spin * dt; rot(n, XAXIS, g.ang); }

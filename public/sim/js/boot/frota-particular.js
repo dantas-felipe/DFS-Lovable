@@ -35,6 +35,9 @@
     const d = F[id]; if (!d) continue;
     // braço lateral de cada motor (m), para o empuxo desigual
     if (d.engine.n === 2) d.engine.arm = d.geo.hubs.length ? Math.abs(d.geo.hubs[0][0]) : id === 'erj145' ? 2.4 : 1.5;
+    // portas móveis: ângulo da articulação com a porta fechada e aberta (o modelo do ERJ vem com ela aberta)
+    if (id === 'kingair') d.door = { closed: 0, open: 2.5 };
+    if (id === 'erj145') { d.door = { closed: -2.41, open: 0 }; d.geo.hinges = { door: { p: [-0.91, -0.25, -10.335], axis: [0, 0, 1], local: 'z' } }; }
     const p = d.profile, m = d.wb.maxMass, clFor = (kt) => 2 * m * G / (RHO * p.S * Math.pow(kt / KT, 2));
     const clMax = clFor(x.vs1), clLand = clFor(x.vs0), w = x.wing, CL0 = 0.24, pk = w.aPeak;
     // curva: reta até ~5° antes do pico, arredonda até o CLmax e cai conforme o tipo de asa
