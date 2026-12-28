@@ -163,10 +163,12 @@ function animateAircraft(dt, t) {
   const each = P.engineData && P.engineData.each, dd = window.DFS_FLEET && DFS_FLEET[window.DFS_CURRENT_AIRCRAFT], hubs = dd && dd.geo.hubs;
   if (each && hubs && hubs.length === 2) hubs.forEach((h, i) => { const m = each[h[0] < 0 ? 0 : 1]; propAngles[i] += m.np / 60 * Math.PI * 2 * dt; rot(i ? 'propeller2' : 'propeller', ZAXIS, -propAngles[i]); });
   else { rot('propeller', ZAXIS, -propAngle); rot('propeller2', ZAXIS, -propAngle); }
-  const blur = smooth(500, 1100, P.rpm);
-  if (AV.parts.propeller) AV.parts.propeller.visible = blur < 0.95 || camMode !== 'cockpit';
-  if (AV.parts.propeller2) AV.parts.propeller2.visible = blur < 0.95 || camMode !== 'cockpit';
-  if (AV.disc) AV.disc.material.opacity = blur * (camMode === 'cockpit' ? 0.22 : 0.6);   // disc2 é clone e compartilha o material
+  // borrão e pás escondidas seguem a rotação de cada hélice (bimotor: um motor pode estar parado)
+  [['propeller', 'disc'], ['propeller2', 'disc2']].forEach(([part, disc], i) => {
+    const m = each && hubs && hubs.length === 2 ? each[hubs[i][0] < 0 ? 0 : 1] : null, blur = smooth(500, 1100, m ? m.np : P.rpm);
+    if (AV.parts[part]) AV.parts[part].visible = blur < 0.95 || camMode !== 'cockpit';
+    if (AV[disc]) AV[disc].material.opacity = blur * (camMode === 'cockpit' ? 0.22 : 0.6);
+  });
   // manche, manete e compensador
   const yk = (n) => { const o = AV.parts[n], b = AV.base[n]; if (!o || !b) return; o.position.copy(b.p).add(_v1.set(0, 0, -P.inp.pitch * -0.06)); o.quaternion.copy(b.q).multiply(_qa.setFromAxisAngle(ZAXIS, -P.inp.roll * 0.6)); };
   yk('yoke_L'); yk('yoke_R');

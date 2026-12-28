@@ -75,7 +75,7 @@ function setupFleet(id, gltf) {
   AV.body = model; AV.noCockpit = !g.cockpit; AV.chaseK = Math.max(1, data.span / 12);
   buildAircraftLights(new THREE.Vector3(0, -0.4, g.nose[2] * 0.5));
   if (!g.hubs.length) { AV.root.remove(AV.disc); AV.disc = null; }
-  else if (g.hubs.length > 1) { AV.disc2 = AV.disc.clone(); AV.disc2.position.copy(V(g.hubs[1])).add(new THREE.Vector3(0, 0, -0.1)); AV.root.add(AV.disc2); }
+  else if (g.hubs.length > 1) { AV.disc2 = AV.disc.clone(); AV.disc2.material = AV.disc.material.clone(); AV.disc2.position.copy(V(g.hubs[1])).add(new THREE.Vector3(0, 0, -0.1)); AV.root.add(AV.disc2); }
   AV.livDims = null; AV.livMeshes = [];   // cada modelo já traz a própria pintura
 }
 

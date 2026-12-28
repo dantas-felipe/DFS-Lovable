@@ -232,7 +232,7 @@ const DFS_ENGINE = (() => {
       const th = (jet ? E.staticN * power * (1 - 0.28 * clamp(V / 340, 0, 0.85)) : Math.min(E.staticN * power, E.powerW * E.n * power * 0.83 / Math.max(V, 12))) / 2;
       const load = clamp01((m.spool - E.idle) / (1 - E.idle)), f = on ? (E.ffIdle + (E.ffMax - E.ffIdle) * Math.pow(load, 1.1) * (0.4 + 0.6 * lapse)) / 2 : 0;
       const n1 = jet ? (on ? 20 + 80 * m.spool : st ? 25 * k : Math.min(12, V * 0.1)) : 0;
-      const npT = jet ? 25 * n1 : on ? E.idleRpm + (E.rpm - E.idleRpm) * clamp(lever * 4, 0, 1) : st ? 250 : Math.min(400, V * 6);
+      const npT = jet ? 25 * n1 : on ? E.idleRpm + (E.rpm - E.idleRpm) * clamp(lever * 4, 0, 1) : st ? 250 : clamp((V - 15) * 6, 0, 400);   // parada no solo com o vento; só gira sozinha em voo
       m.np = (m.np || 0) + (npT - (m.np || 0)) * Math.min(1, dt * (jet ? 3 : 2.5));
       m.itt = (m.itt || 20) + ((on ? (piston ? 130 + 90 * power : 480 + 340 * power) : st ? 250 + 400 * k : 20) - (m.itt || 20)) * Math.min(1, dt * (on || st ? 1.6 : 0.4));
       T += th; yaw -= th * arm[i]; ff += f;
