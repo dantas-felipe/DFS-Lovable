@@ -3,7 +3,7 @@
    TERRENO: QUADTREE COM NÍVEIS DE DETALHE (LOD)
    ========================================================================= */
 let terrainMat = null;
-const T_RES = 32, T_MAXL = 7;          // uma folha extra para reduzir a escala de detalhe perto da aeronave
+const T_RES = 32, T_MAXL = 8;          // um nível a mais porque a raiz cobre o mapa ampliado (mesmo detalhe perto da aeronave)
 const tCache = new Map(); const tGroup = new THREE.Group(); scene.add(tGroup);
 let tFrame = 0;
 function makeDetailTexture() {
@@ -149,7 +149,7 @@ function collect(cx, cz, s, level, cam, out, missing) {
 function updateTerrain(cam, budgetMs = 5) {
   tFrame++;
   const out = [], missing = [];
-  const root = W.size;
+  const root = W.ext ? W.ext * 2 : W.size;
   // a raiz fica sempre pronta
   for (const m of [ensureNode(0, 0, root)]) void m;
   collect(0, 0, root, 0, cam, out, missing);
@@ -159,7 +159,7 @@ function updateTerrain(cam, budgetMs = 5) {
   tGroup.children.length = 0;
   for (const m of out) tGroup.children.push(m);
   if (tCache.size > 700) {
-    const arr = [...tCache.entries()].filter(([, e]) => e.s < W.size).sort((a, b) => a[1].used - b[1].used);
+    const arr = [...tCache.entries()].filter(([, e]) => e.s < (W.ext ? W.ext * 2 : W.size)).sort((a, b) => a[1].used - b[1].used);
     for (let i = 0; i < arr.length - 600; i++) { arr[i][1].mesh.geometry.dispose(); tCache.delete(arr[i][0]); }
   }
   return missing.length;

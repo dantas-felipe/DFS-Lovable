@@ -62,6 +62,7 @@ function makeTreeGeos() {
   ]);
 }
 function forestAt(x, z) {
+  if (Math.abs(x) > HALF || Math.abs(z) > HALF) return 0;
   const n = W.n, gx = clamp(Math.round((x + HALF) / CELL), 0, n - 1), gz = clamp(Math.round((z + HALF) / CELL), 0, n - 1);
   return W.forest[gz * n + gx] / 255;
 }

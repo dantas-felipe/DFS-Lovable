@@ -23,6 +23,7 @@ window.DFS_API = {
     for (let i = 0, n = W.wn * W.wn; i < n; i++) { const o = i * 4, q = (wp.data[o] << 8) | wp.data[o + 1]; W.lake[i] = q ? W.h0 + q / 65535 * span : -1e9; W.flat[i] = wp.data[o + 2]; }
     buildRiverIndex();
     const tex = new THREE.Texture(cb); tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = MAX_ANISO; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.needsUpdate = true;
+    if (window.DFS_MAPA) { await window.DFS_MAPA.prepare(tex); tCache.clear(); tGroup.children.length = 0; }
     if (terrainMat.map) terrainMat.map.dispose(); terrainMat.map = tex; terrainMat.needsUpdate = true; mapImg = mi;
     for (const a of W.airports) { const h = a.hdg * DEG; airports.push({ ...a, vExt: a.wid / 2 + a.off + 0.5 + a.apD + 70, h, fx: Math.sin(h), fz: -Math.cos(h), rx: Math.cos(h), rz: Math.sin(h), visited: !!a.main, numA: a.numA || rwNum(a.hdg), numB: a.numB || rwNum(a.hdg + 180) }); }
     mainAirport = lastAirport = airports.find((a) => a.main) || airports[0];
