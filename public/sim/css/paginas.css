@@ -1,0 +1,8 @@
+:root{color-scheme:dark}
+body{margin:0;background:#0b1020;color:#e8eefb;font:16px/1.6 system-ui,Arial,sans-serif}
+main{max-width:680px;margin:0 auto;padding:32px 20px 48px}
+img.logo{width:120px;height:auto}
+h1{font-size:1.6rem;line-height:1.25}h2{font-size:1.1rem;margin-top:1.8em}
+a{color:#6cc4ff}
+a.btn{display:inline-block;margin-top:12px;padding:12px 22px;border-radius:12px;background:#ffc247;color:#17110a;font-weight:700;text-decoration:none}
+li{margin:.35em 0}small{color:#9fb0c9}

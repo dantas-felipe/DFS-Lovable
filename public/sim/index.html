@@ -7,8 +7,21 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<meta name="description" content="AeroExplore 3D — simulador de voo em mundo aberto feito com Three.js e modelos gerados no Blender." />
-<title>AeroExplore 3D — OpenSky Flight</title>
+<meta name="description" content="Simulador de voo grátis no navegador: Cessna, King Air, jatos, piloto automático, ATC e aeroportos do Brasil. Sem instalar nada." />
+<title>DFS · Dantas Flight Simulator — voe no navegador</title>
+<link rel="canonical" href="https://dantas-felipe.github.io/DFS-Lovable/" />
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icones/favicon-32.png" />
+<link rel="apple-touch-icon" href="assets/icones/apple-touch-icon.png" />
+<meta property="og:type" content="website" />
+<meta property="og:locale" content="pt_BR" />
+<meta property="og:url" content="https://dantas-felipe.github.io/DFS-Lovable/" />
+<meta property="og:title" content="DFS · Dantas Flight Simulator — voe no navegador" />
+<meta property="og:description" content="Simulador de voo grátis no navegador: Cessna, King Air, jatos, piloto automático, ATC e aeroportos do Brasil. Sem instalar nada." />
+<meta property="og:image" content="https://dantas-felipe.github.io/DFS-Lovable/assets/icones/compartilhar.jpg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"DFS · Dantas Flight Simulator","url":"https://dantas-felipe.github.io/DFS-Lovable/","description":"Simulador de voo grátis no navegador: Cessna, King Air, jatos, piloto automático, ATC e aeroportos do Brasil. Sem instalar nada.","applicationCategory":"GameApplication","operatingSystem":"Navegador com WebGL","inLanguage":"pt-BR","offers":{"@type":"Offer","price":"0","priceCurrency":"BRL"}}</script>
 <link rel="stylesheet" href="css/base.css" />
 <link rel="stylesheet" href="css/toque.css" />
 <link rel="stylesheet" href="css/menus-laterais.css" />
@@ -64,11 +77,12 @@ window.__cessnaGLB = Promise.any(window.__GLB_CANDIDATES.map(function(u){
 </script>
 </head>
 <body>
+<noscript><div style="position:fixed;inset:0;z-index:999;display:grid;place-content:center;padding:24px;text-align:center;background:#0b1020;color:#fff;font:16px/1.5 system-ui,sans-serif"><p><b>DFS · Dantas Flight Simulator</b></p><p>Ative o JavaScript para voar. O simulador também precisa de um navegador com aceleração 3D (WebGL).</p></div></noscript>
 <div id="splash" role="status" aria-label="Carregando o simulador">
   <div class="sp-stage">
-    <div class="sp-row"><strong>BAIXANDO ATUALIZAÇÕES...</strong><span><b id="spPct">0%</b><span id="spMb"></span></span></div>
+    <div class="sp-row"><strong>PREPARANDO O SIMULADOR…</strong><span><b id="spPct">0%</b><span id="spMb"></span></span></div>
     <div class="sp-bar"><i id="spFill"></i></div>
-    <div class="sp-sub">Verificando arquivos do simulador... Por favor, aguarde<br><span id="spStep">Carregando…</span></div>
+    <div class="sp-sub">Isso leva alguns instantes<br><span id="spStep">Carregando…</span></div>
   </div>
 </div>
 <canvas id="scene" tabindex="0"></canvas>
@@ -97,7 +111,7 @@ window.__cessnaGLB = Promise.any(window.__GLB_CANDIDATES.map(function(u){
       <div class="hm-logo"><img src="assets/logo.webp" alt="DFS — Dantas Flight Simulator" draggable="false"></div>
       <div class="hm-pilot">
         <div class="hm-pl">
-          <div class="hm-pt"><i class="hm-dot"></i><label class="hm-nm" title="Toque para digitar seu nome"><input id="hmNameIn" class="hm-name" type="text" value="Cmdt. Filipe" maxlength="18" placeholder="Seu nome" spellcheck="false" autocomplete="off" autocapitalize="words" aria-label="Nome do piloto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M14.5 7.5l3 3"/></svg></label><span class="hm-level" id="hmLevel">NVL 1</span></div>
+          <div class="hm-pt"><i class="hm-dot"></i><label class="hm-nm" title="Toque para digitar seu nome"><input id="hmNameIn" class="hm-name" type="text" value="" maxlength="18" placeholder="Seu nome" spellcheck="false" autocomplete="off" autocapitalize="words" aria-label="Nome do piloto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M14.5 7.5l3 3"/></svg></label><span class="hm-level" id="hmLevel">NVL 1</span></div>
           <div class="hm-xp"><i id="hmBar"></i></div>
           <em id="hmNext" hidden>0,0 / 0,1 h</em>
         </div>
@@ -117,11 +131,6 @@ window.__cessnaGLB = Promise.any(window.__GLB_CANDIDATES.map(function(u){
           <svg class="hm-chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
           <span class="hm-bar" hidden><span id="loadBar"></span></span>
         </button>
-        <div class="hm-card hm-multi" aria-disabled="true">
-          <span class="hm-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.8"/><circle cx="12" cy="12" r="1.2"/><path d="M12 12l5.2-5.2"/></svg></span>
-          <span class="hm-tx"><span class="hm-t">Multiplayer</span><span class="hm-s">Espaço aéreo compartilhado</span></span>
-          <span class="hm-soon">Em breve</span>
-        </div>
       </div>
       <div class="hm-hero">
         <div id="hmPlane3d" class="hm-plane3d" aria-label="Cessna 172"><canvas></canvas></div>
@@ -132,7 +141,7 @@ window.__cessnaGLB = Promise.any(window.__GLB_CANDIDATES.map(function(u){
         <button id="settingsBtn" class="hm-ib" type="button" aria-label="Configurações"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8l1.4 2.4 2.7-.6.9 2.6 2.6.9-.6 2.7 2.4 1.4-2.4 1.4.6 2.7-2.6.9-.9 2.6-2.7-.6L12 21.2l-1.4-2.4-2.7.6-.9-2.6-2.6-.9.6-2.7L2.6 12l2.4-1.4-.6-2.7 2.6-.9.9-2.6 2.7.6z"/></svg>Configurações</button>
         <button id="hmHelp" class="hm-ib" type="button" aria-label="Ajuda"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.3 9.4a2.8 2.8 0 0 1 5.3 1.1c0 1.9-2.6 2.3-2.6 4"/><path d="M12 17.6v.2"/></svg>Ajuda</button>
       </div>
-      
+      <nav class="hm-legal" aria-label="Informações"><a href="privacidade.html">Privacidade</a><a href="termos.html">Termos</a><a href="creditos.html">Créditos</a><span>v12.1 · dez/2026</span></nav>
     </div>
   </div>
 </div>
@@ -187,7 +196,7 @@ window.__cessnaGLB = Promise.any(window.__GLB_CANDIDATES.map(function(u){
 </div>
 <div id="crash" class="overlay hidden">
   <div class="card glass" style="width:min(540px,100%);text-align:center">
-    <div class="big">VOCÊ CAIU!</div>
+    <div class="big">VOO ENCERRADO</div>
     <div id="crashReason"></div>
     <button id="retryBtn" class="btn">Reiniciar no último aeródromo (R)</button>
   </div>
@@ -196,7 +205,8 @@ window.__cessnaGLB = Promise.any(window.__GLB_CANDIDATES.map(function(u){
   <div class="card glass" style="width:min(560px,100%);text-align:center">
     <h2 style="margin-top:0">Não foi possível carregar o jogo</h2>
     <p class="note" id="loadErrText" style="font-size:15px">Verifique sua conexão com a internet e recarregue a página.
-    Se abriu o arquivo direto do disco, use um servidor local ou o link do GitHub Pages.</p>
+    </p>
+    <button class="btn" type="button" onclick="location.reload()">Tentar novamente</button>
   </div>
 </div>
 

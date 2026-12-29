@@ -70,7 +70,7 @@ async function init() {
     if (auto && !hop) { try { await ensureAircraft(auto.ac); activateAircraft(auto.ac); } catch (e) { console.warn(e); } window.DFS_API.startFlight(auto.orig, auto.fuel); }   // veio do plano de voo: já decola da origem   // veio de um salto de região: continua o voo de onde parou
   } catch (err) {
     console.error(err);
-    $('loadErrText').textContent = 'Erro ao carregar: ' + err.message + '. Se abriu o arquivo direto do disco, use um servidor local (ex.: python -m http.server) ou o link do GitHub Pages.';
+    console.error('[carregamento]', err); $('loadErrText').textContent = 'Parte do simulador não carregou. Verifique sua conexão e tente novamente.';
     $('loadErr').classList.remove('hidden');
   }
 }

@@ -17,7 +17,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 const MAX_ANISO = renderer.capabilities.getMaxAnisotropy();
 const GPU_NAME = (() => { try { const gl = renderer.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info'); return e ? String(gl.getParameter(e.UNMASKED_RENDERER_WEBGL)) : ''; } catch (err) { return ''; } })();
 window.DFS_GPU = GPU_NAME;
-if (/swiftshader|llvmpipe|software|basic render/i.test(GPU_NAME)) setTimeout(() => toast('O navegador está sem aceleração de vídeo (' + GPU_NAME + '). Ative "Usar aceleração de hardware" nas configurações do navegador.', 9), 3500);   // só avisa: a qualidade gráfica é sempre escolha do usuário
+if (/swiftshader|llvmpipe|software|basic render/i.test(GPU_NAME)) setTimeout(() => toast('Seu navegador está sem aceleração 3D. Ative a "aceleração de hardware" nas configurações dele para o voo ficar fluido.', 9), 3500);   // só avisa: a qualidade gráfica é sempre escolha do usuário
 canvas.addEventListener('webglcontextlost', (e) => {
   e.preventDefault(); $('loadErrText').textContent = 'O navegador perdeu o contexto gráfico (pouca memória de vídeo). Reduza a qualidade gráfica e recarregue a página.';
   $('loadErr').classList.remove('hidden');

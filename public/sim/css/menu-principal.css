@@ -20,7 +20,6 @@ body #start .hm-tx{display:flex;flex-direction:column;gap:calc(6*var(--p));flex:
 body #start .hm-t{font:800 calc(21*var(--p))/1.1 system-ui,Arial,sans-serif;text-transform:uppercase;white-space:nowrap}
 body #start #startBtn .hm-t{font-size:calc(25*var(--p))}
 body #start .hm-s{font-size:calc(15*var(--p));line-height:1.2;white-space:nowrap}
-body #start .hm-soon{position:static;flex:none;padding:calc(8*var(--p)) calc(13*var(--p));border:1px solid #b9923f;border-radius:calc(9*var(--p));color:#ffc247;font:700 calc(13*var(--p))/1 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.06em}
 body #start .hm-ib{flex-direction:row;justify-content:center;gap:calc(14*var(--p));padding:0;font-size:calc(18*var(--p));font-weight:700;cursor:pointer}
 body #start .hm-ib svg{stroke:#4db4ff}
 body #start .hm-pilot{right:calc(33*var(--p));top:calc(33*var(--p));height:calc(105*var(--p));padding:0 calc(20*var(--p));gap:calc(18*var(--p))}
@@ -37,9 +36,7 @@ body #start .hm-hours small{display:block;font-size:calc(12*var(--p));letter-spa
 body #start .hm-chip{left:calc(100*var(--p));top:calc(180*var(--p));width:calc(350*var(--p));height:calc(39*var(--p))}
 body #start .hm-title{left:calc(100*var(--p));top:calc(233*var(--p));width:calc(430*var(--p));height:calc(42*var(--p))}
 body #start #startBtn{left:calc(100*var(--p));top:calc(286*var(--p));width:calc(477*var(--p));height:calc(75*var(--p))}
-body #start .hm-multi{left:calc(100*var(--p));top:calc(374*var(--p));width:calc(477*var(--p));height:calc(79*var(--p))}
-body #start .hm-desafio{left:calc(100*var(--p));top:calc(465*var(--p));width:calc(477*var(--p));height:calc(79*var(--p))}
-body #start #settingsBtn{left:calc(100*var(--p));top:calc(577*var(--p));width:calc(207*var(--p));height:calc(62*var(--p))}
-body #start #hmHelp{left:calc(320*var(--p));top:calc(577*var(--p));width:calc(133*var(--p));height:calc(62*var(--p))}
-body #start .hm-multi,body #start .hm-desafio{opacity:1;filter:none;background:rgba(30,46,68,.72);color:#fff}
-body #start .hm-multi *:not(.hm-soon),body #start .hm-desafio *:not(.hm-soon){color:#fff;opacity:1}
+body #start #settingsBtn{left:calc(100*var(--p));top:calc(385*var(--p));width:calc(207*var(--p));height:calc(62*var(--p))}
+body #start #hmHelp{left:calc(320*var(--p));top:calc(385*var(--p));width:calc(133*var(--p));height:calc(62*var(--p))}
+body #start .hm-legal{position:absolute;left:calc(100*var(--p));top:calc(600*var(--p));display:flex;align-items:center;gap:calc(22*var(--p));font:500 calc(15*var(--p)) system-ui,Arial,sans-serif;color:#c9d6e8;text-shadow:0 1px 3px #000}
+body #start .hm-legal a{color:#fff;text-decoration:underline;text-underline-offset:3px;padding:calc(8*var(--p)) 0}
