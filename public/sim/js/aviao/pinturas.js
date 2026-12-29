@@ -18,12 +18,14 @@ const LIV = (() => {
   };
   // acertos por modelo: title = [posição 0..1 do nariz, altura, meia largura] · regY = altura da matrícula · erase = retângulos da textura (u0,v0,u1,v1) com letreiro escuro de fábrica
   const PLACE = {
+    erj145: { title: [0.3, 0.47, 0.1], regY: -0.14 },
+    phenom100: { regY: -0.14 },
     c172: { title: [0.17, 0.02, 0.09] },
     atr72: { title: [0.18, 0.18, 0.085], regY: -0.05 },
     c421: { k: 1.2, title: [0.16, 0.08, 0.075], erase: [[0.035, 0.735, 0.135, 0.835], [0.82, 0.865, 0.915, 0.965]] },
     m20m: { k: 1.0, title: [0.2, 0.04, 0.085], erase: [[0.0, 0.665, 1.0, 0.925]] },
     tbm930: { title: [0.27, -0.02, 0.09], erase: [[0.0, 0.59, 1.0, 0.895]] },
-    kingair: { erase: [[0.488, 0.701, 0.578, 0.729], [0.431, 0.820, 0.521, 0.848]] },
+    kingair: { title: [0.31, 0.43, 0.11], erase: [[0.488, 0.701, 0.578, 0.729], [0.431, 0.820, 0.521, 0.848]] },
   };
   const KEY = 'dfs_livery', HEX = /^#[0-9a-f]{6}$/i;
   let state = { id: 'stock', c: ['#f4f6f8', '#ff6a1a', '#1a2a44'], style: 'cheat', reg: 'PR-DFS', ac: {} };   // ac: pintura escolhida em cada aeronave (id = escolha antiga, do C172)
