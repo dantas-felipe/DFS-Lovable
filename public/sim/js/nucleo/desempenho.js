@@ -7,7 +7,7 @@
   function set(pr) { pixelRatio = pr; renderer.setPixelRatio(pr); }
   // no cockpit a resolução nunca cai abaixo deste piso, seja qual for a qualidade escolhida
   let elevado = false;
-  const piso = () => (typeof camMode !== 'undefined' && camMode === 'cockpit' ? Math.min(window.devicePixelRatio || 1, 1.75) : 0);
+  const piso = () => (typeof camMode !== 'undefined' && camMode === 'cockpit' ? Math.min(window.devicePixelRatio || 1, 2) : 0);
   (function tick(now) {
     requestAnimationFrame(tick);
     if (state === 'play') {
