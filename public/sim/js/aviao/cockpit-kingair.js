@@ -168,8 +168,8 @@
     // instrumentos repetidos (piloto/copiloto, motor esquerdo/direito) compartilham o mesmo desenho
     const twin = others.find((k) => k.d.type === d.type);
     const cv = twin ? twin.cv : document.createElement('canvas');
-    if (!twin) { cv.width = 256; cv.height = d.rect ? Math.round(256 * d.h / d.w) : 256; }
-    const tex = twin ? twin.tex : new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    if (!twin) { cv.width = 512; cv.height = d.rect ? Math.round(512 * d.h / d.w) : 512; }
+    const tex = twin ? twin.tex : new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = MAX_ANISO;
     const geo = d.rect ? new THREE.PlaneGeometry(d.w, d.h) : new THREE.CircleGeometry(d.w / 2, 40);
     const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
     m.position.copy(V(d.p)); if (d.tilt) m.rotation.x = d.tilt; m.renderOrder = 3; m.name = 'ckg_' + d.type;
@@ -194,7 +194,8 @@
     const d = data(), on = powered();
     for (const k of ck.gauges) {
       if (k.twin) continue;
-      const { c, cv } = k, W = cv.width, H = cv.height;
+      const { c, cv } = k, W = cv.width / 2, H = cv.height / 2;
+      c.setTransform(2, 0, 0, 2, 0, 0);   // desenha no tamanho lógico, com o dobro de pixels
       c.clearRect(0, 0, W, H);
       if (k.d.ef && !on) { c.fillStyle = '#030405'; c.fillRect(0, 0, W, H); }
       else DRAW[k.d.type](c, d, W, H);
