@@ -10,10 +10,6 @@ function hG(i, j) {
 }
 const cub = (p0, p1, p2, p3, t) => p1 + 0.5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)));
 function baseHeight(x, z) {
-  if (W.outer && (x > HALF || x < -HALF || z > HALF || z < -HALF)) return window.DFS_MAPA.height(x, z);   // anel do mapa ampliado
-  return coreHeight(x, z);
-}
-function coreHeight(x, z) {
   if (!W.H) return 0;   // mundo ainda não carregado (o HUD/estatísticas podem consultar antes)
   const gx = (x + HALF) / CELL, gz = (z + HALF) / CELL;
   const i = Math.floor(gx), j = Math.floor(gz), tx = gx - i, tz = gz - j;
@@ -25,13 +21,13 @@ function coreHeight(x, z) {
   return h;
 }
 function sampleWater(arr, x, z) {   // grade 512 (água/plataformas)
-  if (!arr || Math.abs(x) > HALF || Math.abs(z) > HALF) return arr === W.lake ? -1e9 : 0;   // antes do carregamento ou no anel externo
+  if (!arr) return arr === W.lake ? -1e9 : 0;   // antes do carregamento do mundo
   const n = W.wn, c = W.size / n;
   const i = clamp(Math.floor((x + HALF) / c), 0, n - 1), j = clamp(Math.floor((z + HALF) / c), 0, n - 1);
   return arr[j * n + i];
 }
 function flatAt(x, z) {
-  if (!W.flat || Math.abs(x) > HALF || Math.abs(z) > HALF) return 0;
+  if (!W.flat) return 0;
   const n = W.wn, c = W.size / n;
   const gx = clamp((x + HALF) / c - 0.5, 0, n - 1.001), gz = clamp((z + HALF) / c - 0.5, 0, n - 1.001);
   const i = Math.floor(gx), j = Math.floor(gz), tx = gx - i, tz = gz - j, f = W.flat;

@@ -18,10 +18,10 @@ function apCmd(c) {
   if (c === 'appr') {
     if (AP.appr) { apDropAppr(); toast('APPR desligado'); return; }
     if (!AP.proc && !apprPick()) return;   // com o procedimento já carregado pelo LNAV, só arma a rampa
-    AP.apprCap = Math.round(apAlt() / 100) * 100; AP.apprTgt = null;
-    AP.appr = true; AP.lat = 'LOC';
+    AP.apprEntry = Math.round(apAlt() / 100) * 100; AP.apprTgt = null;
+    AP.appr = true; AP.lat = 'LOC'; AP.apprOrbit = false;
     const V = APPR_SPD[curAc] || APPR_SPD.c172; AP.apprSpd = atEngage(true); if (Math.hypot(AP.apprAp.x - P.pos.x, AP.apprAp.z - P.pos.z) < 25000) apprSpeed(AP.apprPh === 'FINAL' ? V.fin + 10 : V.ini); else AP.iasSel = Math.round(P.ias * KT);   // SPD gerencia a potência na aproximação
-    toast(`APPR ${AP.apprAp.code} ${AP.apprPlan.name} · ${AP.route.length ? 'via ' + AP.apprPlan.fix[AP.route[0]].id + ' ' + AP.apprPlan.fix[AP.route[0]].alt + ' ft' : 'direto na final'}`, 6); return;
+    toast(`APPR ${AP.apprAp.code} pista ${apprRw()} · ${AP.apprPh === 'FINAL' ? 'direto na final' : 'indo ao IAF'} · ${AP.apprPlan.plat} ft`, 5); return;
   }
   if (AP.proc && AP.appr && (c === 'lnav' || c === 'nav')) { apDropAppr(); toast(`${S.name} · LNAV / ${AP.vert}`); return; }
   if (['hdg', 'nav', 'lnav'].includes(c)) { apDropAppr(); AP.proc = false; if (c === 'hdg' && AP.lat === 'LNAV') AP.lat = 'ROL'; }
@@ -90,7 +90,7 @@ function apStep(dt, inp, raw) {
     } else if (AP.vert === 'VNAV') {
       // sobe/desce até a altitude escolhida; com plano de voo, desce em rampa de 3° até 1500 ft acima do destino
       const D = navDest(), Nv = window.DFS_NAV, elevM = D ? D.ap.elev : (Nv && Number.isFinite(Nv.elev) ? Nv.elev : null); let tgt = AP.altSel, path = false;
-      if (Nv && Nv.last !== false && elevM !== null) { const dn = Math.hypot(Nv.x - P.pos.x, Nv.z - P.pos.z), floor = elevM * FT + 3100, pa = floor + Math.max(0, dn - 28000) * FT * TAN3; if (pa < tgt) { tgt = Math.max(pa, floor); path = true; } }   // rampa de 3° que chega à altitude do IAF (~15 NM da cabeceira)
+      if (Nv && Nv.last !== false && elevM !== null) { const dn = Math.hypot(Nv.x - P.pos.x, Nv.z - P.pos.z), floor = elevM * FT + 1700, pa = floor + Math.max(0, dn - 15000) * FT * TAN3; if (pa < tgt) { tgt = Math.max(pa, floor); path = true; } }   // rampa de 3° que chega à plataforma do IAF (~15 km da cabeceira)
       if (path !== AP.vnPath) { AP.vnPath = path; if (path) toast('VNAV: iniciando a descida para ' + (Nv ? Nv.name : '')); }
       const e2 = tgt - alt;
       vsT = path ? clamp(-gsMs * TAN3 * FPM + e2 * 1.5, -S.vs, S.vs) : clamp(e2 * 4, -S.vsAlt, S.vsAlt);

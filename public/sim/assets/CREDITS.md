@@ -32,6 +32,3 @@ O pacote traz um `kingair-sound.xml` no formato do FlightGear, cujos arquivos co
 
 Na cabine do King Air, os mostradores são desenhados pelo jogo (`js/aviao/cockpit-kingair.js`) sobre o
 painel do modelo.
-
-## Procedimentos de aproximação (SNRU)
-Cartas IAC RNP RWY 13 e 31 — Fonte: Departamento de Controle do Espaço Aéreo - DECEA (AISWEB). Uso apenas no simulador.

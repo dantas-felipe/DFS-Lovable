@@ -33,8 +33,6 @@ async function init() {
     colorTex.minFilter = THREE.LinearMipmapLinearFilter; colorTex.generateMipmaps = true; colorTex.needsUpdate = true;
     mapImg = await createImageBitmap(colorBlob, { resizeWidth: 1024, resizeHeight: 1024 });
     if (window.DFST) window.DFST.init({ THREE, renderer, W, aniso: MAX_ANISO, quality: qual, toast, airports: () => airports });   // tiles online
-    $('loadText').textContent = 'Carregando o relevo ao redor…';
-    if (window.DFS_MAPA) await window.DFS_MAPA.prepare(colorTex);   // anel externo (mapa ampliado)
     terrainMat = makeTerrainMaterial(colorTex);
     // aeródromos
     const apList = W.airports.map((a) => ({ ...a, h: (a.hdg || 0) * DEG, vExt: a.wid / 2 + a.off + 0.5 + a.apD + 70 }));   // geometria aeronáutica vem do world.json/ROTAER

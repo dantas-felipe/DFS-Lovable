@@ -25,11 +25,11 @@ function buildWorld(files, preset) {
   }
   throw new Error('buildWorld: não convergiu');
 }
-function makeSim(preset = {}, { extra = [], semAP = false, prelude = '' } = {}) {
-  const ctx = buildWorld([...FILES, ...extra], { DFS_ASSETS: new Proxy({}, { get: () => 'x.glb' }), ...preset });
+function makeSim(preset = {}) {
+  const ctx = buildWorld(FILES, { DFS_ASSETS: new Proxy({}, { get: () => 'x.glb' }), ...preset });
   const run = (c) => vm.runInContext(c, ctx);
   run(`let pitchAssist = false, pitchAssistTarget = 0, autoRudder = false, mouseFly = false;
-       ${semAP ? '' : "var AP = { on: false, spd: false, appr: false, gsCap: false, lat: 'ROL' };"}
+       var AP = { on: false, spd: false, appr: false, gsCap: false, lat: 'ROL' };
        var RAW = { pitch: 0, roll: 0, yaw: 0, thr: 0, thrAbs: null, brake: false, analog: true };
        function readInput() { return RAW; }
        function surfaceAt() { return 0; } function heightAt() { return 0; } function waterAt() { return 0; }
