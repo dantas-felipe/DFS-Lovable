@@ -11,9 +11,22 @@ const LIV = (() => {
     belly: { s1: [0, 0, 0, 0], s2: [0.03, 0.04, 0.16, 0], low: [-0.02, 0.16], feat: [1, 1, 1, 0], f2: [0.62, 0.82, 0.17] },
     tips: { s1: [-0.02, 0.08, 0.12, 0.10], s2: [0, 0, 0, 0], low: [0, 0], feat: [0, 1, 1, 2], f2: [0.45, 0.78, 0.17] },
     full: { s1: [-0.06, 0.14, 0.16, 0.14], s2: [-0.20, 0.05, 0.16, 0.14], low: [0, 0], feat: [0, 1, 1, 2], f2: [0.5, 0.8, 0.17] },
+    // companhias e executivas · sweep = [início 0..1 da pintura de cauda, inclinação, largura do filete na cor 2]
+    cauda: { s1: [0, 0, 0, 0], s2: [-0.30, 0.07, 0, 0], low: [0, 0], feat: [0, 1, 0, 0], f2: [0.5, 0.82, 0.17], sweep: [0.70, 0.11, 0.035] },
+    onda: { s1: [-0.42, 0.20, 0.62, 0.30], s2: [-0.24, 0.06, 0.62, 0.30], low: [-0.55, 0], feat: [1, 1, 0, 0], f2: [0.5, 0.82, 0.17] },
+    linha: { s1: [-0.04, 0.09, 0.22, 0.05], s2: [-0.20, 0.04, 0.22, 0.05], low: [-0.42, 0.10], feat: [1, 1, 0, 0], f2: [0.55, 0.82, 0.17] },
+  };
+  // acertos por modelo: title = [posição 0..1 do nariz, altura, meia largura] · regY = altura da matrícula · erase = retângulos da textura (u0,v0,u1,v1) com letreiro escuro de fábrica
+  const PLACE = {
+    c172: { title: [0.17, 0.02, 0.09] },
+    atr72: { title: [0.18, 0.18, 0.085], regY: -0.05 },
+    c421: { k: 1.2, title: [0.16, 0.08, 0.075], erase: [[0.035, 0.735, 0.135, 0.835], [0.82, 0.865, 0.915, 0.965]] },
+    m20m: { k: 1.0, title: [0.2, 0.04, 0.085], erase: [[0.0, 0.665, 1.0, 0.925]] },
+    tbm930: { title: [0.27, -0.02, 0.09], erase: [[0.0, 0.59, 1.0, 0.895]] },
+    kingair: { erase: [[0.488, 0.701, 0.578, 0.729], [0.431, 0.820, 0.521, 0.848]] },
   };
   const KEY = 'dfs_livery', HEX = /^#[0-9a-f]{6}$/i;
-  let state = { id: 'stock', c: ['#f4f6f8', '#ff6a1a', '#1a2a44'], style: 'cheat', reg: 'PR-DFS' };
+  let state = { id: 'stock', c: ['#f4f6f8', '#ff6a1a', '#1a2a44'], style: 'cheat', reg: 'PR-DFS', ac: {} };   // ac: pintura escolhida em cada aeronave (id = escolha antiga, do C172)
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (s && typeof s === 'object') {
@@ -21,10 +34,16 @@ const LIV = (() => {
       if (Array.isArray(s.c) && s.c.length === 3 && s.c.every((x) => HEX.test(x))) state.c = s.c.map((x) => x.toLowerCase());
       if (STYLES[s.style]) state.style = s.style;
       if (typeof s.reg === 'string' && /^[A-Z0-9]{2}-[A-Z0-9]{2,4}$/.test(s.reg)) state.reg = s.reg;
+      if (s.ac && typeof s.ac === 'object') for (const [k, v] of Object.entries(s.ac)) if (v === 'custom' || LIST.some((l) => l.id === v)) state.ac[k] = v;
     }
   } catch (e) { /* sem armazenamento */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* sem armazenamento */ } };
   const tune = { dz: 0, dy: 0, sc: 1 };
+  const acId = () => window.DFS_CURRENT_AIRCRAFT || 'c172';
+  const livId = () => state.ac[acId()] || (acId() === 'c172' ? state.id : 'stock');
+  const setLiv = (id) => { state.ac[acId()] = id; if (acId() === 'c172') state.id = id; };
+  const titleCv = document.createElement('canvas'); titleCv.width = 1024; titleCv.height = 192;
+  const titleTex = new THREE.CanvasTexture(titleCv); titleTex.colorSpace = THREE.SRGBColorSpace;
   const decalCv = document.createElement('canvas'); decalCv.width = 1024; decalCv.height = 192;
   const decalTex = new THREE.CanvasTexture(decalCv); decalTex.colorSpace = THREE.SRGBColorSpace;
   const U = {
@@ -32,9 +51,12 @@ const LIV = (() => {
     uS1: { value: new THREE.Vector4() }, uS2: { value: new THREE.Vector4() }, uLow: { value: new THREE.Vector2() },
     uFeat: { value: new THREE.Vector4() }, uFeat2: { value: new THREE.Vector3() }, uDim: { value: new THREE.Vector4(-4, 4, 0, 5) },
     uFinY: { value: 1 }, uThr: { value: new THREE.Vector3(0.32, 0.5, 0.7) }, uDecal: { value: decalTex }, uDecalRect: { value: new THREE.Vector4() },
+    uTitle: { value: titleTex }, uTitleRect: { value: new THREE.Vector4() }, uK: { value: 1 }, uSweep: { value: new THREE.Vector3() },
+    uErase: { value: [new THREE.Vector4(), new THREE.Vector4()] },
   };
   const FRAG_DECL = `
 uniform float uLiv, uFinY; uniform vec3 uC0, uC1, uC2, uFeat2, uThr; uniform vec4 uS1, uS2, uFeat, uDim, uDecalRect; uniform vec2 uLow; uniform sampler2D uDecal;
+uniform vec4 uErase[2]; uniform float uK; uniform vec3 uSweep; uniform vec4 uTitleRect; uniform sampler2D uTitle;
 varying vec3 vLivP;
 vec3 livPick(float i) { return i > 1.5 ? uC2 : (i > 0.5 ? uC1 : uC0); }
 float livBand(float d, float w, float aa) { return w > 0.0001 ? 1.0 - smoothstep(w * 0.5 - aa, w * 0.5 + aa, abs(d)) : 0.0; }`;
@@ -46,13 +68,26 @@ float livBand(float d, float w, float aa) { return w > 0.0001 ? 1.0 - smoothstep
   float sat = (mx - mn) / max(mx, 0.001);
   float wM = smoothstep(uThr.x, uThr.y, lum) * (1.0 - smoothstep(0.16, 0.34, sat));
   float aM = smoothstep(0.34, 0.5, sat) * smoothstep(0.02, 0.07, lum);
+#ifdef LIV_FLAT
+  // modelos da frota: a textura traz a pintura de fábrica; repinta tudo que não é escuro e neutro (janelas, botas, pneus)
+  wM = smoothstep(0.09, 0.16, lum) * (1.0 - smoothstep(0.34, 0.5, sat));
+  aM = smoothstep(0.34, 0.5, sat) * smoothstep(0.003, 0.012, lum);   // inclui azuis-marinhos de fábrica
+  #ifdef USE_MAP
+    for (int i = 0; i < 2; i++) {   // letreiro escuro de fábrica: trata como pintura branca
+      vec4 r = uErase[i];
+      if (vMapUv.x > r.x && vMapUv.x < r.z && vMapUv.y > r.y && vMapUv.y < r.w) { wM = 1.0; aM = 0.0; lum = uThr.z; }
+    }
+  #endif
   float pm = max(wM, aM) * step(0.5, uLiv);
+#else
+  float pm = max(wM, aM) * step(0.5, uLiv);
+#endif
   vec3 P = vLivP;
   float len = max(uDim.y - uDim.x, 0.5);
   float t = clamp((P.z - uDim.x) / len, 0.0, 1.0);
-  float dy = P.y - uDim.z;
-  float ax = abs(P.x);
-  float aa = clamp(fwidth(P.y) * 0.8, 0.003, 0.06);
+  float dy = (P.y - uDim.z) / uK;          // alturas em "fuselagens de C172": as faixas acompanham o tamanho do avião
+  float ax = abs(P.x) / uK;
+  float aa = clamp(fwidth(P.y) * 0.8 / uK, 0.003, 0.06);
   float fus = 1.0 - smoothstep(0.85, 1.0, ax);
   float tn1 = clamp((t - uS1.w) / max(1.0 - uS1.w, 0.01), 0.0, 1.0);
   float tn2 = clamp((t - uS2.w) / max(1.0 - uS2.w, 0.01), 0.0, 1.0);
@@ -60,7 +95,7 @@ float livBand(float d, float w, float aa) { return w > 0.0001 ? 1.0 - smoothstep
   float s2 = livBand(dy - (uS2.x + uS2.z * tn2), uS2.y, aa) * step(uS2.w, t) * fus;
   float lw = step(0.5, uFeat.x) * (1.0 - smoothstep(-aa, aa, dy - (uLow.x + uLow.y * t))) * fus;
   float fw = step(0.5, uFeat.y) * smoothstep(uFinY - aa, uFinY + aa, P.y) * smoothstep(0.62, 0.66, t);
-  float tw = step(0.5, uFeat.z) * smoothstep(uFeat2.y * uDim.w - aa, uFeat2.y * uDim.w + aa, ax);
+  float tw = step(0.5, uFeat.z) * smoothstep(uFeat2.y * uDim.w - aa, uFeat2.y * uDim.w + aa, abs(P.x));
   float cw = step(0.5, uFeat.w) * (1.0 - smoothstep(uFeat2.z - 0.004, uFeat2.z + 0.004, t)) * fus;
   vec3 L = uC0;
   L = mix(L, livPick(uFeat.x), lw);
@@ -69,14 +104,29 @@ float livBand(float d, float w, float aa) { return w > 0.0001 ? 1.0 - smoothstep
   L = mix(L, livPick(uFeat.y), fw);
   L = mix(L, uC2, s2);
   L = mix(L, uC1, s1);
+  if (uSweep.x > 0.0) {   // cauda pintada em diagonal, com filete
+    float e = t - uSweep.x + uSweep.y * dy, ew = 0.004;
+    float body = max(fus, step(uFinY, P.y));
+    L = mix(L, uC2, smoothstep(-uSweep.z - ew, -uSweep.z + ew, e) * body);
+    L = mix(L, uC1, smoothstep(-ew, ew, e) * body);
+  }
   float isA = step(wM + 0.001, aM);
   float tone = mix(clamp(lum / uThr.z, 0.0, 1.0), clamp(lum / 0.35, 0.0, 1.0), isA);
+#ifdef LIV_FLAT
+  vec3 painted = L * mix(1.02, 0.55 + 0.5 * clamp(lum / uThr.z, 0.0, 1.0), 0.22 * (1.0 - isA));   // quase chapado: apaga letreiros e logotipos de fábrica
+#else
   vec3 painted = mix(L, uC1, isA) * (0.55 + 0.5 * tone);
+#endif
   float sd = P.x >= 0.0 ? 1.0 : -1.0;
   vec2 duv = vec2(-sd * (P.z - uDecalRect.x) / (2.0 * uDecalRect.z + 0.0001) + 0.5, (P.y - uDecalRect.y) / (2.0 * uDecalRect.w + 0.0001) + 0.5);
   vec4 dcl = texture2D(uDecal, clamp(duv, 0.0, 1.0));
-  float din = step(0.0, duv.x) * step(duv.x, 1.0) * step(0.0, duv.y) * step(duv.y, 1.0) * step(0.12, ax) * (1.0 - step(1.1, ax)) * step(0.001, uDecalRect.z);
+  float side = step(0.12, ax) * (1.0 - step(1.15, ax));
+  float din = step(0.0, duv.x) * step(duv.x, 1.0) * step(0.0, duv.y) * step(duv.y, 1.0) * side * step(0.001, uDecalRect.z);
   painted = mix(painted, dcl.rgb, dcl.a * din);
+  vec2 tuv = vec2(-sd * (P.z - uTitleRect.x) / (2.0 * uTitleRect.z + 0.0001) + 0.5, (P.y - uTitleRect.y) / (2.0 * uTitleRect.w + 0.0001) + 0.5);
+  vec4 ttl = texture2D(uTitle, clamp(tuv, 0.0, 1.0));
+  float tin = step(0.0, tuv.x) * step(tuv.x, 1.0) * step(0.0, tuv.y) * step(tuv.y, 1.0) * side * step(0.001, uTitleRect.z);
+  painted = mix(painted, ttl.rgb, ttl.a * tin);
   diffuseColor.rgb = mix(lc, painted, pm);
 }`;
   function patch(shader) {
@@ -106,42 +156,58 @@ float livBand(float d, float w, float aa) { return w > 0.0001 ? 1.0 - smoothstep
     if (!out.length) out.push(0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b);
     return out;
   }
-  function prepare() {   // chamado no fim de cada setup de aeronave (AV = esse avião)
-    const root = AV.root, skip = new Set();
-    for (const n of ['propeller', 'nosegear', 'wheel_N', 'wheel_L', 'wheel_R']) if (AV.parts[n]) AV.parts[n].traverse((o) => skip.add(o));
+  // list/flat: modelos da frota informam as malhas externas e pedem repintura completa; sem argumentos = Cessna 172
+  function prepare(list0, id) {   // chamado no fim de cada setup de aeronave (AV = esse avião)
+    const root = AV.root, skip = new Set(), src = list0 || AV.exterior, flat = !!list0;
+    for (const n of ['propeller', 'propeller2', 'nosegear', 'wheel_N', 'wheel_L', 'wheel_R']) if (AV.parts[n]) AV.parts[n].traverse((o) => skip.add(o));
     root.updateMatrixWorld(true);
     const inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), mm = new THREE.Matrix4(), v = new THREE.Vector3();
-    const use = new Map(); AV.exterior.forEach((m) => use.set(m.geometry, (use.get(m.geometry) || 0) + 1));
+    const use = new Map(); src.forEach((m) => use.set(m.geometry, (use.get(m.geometry) || 0) + 1));
     const clones = new Map(), list = [], sx = [], sy = [], sz = [], sc = [];
     let wSum = 0, lSum = 0;
-    const mk = (m) => { if (!paintable(m)) return m; if (!clones.has(m)) { const c = m.clone(); c.onBeforeCompile = patch; c.customProgramCacheKey = () => 'dfs-liv1'; clones.set(m, c); } return clones.get(m); };
-    for (const mesh of AV.exterior) {
+    const mk = (m) => { if (!paintable(m)) return m; if (!clones.has(m)) { const c = m.clone(); c.onBeforeCompile = patch; if (flat) c.defines = Object.assign({}, c.defines, { LIV_FLAT: '' }); c.customProgramCacheKey = () => (flat ? 'dfs-liv2f' : 'dfs-liv2'); clones.set(m, c); } return clones.get(m); };
+    for (const mesh of src) {
       if (!mesh.isMesh || mesh.isSkinnedMesh || skip.has(mesh)) continue;
       const mats = [].concat(mesh.material); if (!mats.some(paintable)) continue;
       let geo = mesh.geometry; if (use.get(geo) > 1) geo = mesh.geometry = geo.clone();
       const pos = geo.attributes.position; if (!pos) continue;
       mm.multiplyMatrices(inv, mesh.matrixWorld);
-      const arr = new Float32Array(pos.count * 3), stp = Math.max(1, Math.floor(pos.count / 400));
-      for (let i = 0; i < pos.count; i++) {
-        v.fromBufferAttribute(pos, i).applyMatrix4(mm); arr[i * 3] = v.x; arr[i * 3 + 1] = v.y; arr[i * 3 + 2] = v.z;
-        if (i % stp === 0) { sx.push(v.x); sy.push(v.y); sz.push(v.z); if (Math.abs(v.x) < 0.6) sc.push(v.y); }
-      }
+      const arr = new Float32Array(pos.count * 3);
+      for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(mm); arr[i * 3] = v.x; arr[i * 3 + 1] = v.y; arr[i * 3 + 2] = v.z; }
+      // medidas só com os vértices que a malha realmente desenha (nos modelos da frota várias malhas dividem o mesmo buffer)
+      const ix = geo.index && geo.index.array, nv = ix ? ix.length : pos.count, stp = Math.max(1, Math.floor(nv / 400));
+      for (let i = 0; i < nv; i += stp) { const j = (ix ? ix[i] : i) * 3, x = arr[j], y = arr[j + 1], z = arr[j + 2]; sx.push(x); sy.push(y); sz.push(z); if (Math.abs(x) < 0.6) sc.push(y); }
       geo.setAttribute('aRoot', new THREE.BufferAttribute(arr, 3));
       const orig = mesh.material; mesh.userData.livOrig = orig; mesh.userData.livPaint = Array.isArray(orig) ? orig.map(mk) : mk(orig);
       list.push(mesh);
       for (const m of mats) if (paintable(m)) { const s = lumSamples(m).sort((a, b) => a - b); lSum += s[Math.floor(s.length * 0.85)] * pos.count; wSum += pos.count; }
     }
     const ref = Math.min(0.92, Math.max(0.25, wSum ? lSum / wSum : 0.7));
-    const d = { zNose: pct(sz, 0.01), zTail: pct(sz, 0.99), halfSpan: Math.max(1, pct(sx.map(Math.abs), 0.999)), yTop: pct(sy, 0.995), yC: pct(sc, 0.5), thr: [ref * 0.6, ref * 0.82, ref], n: list.length };
+    const d = { zNose: pct(sz, 0.01), zTail: pct(sz, 0.99), halfSpan: Math.max(1, pct(sx.map(Math.abs), 0.999)), yTop: pct(sy, 0.995), yC: pct(sc, 0.5), thr: [ref * 0.6, ref * 0.82, ref], n: list.length, k: 1 };
+    if (flat) {   // fuselagem à frente da asa (20% a 30% do comprimento): largura e linha do meio
+      const xs = [], ys = [], len = d.zTail - d.zNose, p = new THREE.Vector3();
+      for (const mesh of list) {
+        const a = mesh.geometry.attributes.aRoot, ix = mesh.geometry.index && mesh.geometry.index.array;
+        for (let i = 0, n = ix ? ix.length : a.count; i < n; i++) { p.fromBufferAttribute(a, ix ? ix[i] : i); const t = (p.z - d.zNose) / len; if (t > 0.2 && t < 0.3 && Math.abs(p.x) < 2.2) { xs.push(Math.abs(p.x)); ys.push(p.y); } }
+      }
+      if (xs.length > 20) { d.k = Math.min(2.4, Math.max(0.9, pct(xs, 0.97) / 0.6)); d.yC = (pct(ys, 0.02) + pct(ys, 0.98)) / 2; }
+    }
+    d.place = PLACE[id || 'c172'] || {};
+    if (d.place.k) d.k = d.place.k;
     AV.livDims = d; AV.livMeshes = list;
   }
   function setDims(d) {
     if (!d) return;
     U.uDim.value.set(d.zNose, d.zTail, d.yC, d.halfSpan); U.uThr.value.set(d.thr[0], d.thr[1], d.thr[2]);
-    const len = d.zTail - d.zNose, hw = 0.1 * len * tune.sc;
-    U.uDecalRect.value.set(d.zNose + 0.68 * len + tune.dz, d.yC + 0.2 + tune.dy, hw, hw * decalCv.height / decalCv.width);
+    const len = d.zTail - d.zNose, k = d.k || 1, regT = (STYLES[cur().st] || {}).sweep ? 0.6 : 0.68, hw = Math.min(0.1 * len, 1.1 * k) * tune.sc, asp = decalCv.height / decalCv.width;
+    U.uK.value = k;
+    U.uDecalRect.value.set(d.zNose + regT * len + tune.dz, d.yC + ((d.place || {}).regY ?? 0.2) * k + tune.dy, hw, hw * asp);
+    const tp = (d.place || {}).title, tw = tp ? tp[2] * len : Math.min(0.17 * len, 2.0 * k);   // nome da companhia: na frente, acima das janelas
+    U.uTitleRect.value.set(d.zNose + (tp ? tp[0] : 0.31) * len, d.yC + (tp ? tp[1] : k > 1.05 ? 0.36 : 0.22) * k, tw, tw * asp);
+    const er = (d.place || {}).erase || [];
+    U.uErase.value.forEach((v4, i) => v4.fromArray(er[i] || [0, 0, 0, 0]));
   }
-  const cur = () => state.id === 'custom' ? { id: 'custom', n: 'PERSONALIZADA', s: 'PERS.', c: state.c, st: state.style } : (LIST.find((l) => l.id === state.id) || LIST[0] || { id: 'stock', c: ['#fff', '#fff', '#fff'] });
+  const cur = () => livId() === 'custom' ? { id: 'custom', n: 'PERSONALIZADA', s: 'PERS.', c: state.c, st: state.style } : (LIST.find((l) => l.id === livId()) || LIST[0] || { id: 'stock', c: ['#fff', '#fff', '#fff'] });
   function drawDecal(l) {
     const g = decalCv.getContext('2d'), w = decalCv.width, h = decalCv.height;
     g.clearRect(0, 0, w, h);
@@ -150,34 +216,44 @@ float livBand(float d, float w, float aa) { return w > 0.0001 ? 1.0 - smoothstep
     const tw = g.measureText(state.reg).width; if (tw > w * 0.94) { fs = Math.floor(fs * w * 0.94 / tw); g.font = `800 ${fs}px Arial, Helvetica, sans-serif`; }
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = l.txt || (dark ? '#141b26' : '#f2f4f6'); g.fillText(state.reg, w / 2, h / 2 + fs * 0.04);
     decalTex.anisotropy = MAX_ANISO; decalTex.needsUpdate = true;
+    const tg = titleCv.getContext('2d'); tg.clearRect(0, 0, titleCv.width, titleCv.height);
+    if (l.name) {
+      let s = 132; const font = () => { tg.font = `italic 900 ${s}px Arial, Helvetica, sans-serif`; };
+      font(); const m = tg.measureText(l.name).width; if (m > w * 0.94) { s = Math.floor(s * w * 0.94 / m); font(); }
+      tg.textAlign = 'center'; tg.textBaseline = 'middle'; tg.fillStyle = l.txt || l.c[1]; tg.fillText(l.name, w / 2, h / 2 + s * 0.13);   // abaixado para o acento (Á, Ê) não cortar
+    }
+    titleTex.anisotropy = MAX_ANISO; titleTex.needsUpdate = true;
   }
   function apply() {
     const l = cur(), on = l.id !== 'stock', d = AV.livDims;
     U.uLiv.value = on ? 1 : 0;
     if (AV.livMeshes) for (const m of AV.livMeshes) m.material = on ? m.userData.livPaint : m.userData.livOrig;
     if (!on || !d) return;
+    setDims(d);
     const st = STYLES[l.st] || STYLES.cheat;
     U.uC0.value.set(l.c[0]); U.uC1.value.set(l.c[1]); U.uC2.value.set(l.c[2]);
     U.uS1.value.fromArray(st.s1); U.uS2.value.fromArray(st.s2); U.uLow.value.fromArray(st.low); U.uFeat.value.fromArray(st.feat); U.uFeat2.value.fromArray(st.f2);
     U.uFinY.value = d.yC + st.f2[0] * (d.yTop - d.yC);
+    U.uSweep.value.fromArray(st.sweep || [0, 0, 0]);
+    if (!l.name) U.uTitleRect.value.z = 0;
     drawDecal(l);
   }
   const say = (t) => { try { toast(t); } catch (e) { /* toast indisponível */ } };
   return {
     prepare, apply,
     refresh() { setDims(AV.livDims); apply(); },   // ao trocar de aeronave
-    select(id) { if (id !== 'custom' && !LIST.some((l) => l.id === id)) return; state.id = id; save(); apply(); say('Pintura: ' + cur().n); },
+    select(id) { if (id !== 'custom' && !LIST.some((l) => l.id === id)) return; setLiv(id); save(); apply(); say('Pintura: ' + cur().n); },
     custom(o) {
       if (o && Array.isArray(o.c) && o.c.length === 3 && o.c.every((x) => HEX.test(x))) state.c = o.c.map((x) => x.toLowerCase());
       if (o && STYLES[o.style]) state.style = o.style;
-      state.id = 'custom'; save(); apply();
+      setLiv('custom'); save(); apply();
     },
     setReg(t) {
       t = String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
       if (t.length < 4 || t.length > 6) { say('Matrícula inválida (use 4 a 6 caracteres, ex.: PR-DFS)'); return; }
       state.reg = t.slice(0, 2) + '-' + t.slice(2); save(); apply(); say('Matrícula: ' + state.reg);
     },
-    ui() { const l = cur(); return { livId: state.id, livN: l.s || l.n, livReg: state.reg, livC: state.c.map((x) => x.toLowerCase()), livStyle: state.style }; },
+    ui() { const l = cur(); return { livId: livId(), livN: l.s || l.n, livReg: state.reg, livC: state.c.map((x) => x.toLowerCase()), livStyle: state.style }; },
     dump() { console.log('DFS_LIV dims', AV.livDims, 'malhas pintáveis', AV.livMeshes && AV.livMeshes.length); console.table((AV.livMeshes || []).map((m) => ({ malha: m.name, material: [].concat(m.userData.livOrig).map((x) => x.name).join('|') }))); },
     thr(lo, hi, ref) { if (AV.livDims) AV.livDims.thr = [lo, hi, ref]; setDims(AV.livDims); },
     decal(dz, dy, sc) { tune.dz = +dz || 0; tune.dy = +dy || 0; tune.sc = +sc || 1; setDims(AV.livDims); },

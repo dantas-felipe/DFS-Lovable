@@ -180,7 +180,7 @@
       const d = dist(la, lo, dst.lat, dst.lon); if (d < 3000 && PL.leg < route().length - 1) { PL.leg++; save(); }
       const b = (brg(la, lo, dst.lat, dst.lon) + A.magvar + 360) % 360, gs = Math.hypot(P.vel.x, P.vel.z);
       box.style.display = 'block';
-      box.textContent = `🎯 ${route().length > 1 ? PL.leg + 1 + '/' + route().length + ' ' : ''}${dst.code} · ${(d / 1000).toFixed(d < 10000 ? 1 : 0)} km · RUMO ${String(Math.round(b)).padStart(3, '0')}°` + (gs > 15 ? ` · ETE ${Math.round(d / gs / 60)} min` : '') + (route().length && PL.leg === route().length - 1 ? ` · ${rwyTxt(dst, PL.rwD)}` : '') + (d < 2500 ? ' · CHEGOU' : '');
+      box.textContent = `🎯 ${route().length > 1 ? PL.leg + 1 + '/' + route().length + ' ' : ''}${dst.code} · ${(d / 1852).toFixed(d < 18520 ? 1 : 0)} NM · RUMO ${String(Math.round(b)).padStart(3, '0')}°` + (gs > 15 ? ` · ETE ${Math.round(d / gs / 60)} min` : '') + (route().length && PL.leg === route().length - 1 ? ` · ${rwyTxt(dst, PL.rwD)}` : '') + (d < 2500 ? ' · CHEGOU' : '');
       const pi = PL.leg > 0 ? byCode(route()[PL.leg - 1]) : byCode(PL.orig), [tx, tz] = pr.xz(dst.lat, dst.lon), [fx, fz] = pi ? pr.xz(pi.lat, pi.lon) : [P.pos.x, P.pos.z];
       const lastLeg = route().length > 0 && PL.leg === route().length - 1, cz = window.__brCalc && window.__brCalc();
       window.DFS_NAV = { name: dst.code, x: tx, z: tz, x0: fx, z0: fz, last: lastLeg, rwy: lastLeg ? rwyEnd(dst, PL.rwD).id : '', elev: dst.elev, cruise: cz ? Math.round(cz.alt) : 0 };   // rwy = cabeceira escolhida no plano (ou a de vento de proa); elev em m (OurAirports)   // lido pelo modo NAV/APP do piloto automático
@@ -299,7 +299,7 @@
     };
     const list = () => {
       const r = pts(), L = legs(), c = calc(); hintA(c); fillRw('fpRO', byCode(PL.orig), PL.rwO); fillRw('fpRD', byCode(PL.dest), PL.rwD);
-      $q('fpD').textContent = c ? `${Math.round(c.tot)} NM · ${Math.round(c.tot * 1.852)} km` : '0 NM'; $q('fpS').value = PL.spd || (c && c.ias) || ''; $q('fpS').placeholder = c ? c.ias : '';
+      $q('fpD').textContent = c ? `${Math.round(c.tot)} NM` : '0 NM'; $q('fpS').value = PL.spd || (c && c.ias) || ''; $q('fpS').placeholder = c ? c.ias : '';
       $q('fpE').textContent = c ? Math.floor(c.ete / 60) + 'h' + String(Math.round(c.ete % 60)).padStart(2, '0') : '--';
       $q('fpF2').textContent = c ? `${Math.ceil(c.total)} kg · ${Math.ceil(c.total / c.kgl)} L` : '--';
       $q('fpW').innerHTML = c ? `${esc(c.name)} · cruzeiro ${Math.round(c.alt)} ft · TAS ${Math.round(c.tas)} kt<br>Viagem ${Math.ceil(c.trip)} kg + reserva ${c.resMin} min ${Math.ceil(c.res)} kg${c.altn ? ` + alternativo ${Math.ceil(c.altn.kg)} kg` : ''} = <b>${Math.ceil(c.total)} kg</b> · tanque ${c.mf} kg` + (c.total > c.mf ? `<br><span class="bad">Excede o tanque em ${Math.ceil(c.total - c.mf)} kg: inclua um pouso intermediário para reabastecer.</span>` : '') + (c.altn ? `<br>Alternativo sugerido: <b>${esc(c.altn.code)}</b>, ${Math.round(c.altn.d)} NM do destino (confira a pista)` : '') + `<br>Início da descida: ${Math.round(c.tod.d)} NM antes do destino, cerca de ${Math.round(c.tod.t)} min após a decolagem` + '<br>Sem vento; subida, descida e taxi estimados.' : 'Defina origem e destino para calcular distância, tempo e combustível da aeronave escolhida.';

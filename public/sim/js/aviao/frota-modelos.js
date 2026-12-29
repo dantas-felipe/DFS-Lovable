@@ -76,7 +76,17 @@ function setupFleet(id, gltf) {
   buildAircraftLights(new THREE.Vector3(0, -0.4, g.nose[2] * 0.5));
   if (!g.hubs.length) { AV.root.remove(AV.disc); AV.disc = null; }
   else if (g.hubs.length > 1) { AV.disc2 = AV.disc.clone(); AV.disc2.material = AV.disc.material.clone(); AV.disc2.position.copy(V(g.hubs[1])).add(new THREE.Vector3(0, 0, -0.1)); AV.root.add(AV.disc2); }
-  AV.livDims = null; AV.livMeshes = [];   // cada modelo já traz a própria pintura
+  // pintura: só a textura externa de cada modelo (o painel e os bancos usam outras)
+  const skin = meshes.filter((o) => [].concat(o.material).some((m) => {
+    if (/^DefaultWhite(_texture\.png)?$/.test(m.name)) return true;
+    const img = m.map && m.map.image;
+    return /^ac3dmat1$/.test(m.name) && !!img && img.width / img.height <= 2.5;   // ATR 72
+  }));
+  const gear = new Set(); for (const k of ['L', 'R', 'N']) rig[k].g.traverse((o) => gear.add(o));
+  const door = AV.parts.door, dc = data.door, q0 = door && door.quaternion.clone();   // pinta com a porta FECHADA, senão ela ganha a cor da barriga
+  if (door && dc) door.rotateZ(dc.closed);
+  LIV.prepare(skin.filter((o) => !gear.has(o)), id);
+  if (door) { door.quaternion.copy(q0); AV.root.updateMatrixWorld(true); }
 }
 
 /* Animação do trem: sobe e entra (principais para dentro, nariz para trás) e some quando recolhido. pos: 1 = baixo, 0 = cima. */

@@ -5,7 +5,8 @@
    Base das nuvens baixas estimada por 125·(T − Td); cúmulos 3D só em tempo bom; decks seguem o avião (sem limite de mundo).
    ========================================================================= */
 const DECKS = [], cloudDrift = new THREE.Vector2();
-let cloudLastT = 0, deckRef = null, cbAgl = 1500, cloudFxEl = null, cloudFxOp = '';
+let cloudLastT = 0, deckRef = null, cbAgl = 1500;
+let cloudVeil = null;
 function buildCloudDecks() {
   const vert = `varying vec3 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
   const frag = `uniform float uCover, uScale, uAlt, uBand, uDark, uOp, uCirrus; uniform vec2 uDrift; uniform vec3 uSunDir, uSunCol, uAmb, uHor; varying vec3 vW;
@@ -39,6 +40,27 @@ function buildCloudDecks() {
     mesh.frustumCulled = false; mesh.renderOrder = 3; scene.add(mesh); DECKS.push({ ...d, mesh, u, alt: 3000 });
   }
 }
+// raio (m) em torno da origem do avião que contém o modelo inteiro (cabine, asas e cauda)
+function aircraftReach() {
+  const p = AV.pts; let r = 6;
+  for (const k of ['nose', 'tail', 'fin', 'wingL', 'wingR']) if (p && p[k]) r = Math.max(r, p[k].length());
+  return r + 1.5;
+}
+// Voo dentro da nuvem: uma casca esbranquiçada em volta da câmera, desenhada DEPOIS do avião e testando profundidade.
+// Assim só o que está lá fora fica branco; cabine, painel e fuselagem continuam nítidos (a nuvem não "entra" no avião).
+function updateCloudVeil(cp, op, sunI) {
+  if (!cloudVeil) {
+    if (op < 0.003) return;
+    const mat = new THREE.MeshBasicMaterial({ color: 0xeef3f8, transparent: true, opacity: 0, side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false });
+    cloudVeil = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), mat);
+    cloudVeil.frustumCulled = false; cloudVeil.renderOrder = 9; scene.add(cloudVeil);
+  }
+  cloudVeil.visible = op >= 0.003; if (!cloudVeil.visible) return;
+  const d = cp.distanceTo(AV.root.position), reach = aircraftReach();
+  cloudVeil.position.copy(cp); cloudVeil.scale.setScalar(d < 150 ? d + reach : 30);
+  cloudVeil.material.opacity = op;
+  cloudVeil.material.color.set(0xeef3f8).multiplyScalar(clamp(sunI, 0.1, 1));   // à noite a nuvem é escura, não branca
+}
 function updateClouds(cp) {
   const now = performance.now(), dt = Math.min(0.1, Math.max(0, (now - cloudLastT) / 1000)); cloudLastT = now;
   const wd = windDir * DEG, sp = windKt / KT * 1.4 + 1.5;
@@ -70,7 +92,7 @@ function updateClouds(cp) {
     u.uSunDir.value.copy(lightDir); u.uSunCol.value.copy(sun.color).multiplyScalar(sunI); u.uAmb.value.copy(skyHor).multiplyScalar(0.55); u.uHor.value.copy(skyHor);
     if (!d.cirrus) { const dyc = Math.abs(cp.y - d.alt), half = d.band * 0.5; if (dyc < half) white = Math.max(white, Math.pow(wx[d.k], 1.4) * 0.9 * (1 - dyc / half)); }   // dentro da camada: voo por instrumentos
   }
-  const op = (clamp(white, 0, 1) * 0.92).toFixed(3); if (op !== cloudFxOp) { cloudFxOp = op; (cloudFxEl || (cloudFxEl = $('cloudfx'))).style.opacity = op; }
+  updateCloudVeil(cp, clamp(white, 0, 1) * 0.94, sunI);
 }
 // meteorologia real (weather.js → Open-Meteo)
 let wxLive = null;
@@ -112,12 +134,16 @@ function updateRain(dt, cp) {   // gotas no referencial do avião: riscam na dir
   const ra = wx.rain; rain.l.visible = ra > 0.02; if (!rain.l.visible) return;
   const n = Math.floor(rain.N * clamp(ra, 0, 1) * (qual === 'low' ? 0.4 : qual === 'med' ? 0.7 : 1)), B = rain.B, o = rain.off, p = rain.pos;
   const vx = -P.vel.x, vy = -9 - P.vel.y, vz = -P.vel.z; let sl = Math.hypot(vx, vy, vz) * 0.03; const k = sl > 6 ? 6 / sl : 1; sl = 0.03 * k;
+  const reach2 = aircraftReach() ** 2;
   rain.l.material.opacity = 0.12 + 0.3 * ra; rain.g.setDrawRange(0, n * 2);
   for (let i = 0; i < n; i++) {
     for (let a = 0; a < 3; a++) {   // OTIMIZAÇÃO: sem criar um array [vx,vy,vz] por gota e por eixo (6.600 alocações/quadro na chuva forte)
       let v = o[i * 3 + a] + (a === 0 ? vx : a === 1 ? vy : vz) * dt; if (v > B) v -= 2 * B; else if (v < -B) v += 2 * B; o[i * 3 + a] = v;
     }
     const x = cp.x + o[i * 3], y = cp.y + o[i * 3 + 1], z = cp.z + o[i * 3 + 2];
+    // não chove dentro do avião: gotas que cairiam no volume da aeronave não são desenhadas
+    const ax = x - AV.root.position.x, ay = y - AV.root.position.y, az = z - AV.root.position.z, dry = ax * ax + ay * ay + az * az < reach2;
+    if (dry) { p[i * 6] = x; p[i * 6 + 1] = y; p[i * 6 + 2] = z; p[i * 6 + 3] = x; p[i * 6 + 4] = y; p[i * 6 + 5] = z; continue; }
     p[i * 6] = x; p[i * 6 + 1] = y; p[i * 6 + 2] = z; p[i * 6 + 3] = x - vx * sl; p[i * 6 + 4] = y - vy * sl; p[i * 6 + 5] = z - vz * sl;
   }
   rain.g.attributes.position.needsUpdate = true;

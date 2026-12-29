@@ -160,13 +160,13 @@ function selRender() {
 const LIV_STYLES = [['LISTRAS', 'cheat'], ['BARRIGA', 'belly'], ['PONTAS', 'tips'], ['COMPLETO', 'full']];
 function selLivRender() {
   const box = $('selLiv'), tr = $('selTR'); if (!box || !tr) return;
-  tr.classList.toggle('hidden', sel.step !== 0 || sel.ac !== 'c172');   // as demais já vêm com pintura própria
+  tr.classList.toggle('hidden', sel.step !== 0);
   if (sel.step !== 0) box.classList.add('hidden');
   $('selPaintBtn').classList.toggle('on', !box.classList.contains('hidden'));
   if (sel.step !== 0 || (box.contains(document.activeElement) && document.activeElement.tagName === 'INPUT')) return;
   const u = LIV.ui(), L = window.DFS_LIVERIES || [];
   $('selRegBtn').innerHTML = 'EDITAR MATRÍCULA <b>' + esc(u.livReg) + '</b>';
-  box.innerHTML = '<div class="lv-t">PINTURAS</div><div class="lv-grid">' + L.map((l) => `<button type="button" class="lvc${l.id === u.livId ? ' on' : ''}" data-lv="${esc(l.id)}"><span class="sw">${l.c.map((c) => `<i style="background:${c}"></i>`).join('')}</span>${esc(l.n)}</button>`).join('') + '</div>' +
+  box.innerHTML = [...new Set(L.map((l) => l.g || 'PINTURAS'))].map((g) => `<div class="lv-t">${esc(g)}</div><div class="lv-grid">` + L.filter((l) => (l.g || 'PINTURAS') === g).map((l) => `<button type="button" class="lvc${l.id === u.livId ? ' on' : ''}" data-lv="${esc(l.id)}"><span class="sw">${l.c.map((c) => `<i style="background:${c}"></i>`).join('')}</span>${esc(l.n)}</button>`).join('') + '</div>').join('') +
     (u.livId === 'custom' ? '<div class="lv-cu">' + ['BASE', 'COR 1', 'COR 2'].map((n, i) => `<label>${n}<input type="color" data-lc="${i}" value="${u.livC[i]}"></label>`).join('') +
       LIV_STYLES.map((s) => `<button type="button" class="lvc${u.livStyle === s[1] ? ' on' : ''}" data-ls="${s[1]}">${s[0]}</button>`).join('') + '</div>' : '');
 }

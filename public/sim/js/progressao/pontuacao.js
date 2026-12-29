@@ -214,7 +214,7 @@
     const extra = dist === null ? 0 : Math.min(CFG.vooMaxKmPts, dist * CFG.vooPorKm);
     S.voos++;
     ganhar(Math.round(CFG.vooBase + extra), 'voo',
-      'Voo completo ' + o.id + ' → ' + e.aeroporto + (dist !== null ? ' (' + Math.round(dist) + ' km)' : ''));
+      'Voo completo ' + o.id + ' → ' + e.aeroporto + (dist !== null ? ' (' + Math.round(dist / 1.852) + ' NM)' : ''));
   }
 
   function tick(e, dt) {
