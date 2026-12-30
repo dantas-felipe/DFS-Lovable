@@ -79,7 +79,7 @@ function apprPublishedPick(ap, requestedDir) {
   }
   AP.apprAp = ap; AP.apprDir = dir; AP.apprPublished = proc;
   AP.apprWpIndex = 0; AP.apprWp = [iaf, proc.if, proc.faf];
-  AP.apprPh = 'IAF'; AP.gsCap = false; AP.apprMin = false;
+  AP.apprPh = 'IAF'; AP.gsCap = false; AP.apprDaReached = false;
   AP.apprVsI = 0; AP.apprSafe = null; AP.apprT = 0; AP.apprTgt = null;
   AP.apprEntry = Math.round(apAlt() / 100) * 100;
   AP.apprPlan = { plat: iaf.altitudeFt, sFaf: proc.finalLegNm * NM, sIf: proc.finalLegNm * NM };
@@ -121,7 +121,8 @@ function apprFlyPublished(dt, A) {
     const wp = AP.apprWp[AP.apprWpIndex];
     const distance = Math.hypot(wp.x - P.pos.x, wp.z - P.pos.z);
     bkT = bankTo(brgTo(wp));
-    const constraint = wp.altitudeFt;
+    const stepMin = AP.apprWpIndex === 2 && proc.stepdown && A.d >= proc.stepdown.distanceToThresholdNm * NM ? proc.stepdown.altitudeAtOrAboveFt : 0;
+    const constraint = Math.max(wp.altitudeFt, stepMin);
     vsT = managed ? levelVs(constraint) : levelVs(Math.max(apAlt(), constraint));
     if (distance < 450) {
       AP.apprWpIndex++;
@@ -149,8 +150,8 @@ function apprFlyPublished(dt, A) {
         vsT = clamp(-gsMs * Math.tan(proc.glideAngleDeg * DEG) * FPM + err * 4 + AP.apprVsI, -S.vs, 250);
       } else vsT = levelVs(Math.max(proc.faf.altitudeFt, pathAlt));
       const da = proc.minima && proc.minima.lnavVnavDaFt;
-      if (da && apAlt() <= da + 20 && A.d > 0 && !AP.apprMin) {
-        AP.apprMin = true;
+      if (da && apAlt() <= da + 20 && A.d > 0 && !AP.apprDaReached) {
+        AP.apprDaReached = true;
         apGoAround(`DA publicada de ${da} ft atingida sem confirmação de referência visual`);
         return { bkT: bankTo(proc.finalCourseMag), vsT: levelVs(proc.missed.climbToFt) };
       }
@@ -183,7 +184,7 @@ function apprPick(dest) {
     return { dir, plan, score, s, x, est, entry };
   }).sort((a, b) => a.score - b.score)[0];
   const { dir, plan, s, x, est, entry } = opt;
-  AP.apprAp = ap; AP.apprDir = dir; AP.gsCap = false; AP.apprAlt = plan.plat; AP.apprPlan = plan; AP.apprSide = x >= 0 ? 1 : -1; AP.apprMin = false; AP.apprVsI = 0; AP.apprSafe = null; AP.apprT = 0; AP.apprTgt = null; AP.apprEntry = Math.round(apAlt() / 100) * 100; AP.apprRwy = apprRw();
+  AP.apprAp = ap; AP.apprDir = dir; AP.gsCap = false; AP.apprAlt = plan.plat; AP.apprPlan = plan; AP.apprSide = x >= 0 ? 1 : -1; AP.apprDaReached = false; AP.apprVsI = 0; AP.apprSafe = null; AP.apprT = 0; AP.apprTgt = null; AP.apprEntry = Math.round(apAlt() / 100) * 100; AP.apprRwy = apprRw();
   if (want) { const hw = -(wind.x * ap.fx + wind.z * ap.fz) * dir * KT; if (hw < -8) toast(`APPR: pista ${apprRw()} do plano com vento de cauda de ${Math.round(-hw)} kt`, 6); }
   const direct = est && apAlt() <= apprGsAlt(ap, s) + 300;
   AP.apprPh = direct ? 'FINAL' : entry; AP.apprEt = 0; AP.apprFlyBy = false;
@@ -198,9 +199,9 @@ function apprGeo() {   // d = distância até a cabeceira (m), xte = desvio do e
   return { ap, d, xte: dir * v, crs: published ? published.finalCourseMag : apprCrs(ap, dir), elevFt: published ? published.ltpAltitudeFt : ap.elev * FT, published };
 }
 const apprRw = () => AP.apprDir > 0 ? AP.apprAp.numA : AP.apprAp.numB;
-function apprSpeed(kt) { const S = apSpec(); if (AP.apprSpd && (AP.apprTgt !== kt || AP.apprMin !== S.spdMin)) { AP.apprTgt = kt; AP.apprMin = S.spdMin; AP.iasSel = clamp(kt, S.spdMin, S.spdMax); } }
+function apprSpeed(kt) { const S = apSpec(); if (AP.apprSpd && (AP.apprTgt !== kt || AP.apprSpeedMin !== S.spdMin)) { AP.apprTgt = kt; AP.apprSpeedMin = S.spdMin; AP.iasSel = clamp(kt, S.spdMin, S.spdMax); } }
 function apGoAround(why) {   // inicia arremetida; procedimentos publicados seguem a sequência de missed approach da carta
-  AP.apprPh = 'GA'; AP.gsCap = false; AP.apprMin = false; AP.apprVsI = 0; AP.apprGaStage = 'CLIMB'; AP.apprGaNotified = false;
+  AP.apprPh = 'GA'; AP.gsCap = false; AP.apprDaReached = false; AP.apprVsI = 0; AP.apprGaStage = 'CLIMB'; AP.apprGaNotified = false;
   AP.spd = false; AP.apprSpd = false; P.thr = 1; P.flapSel = Math.min(P.flapSel, 1);
   toast(`ARREMETIDA: ${why}`, 5);
 }
