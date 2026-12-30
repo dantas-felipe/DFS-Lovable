@@ -130,7 +130,7 @@
       const isC = a.code === code;   // dimensões da pista = as reais (OurAirports → ajustadas à pista do OSM por osmAlign); nada de tamanhos "padrão" por categoria
       airports.push({
         name: a.name, code: a.code, x: +x.toFixed(1), z: +z.toFixed(1), hdg: +a.hdg.toFixed(2), len: Math.round(a.len), wid: Math.round(a.wid), elev: +hAt(x, z).toFixed(1),
-        main: isC, real: false, numA: a.numA, numB: a.numB, tw: 0, off: 0, apD: 0, apL: 0,   // taxiways/pátios: só os do OSM (DFS_OSM.attachAll); sem dados, nada é desenhado
+        main: isC, real: a.code === 'SNRU', numA: a.numA, numB: a.numB, tw: 0, off: 0, apD: 0, apL: 0,   // taxiways/pátios: só os do OSM (DFS_OSM.attachAll); sem dados, nada é desenhado
       });
     }
     if (window.DFS_OSM && airports.length) {   // traçado real (OpenStreetMap): taxiways, pátios, prédios e vagas; sem dados, só a pista real é desenhada (nada é inventado)
