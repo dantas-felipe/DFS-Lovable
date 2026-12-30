@@ -169,7 +169,9 @@ function apprPick(dest) {
 function apprGeo() {   // d = distância até a cabeceira (m), xte = desvio do eixo da pista (m, + = direita), crs = rumo magnético da final
   const ap = AP.apprAp; if (!ap) return null;
   const [u, v] = localUV(ap, P.pos.x, P.pos.z), dir = AP.apprDir;
-  return { ap, d: -ap.len / 2 - dir * u, xte: dir * v, crs: apprCrs(ap, dir), elevFt: ap.elev * FT, published: AP.apprPublished || null };
+  const published = AP.apprPublished || null;
+  const d = published ? (published.mapt.x - P.pos.x) * dir * ap.fx + (published.mapt.z - P.pos.z) * dir * ap.fz : -ap.len / 2 - dir * u;
+  return { ap, d, xte: dir * v, crs: published ? published.finalCourseMag : apprCrs(ap, dir), elevFt: published ? published.ltpAltitudeFt : ap.elev * FT, published };
 }
 const apprRw = () => AP.apprDir > 0 ? AP.apprAp.numA : AP.apprAp.numB;
 function apprSpeed(kt) { const S = apSpec(); if (AP.apprSpd && (AP.apprTgt !== kt || AP.apprMin !== S.spdMin)) { AP.apprTgt = kt; AP.apprMin = S.spdMin; AP.iasSel = clamp(kt, S.spdMin, S.spdMax); } }
