@@ -49,7 +49,15 @@ window.DFS_SNRU = {
     line([[-55, 151], [99, 156]], 0.3, wht, 0.062, 2.5);
     line([[-52, 156.5], [100, 162]], 2.2, blu, 0.058);
 
-    // pavimento para a física, vaga inicial e caminhão de abastecimento
+    // Limites distintos: "pad" identifica o pátio para lógica de pouso;
+    // "flat" define a faixa que precisa acompanhar a cota da pista na física.
+    // Sem ap.flat, padFlat() usava ap.vExt (inexistente em SNRU), gerando NaN
+    // e deixando o terreno irregular sob o pátio/taxiway.
+    ap.pad = { u0: -64, u1: 101, v0: 98, v1: 163 };
+    ap.flat = { u0: -910, u1: 910, v0: -30, v1: 170 };
+    ap.vExt = ap.flat.v1;
+
+    // Pavimento para a física, vaga inicial e caminhão de abastecimento.
     paved.push({ ap, u: 18, v: 131, hu: 83, hv: 33 });
     ap.apronD = 2 * (137.5 - ap.wid / 2 - ap.off - 0.5);
     Object.defineProperty(ap, 'apronU', { configurable: true, get: () => (window.DFS_START === 'gate' ? -18 : 5), set() {} });
