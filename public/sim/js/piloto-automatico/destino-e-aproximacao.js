@@ -94,6 +94,29 @@ function apprFlyPublished(dt, A) {
   const brgTo = (p) => ((Math.atan2(p.x - P.pos.x, -(p.z - P.pos.z)) / DEG) + 360 + MAGVAR) % 360;
   const levelVs = (target) => clamp((target - apAlt()) * 4, -S.vsAlt, S.vsAlt);
   let bkT = 0, vsT = 0;
+  if (AP.apprPh === 'GA') {
+    const missed = proc.missed || {};
+    const targetFix = proc.iaf.find(p => p.id === missed.fix);
+    if (AP.apprGaStage === 'CLIMB') {
+      bkT = bankTo(missed.maintainCourseMag);
+      vsT = levelVs(missed.climbToFt);
+      if (apAlt() >= missed.climbToFt - 50) {
+        AP.apprGaStage = targetFix ? 'DIRECT' : 'COMPLETE';
+        toast(targetFix ? `ARREMETIDA: altitude atingida · direto ${missed.fix}` : 'ARREMETIDA: altitude publicada atingida', 5);
+      }
+    } else if (AP.apprGaStage === 'DIRECT' && targetFix) {
+      bkT = bankTo(brgTo(targetFix));
+      vsT = levelVs(missed.climbToFt);
+      if (Math.hypot(targetFix.x - P.pos.x, targetFix.z - P.pos.z) < 700) {
+        AP.apprGaStage = 'COMPLETE';
+        toast(`ARREMETIDA: ${missed.fix} alcançado · procedimento publicado concluído; aguarde instrução para a espera`, 8);
+      }
+    } else {
+      bkT = bankTo(missed.maintainCourseMag);
+      vsT = levelVs(missed.climbToFt);
+    }
+    return { bkT, vsT };
+  }
   if (AP.apprWpIndex < 3) {
     const wp = AP.apprWp[AP.apprWpIndex];
     const distance = Math.hypot(wp.x - P.pos.x, wp.z - P.pos.z);
@@ -126,9 +149,10 @@ function apprFlyPublished(dt, A) {
         vsT = clamp(-gsMs * Math.tan(proc.glideAngleDeg * DEG) * FPM + err * 4 + AP.apprVsI, -S.vs, 250);
       } else vsT = levelVs(Math.max(proc.faf.altitudeFt, pathAlt));
       const da = proc.minima && proc.minima.lnavVnavDaFt;
-      if (da && apAlt() <= da + 20 && A.d > 0) {
-        vsT = Math.max(0, vsT);
-        if (!AP.apprMin) { AP.apprMin = true; toast('MÍNIMOS publicados SNRU: mantenha ou execute arremetida; não desça sem referência visual', 7); }
+      if (da && apAlt() <= da + 20 && A.d > 0 && !AP.apprMin) {
+        AP.apprMin = true;
+        apGoAround(`DA publicada de ${da} ft atingida sem confirmação de referência visual`);
+        return { bkT: bankTo(proc.finalCourseMag), vsT: levelVs(proc.missed.climbToFt) };
       }
     } else vsT = levelVs(Math.max(proc.faf.altitudeFt, pathAlt));
     if (A.d < 0) { vsT = 0; }
@@ -175,8 +199,9 @@ function apprGeo() {   // d = distância até a cabeceira (m), xte = desvio do e
 }
 const apprRw = () => AP.apprDir > 0 ? AP.apprAp.numA : AP.apprAp.numB;
 function apprSpeed(kt) { const S = apSpec(); if (AP.apprSpd && (AP.apprTgt !== kt || AP.apprMin !== S.spdMin)) { AP.apprTgt = kt; AP.apprMin = S.spdMin; AP.iasSel = clamp(kt, S.spdMin, S.spdMax); } }
-function apGoAround(why) {   // arremetida: potência máxima, sobe no rumo da pista até a plataforma e repete o procedimento
-  AP.apprPh = 'GA'; AP.gsCap = false; AP.apprMin = false; AP.apprVsI = 0; AP.spd = false; AP.apprSpd = false; P.thr = 1; P.flapSel = Math.min(P.flapSel, 1);
+function apGoAround(why) {   // inicia arremetida; procedimentos publicados seguem a sequência de missed approach da carta
+  AP.apprPh = 'GA'; AP.gsCap = false; AP.apprMin = false; AP.apprVsI = 0; AP.apprGaStage = 'CLIMB'; AP.apprGaNotified = false;
+  AP.spd = false; AP.apprSpd = false; P.thr = 1; P.flapSel = Math.min(P.flapSel, 1);
   toast(`ARREMETIDA: ${why}`, 5);
 }
 function apprFly(dt, A) {   // sequencia os segmentos e devolve rolamento e razão vertical desejados
