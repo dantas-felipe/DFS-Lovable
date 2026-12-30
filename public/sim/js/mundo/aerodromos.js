@@ -45,7 +45,7 @@ function makeRunwayTexture(numA, numB, len, wid, displacedB = 0) {
     if (displaced > 0) {
       g.strokeStyle = '#ecebe4'; g.lineWidth = 1.8; g.lineCap = 'butt';
       for (let y = len - displaced + 12; y < len - 8; y += 22) {
-        g.beginPath(); g.moveTo(wid / 2 - 4, y); g.lineTo(wid / 2, y + 8); g.lineTo(wid / 2 + 4, y); g.stroke();
+        g.beginPath(); g.moveTo(wid / 2 - 4, y); g.lineTo(wid / 2, y - 8); g.lineTo(wid / 2 + 4, y); g.stroke();
       }
     }
   };
