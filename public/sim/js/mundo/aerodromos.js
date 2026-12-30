@@ -21,7 +21,7 @@ function nearRunway(x, z, m = 0) {
   }
   return false;
 }
-function makeRunwayTexture(numA, numB, len, wid) {
+function makeRunwayTexture(numA, numB, len, wid, displacedB = 0) {
   const cw = 128, ch = 4096, cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
   const g = cv.getContext('2d'), r = mulberry32(len * 7 + Number(numA));
   g.fillStyle = '#3c3f43'; g.fillRect(0, 0, cw, ch);
@@ -31,17 +31,26 @@ function makeRunwayTexture(numA, numB, len, wid) {
   g.fillStyle = '#ecebe4';
   g.fillRect(0.6, 0, 0.9, len); g.fillRect(wid - 1.5, 0, 0.9, len);
   for (let y = 95; y < len - 125; y += 50) g.fillRect(wid / 2 - 0.45, y, 0.9, 30);
-  const end = (num) => {
-    for (let i = 0; i < 90; i++) { const side = r() < 0.5 ? -1 : 1; g.fillStyle = `rgba(12,12,14,${0.12 + r() * 0.2})`; g.fillRect(wid / 2 + side * (1.6 + r() * 1.2) + (r() - 0.5) * 3, len - 120 - r() * 260, 0.35 + r() * 0.3, 8 + r() * 40); }
+  const end = (num, displaced = 0) => {
+    const thresholdY = len - Math.max(0, displaced);
+    for (let i = 0; i < 90; i++) { const side = r() < 0.5 ? -1 : 1; g.fillStyle = `rgba(12,12,14,${0.12 + r() * 0.2})`; g.fillRect(wid / 2 + side * (1.6 + r() * 1.2) + (r() - 0.5) * 3, thresholdY - 120 - r() * 260, 0.35 + r() * 0.3, 8 + r() * 40); }
     g.fillStyle = '#ecebe4';
     const nb = wid >= 28 ? 8 : wid >= 23 ? 6 : 4, side = (wid - 4 - 3) / 2, sp = side / (nb / 2 * 2) * 2, bw = sp * 0.6;
-    for (let i = 0; i < nb / 2; i++) { g.fillRect(2 + i * sp + (sp - bw) / 2, len - 36, bw, 30); g.fillRect(wid / 2 + 1.5 + i * sp + (sp - bw) / 2, len - 36, bw, 30); }
-    g.save(); g.translate(wid / 2, len - 46); g.scale(1, 2.3); g.font = 'bold 9px Arial, Helvetica, sans-serif'; g.textAlign = 'center'; g.fillText(num, 0, 0); g.restore();
+    for (let i = 0; i < nb / 2; i++) { g.fillRect(2 + i * sp + (sp - bw) / 2, thresholdY - 36, bw, 30); g.fillRect(wid / 2 + 1.5 + i * sp + (sp - bw) / 2, thresholdY - 36, bw, 30); }
+    g.save(); g.translate(wid / 2, thresholdY - 46); g.scale(1, 2.3); g.font = 'bold 9px Arial, Helvetica, sans-serif'; g.textAlign = 'center'; g.fillText(num, 0, 0); g.restore();
     const aw = Math.max(2.5, wid * 0.12);
-    g.fillRect(wid / 2 - wid * 0.3, len - 210, aw, 45); g.fillRect(wid / 2 + wid * 0.3 - aw, len - 210, aw, 45);
-    if (len > 900) for (const d of [300, 450, 600]) for (let k = 0; k < 2; k++) { g.fillRect(wid / 2 - wid * 0.32 + k * 2, len - d - 22, 1.1, 22); g.fillRect(wid / 2 + wid * 0.32 - k * 2 - 1.1, len - d - 22, 1.1, 22); }
+    g.fillRect(wid / 2 - wid * 0.3, thresholdY - 210, aw, 45); g.fillRect(wid / 2 + wid * 0.3 - aw, thresholdY - 210, aw, 45);
+    if (len > 900) for (const d of [300, 450, 600]) for (let k = 0; k < 2; k++) { const y = thresholdY - d - 22; if (y > 0) { g.fillRect(wid / 2 - wid * 0.32 + k * 2, y, 1.1, 22); g.fillRect(wid / 2 + wid * 0.32 - k * 2 - 1.1, y, 1.1, 22); } }
+    // Setas brancas no trecho deslocado: indicam a direção até a cabeceira válida.
+    if (displaced > 0) {
+      g.strokeStyle = '#ecebe4'; g.lineWidth = 1.8; g.lineCap = 'butt';
+      for (let y = len - displaced + 12; y < len - 8; y += 22) {
+        g.beginPath(); g.moveTo(wid / 2 - 4, y); g.lineTo(wid / 2, y + 8); g.lineTo(wid / 2 + 4, y); g.stroke();
+      }
+    }
   };
-  end(numA); g.save(); g.translate(wid, len); g.rotate(Math.PI); end(numB); g.restore();
+  end(numA);
+  g.save(); g.translate(wid, len); g.rotate(Math.PI); end(numB, displacedB); g.restore();
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = MAX_ANISO; return tex;
 }
 const matConcrete = new THREE.MeshStandardMaterial({ color: 0x9a9c9c, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
@@ -94,7 +103,7 @@ function buildAirport(ap) {
   const grp = new THREE.Group(); grp.position.set(ap.x, ap.elev, ap.z); grp.rotation.y = -ap.h; scene.add(grp); ap.grp = grp;
   const L = (u, v, y = 0) => new THREE.Vector3(v, y, -u);
   const rw = new THREE.Mesh(new THREE.PlaneGeometry(ap.wid, ap.len).rotateX(-Math.PI / 2),
-    new THREE.MeshStandardMaterial({ map: makeRunwayTexture(ap.numA, ap.numB, ap.len, ap.wid), roughness: 0.93, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+    new THREE.MeshStandardMaterial({ map: makeRunwayTexture(ap.numA, ap.numB, ap.len, ap.wid, ap.displaced31 || 0), roughness: 0.93, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
   rw.position.y = 0.05; rw.receiveShadow = true; grp.add(rw);
   addDisplacedThresholdMark(ap, grp, L);
   const apronD = ap.apD, apronL = ap.apL, apronU = ap.apU0 ?? (ap.main ? -ap.len / 2 + 170 + apronL / 2 : -ap.len / 4);
