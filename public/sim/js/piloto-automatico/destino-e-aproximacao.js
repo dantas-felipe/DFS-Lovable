@@ -57,6 +57,7 @@ function apprEntryPhase(ap, dir, plan, s, x, altFt) {
 
 /* SNRU: navegação pelos pontos da carta DECEA, sem circuito genérico em T. */
 function apprPublishedPick(ap, requestedDir) {
+  AP.apprPublished = null; AP.apprWp = null; AP.apprWpIndex = 0;
   const provider = window.DFS_PUBLISHED_APPROACHES;
   if (!provider || ap.code !== 'SNRU') return false;
   let dir = requestedDir;
@@ -141,6 +142,7 @@ function apprPick(dest) {
   if (!ap) { toast('APPR: nenhum aeroporto por perto (40 km)'); return false; }
   const requested = D && D.ap === ap && D.N.rwy ? (D.N.rwy === ap.numA ? 1 : D.N.rwy === ap.numB ? -1 : 0) : 0;
   if (ap.code === 'SNRU') return apprPublishedPick(ap, requested);
+  AP.apprPublished = null; AP.apprWp = null; AP.apprWpIndex = 0;
   // cabeceira em uso: contra o vento e com a final livre de relevo; com vento calmo, a que exige menos voo
   const want = D && D.ap === ap && D.N.rwy ? (D.N.rwy === ap.numA ? 1 : D.N.rwy === ap.numB ? -1 : 0) : 0;   // cabeceira escolhida no plano de voo
   const opt = [1, -1].map((dir) => {
