@@ -47,13 +47,13 @@ function apStep(dt, inp, raw) {
   if (AP.appr) {
     A = apprGeo();
     if (!A) AP.appr = false;
-    else if (AP.apprPh === 'FINAL' && AP.gsCap && A.d < 600 && alt - A.elevFt <= 55) {   // sobre a cabeceira: entrega o avião para o arredondamento
+    else if (!A.published && AP.apprPh === 'FINAL' && AP.gsCap && A.d < 600 && alt - A.elevFt <= 55) {   // sobre a cabeceira: entrega o avião para o arredondamento
       if (AP.apprSpd && raw.thrAbs === null) { AP.spd = false; P.thr = 0; }
       apOff(`Cabeceira ${apprRw()}: AP desligado. Potência reduzida, arredonde`); return;
     } else F = apprFly(dt, A);
   } else if (AP.lat === 'LNAV' && lnavProc()) {   // LNAV com o procedimento carregado (com VNAV: desce, captura a rampa e entrega na cabeceira)
     A = apprGeo();
-    if (A && AP.apprPh === 'FINAL' && AP.gsCap && A.d < 600 && alt - A.elevFt <= 55) {
+    if (A && !A.published && AP.apprPh === 'FINAL' && AP.gsCap && A.d < 600 && alt - A.elevFt <= 55) {
       if (AP.apprSpd && raw.thrAbs === null) { AP.spd = false; P.thr = 0; }
       apOff(`Cabeceira ${apprRw()}: AP desligado. Potência reduzida, arredonde`); return;
     }
