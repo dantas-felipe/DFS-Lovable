@@ -44,7 +44,7 @@
         '31': {
           runway: '31',
           threshold: { lat: -8.2841361111, lon: -36.0066694444 },
-          thresholdU: 900,
+          thresholdU: 788, // cabeceira deslocada 112 m para dentro na RWY 31
           finalCourseMag: 305.51,
           finalCourseTrue: 283.92,
           ltpAltitudeFt: 1890,
