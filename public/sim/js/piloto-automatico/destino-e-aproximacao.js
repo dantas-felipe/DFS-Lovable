@@ -112,7 +112,10 @@ function apprFlyPublished(dt, A) {
       vsT = levelVs(missed.climbToFt);
       if (Math.hypot(targetFix.x - P.pos.x, targetFix.z - P.pos.z) < 700) {
         AP.apprGaStage = 'COMPLETE';
-        toast(`ARREMETIDA: ${missed.fix} alcançado · subida para ${missed.climbToFt} ft; aguarde instrução para a espera`, 8);
+        const hold = missed.hold;
+        toast(hold
+          ? `ARREMETIDA: ${missed.fix} alcançado · manter ${missed.climbToFt} ft · espera publicada: curva à ${hold.turn === 'RIGHT' ? 'direita' : 'esquerda'}, inbound ${hold.inboundCourseMag}°, perna ${hold.legMinutes} min`
+          : `ARREMETIDA: ${missed.fix} alcançado · subida para ${missed.climbToFt} ft; aguarde instrução para a espera`, 8);
       }
     } else {
       bkT = bankTo(missed.maintainCourseMag);
