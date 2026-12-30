@@ -45,28 +45,35 @@ function makeFuelTruckProcedural() {   // provisório (e reserva se o GLB não c
 }
 /* Caminhão de abastecimento: modelo "Fuel Truck" de zairiqzairiq (Sketchfab) — CC-BY-4.0, ver assets/CREDITS.md.
    Aparece o provisório na hora; quando o GLB carrega (uma vez só, compartilhado), ele o substitui. */
-const FUEL_TRUCK_URL = './assets/fuel_truck.glb', FUEL_TRUCK_LEN = 9;   // comprimento final em metros (o original sai com ~11 m)
+const FUEL_TRUCK_URL = './assets/fuel_truck_volvo.glb', FUEL_TRUCK_LEN = 9;   // comprimento final em metros
 let fuelTruckTpl = null, fuelTruckPromise = null;
 function loadFuelTruckTpl() {
   if (fuelTruckPromise) return fuelTruckPromise;
-  return fuelTruckPromise = new GLTFLoader().loadAsync(FUEL_TRUCK_URL).then((gltf) => {
-    const src = gltf.scene, bx = new THREE.Box3(), c = new THREE.Vector3();
-    src.updateMatrixWorld(true);
-    const find = (re) => { let r = null; src.traverse((o) => { if (o.isMesh && re.test(o.name)) r = r || o; }); return r; };
-    const ctr = (o) => bx.setFromObject(o).getCenter(c).clone();
-    const fl = find(/front_lights/), rl = find(/rear_lights/);
-    const holder = new THREE.Group(); holder.add(src);
-    // gira para a frente do caminhão ficar em -Z (convenção do jogo); frente = das lanternas traseiras para as dianteiras
-    if (fl && rl) { const f = ctr(fl).sub(ctr(rl)); holder.rotation.y = Math.atan2(f.x, -f.z); }
-    holder.updateMatrixWorld(true);
-    const size = bx.setFromObject(holder).getSize(new THREE.Vector3()), k = FUEL_TRUCK_LEN / size.z;
-    holder.scale.setScalar(k); holder.updateMatrixWorld(true);
-    const b = bx.setFromObject(holder); b.getCenter(c);
-    const wrap = new THREE.Group(); wrap.add(holder); holder.position.set(-c.x, -b.min.y, -c.z + 0.4);   // centrado, rodas no chão
-    wrap.updateMatrixWorld(true);
-    const win = find(/windows/); let beacon = new THREE.Vector3(0, 3.4, -2.5);
-    if (win) { const w = bx.setFromObject(win); w.getCenter(c); beacon.set(c.x, w.max.y + 0.12, c.z); }
-    wrap.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  const tex = (nome) => new THREE.TextureLoader().loadAsync('./assets/' + nome).then((t) => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = MAX_ANISO; return t; });
+  return fuelTruckPromise = Promise.all([new GLTFLoader().loadAsync(FUEL_TRUCK_URL), tex('fuel_truck_volvo.png'), tex('fuel_truck_volvo_cargo.png')]).then(([gltf, cab, carga]) => {
+    const mat = (map) => new THREE.MeshStandardMaterial({ map, roughness: 0.6, metalness: 0.1, side: THREE.DoubleSide });
+    const mCab = mat(cab), mCarga = mat(carga), lista = [];
+    gltf.scene.updateMatrixWorld(true);
+    gltf.scene.traverse((o) => { if (o.isMesh && !/^fuel_pipe(_\d+)?$/.test(o.name)) lista.push(o); });
+    // o arquivo vem deitado (-Z = cima) e virado; a frente é calculada pelas rodas. Saída: frente em -Z, cima em +Y
+    const centro = (re) => new THREE.Box3().setFromObject(lista.find((o) => re.test(o.name))).getCenter(new THREE.Vector3());
+    const fr = centro(/wheels.?front/), d = fr.clone().sub(centro(/wheels.?rear2/)).setZ(0).normalize();
+    const M = new THREE.Matrix4().set(-d.y, d.x, 0, 0,  0, 0, -1, 0,  -d.x, -d.y, 0, 0,  0, 0, 0, 1);
+    const geos = lista.map((o) => o.geometry.clone().applyMatrix4(o.matrixWorld).applyMatrix4(M));
+    const tudo = new THREE.Box3(); geos.forEach((g) => { g.computeBoundingBox(); tudo.union(g.boundingBox); });
+    const c = tudo.getCenter(new THREE.Vector3()), k = FUEL_TRUCK_LEN / (tudo.max.z - tudo.min.z);
+    const wrap = new THREE.Group(), beacon = new THREE.Vector3(0, 3.4, -2.5);
+    lista.forEach((o, i) => {
+      const g = geos[i]; g.translate(-c.x, -tudo.min.y, -c.z); g.scale(k, k, k); g.translate(0, 0, 0.4); g.computeBoundingBox();
+      const m = new THREE.Mesh(g, /001/.test(o.material.name) ? mCab : mCarga); m.name = o.name; m.castShadow = m.receiveShadow = true;
+      const meio = g.boundingBox.getCenter(new THREE.Vector3());
+      if (/wheels/.test(o.name)) {   // gira em torno do próprio eixo
+        g.translate(-meio.x, -meio.y, -meio.z); m.position.copy(meio);
+        m.userData.raio = (g.boundingBox.max.y - g.boundingBox.min.y) / 2; g.computeBoundingBox(); m.userData.raio = g.boundingBox.max.y;
+      }
+      if (/^Beacon/.test(o.name)) beacon.copy(meio);
+      wrap.add(m);
+    });
     return fuelTruckTpl = { wrap, beacon };
   }).catch((e) => { console.warn('[caminhão] GLB não carregou, mantendo o provisório', e); return null; });
 }
