@@ -39,6 +39,7 @@
             then: 'RIGHT_DIRECT',
             fix: 'RU006',
             holdAt: 'RU006',
+            hold: { turn: 'RIGHT', inboundCourseMag: 36.51, legMinutes: 1, minAltitudeFt: 5000 },
           },
         },
         '31': {
@@ -66,6 +67,7 @@
             then: 'RIGHT_DIRECT',
             fix: 'RU001',
             holdAt: 'RU001',
+            hold: { turn: 'LEFT', inboundCourseMag: 214.54, legMinutes: 1, minAltitudeFt: 4300 },
           },
         },
       },
