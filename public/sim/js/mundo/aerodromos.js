@@ -2,7 +2,7 @@
 /* =========================================================================
    AERÓDROMOS
    ========================================================================= */
-/* Aeroporto de Caruaru (SNRU — Oscar Laranjeira): pista 13/31 de 1.803 × 31 m; prédios e modelos 3D do pacote FlyNordeste (assets/snru).
+/* Aeroporto de Caruaru (SNRU — Oscar Laranjeira): pista 13/31 de 1.800 × 30 m (ROTAER); prédios e modelos 3D do pacote FlyNordeste (assets/snru).
    Posições dos objetos já convertidas para o referencial da pista (u ao longo, v à direita) em assets/snru/snru.json. */
 let SNRU = null;   // [objetos, ...GLTF dos 11 modelos] ou null se não carregou
 const airports = [];
