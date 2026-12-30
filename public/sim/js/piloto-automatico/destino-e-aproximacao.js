@@ -54,10 +54,93 @@ function apprEntryPhase(ap, dir, plan, s, x, altFt) {
   if (terrMax(P.pos.x, P.pos.z, ix, iz, 900) + 1000 > plan.plat) return 'IAF';   // relevo no caminho até o IF
   return kind;
 }
+
+/* SNRU: navegação pelos pontos da carta DECEA, sem circuito genérico em T. */
+function apprPublishedPick(ap, requestedDir) {
+  const provider = window.DFS_PUBLISHED_APPROACHES;
+  if (!provider || ap.code !== 'SNRU') return false;
+  let dir = requestedDir;
+  if (!dir) {
+    const head13 = -(wind.x * ap.fx + wind.z * ap.fz) * KT;
+    const head31 = -head13;
+    dir = head13 >= head31 ? 1 : -1;
+  }
+  const runway = dir > 0 ? '13' : '31';
+  const proc = provider.get(ap, runway);
+  if (!proc || !proc.iaf || !proc.iaf.length || !proc.if || !proc.faf || !proc.mapt) {
+    toast('APPR SNRU: procedimento publicado indisponível ou incompleto', 6);
+    return false;
+  }
+  let iaf = proc.iaf[0], best = Infinity;
+  for (const p of proc.iaf) {
+    const d = Math.hypot(p.x - P.pos.x, p.z - P.pos.z);
+    if (d < best) { best = d; iaf = p; }
+  }
+  AP.apprAp = ap; AP.apprDir = dir; AP.apprPublished = proc;
+  AP.apprWpIndex = 0; AP.apprWp = [iaf, proc.if, proc.faf];
+  AP.apprPh = 'IAF'; AP.gsCap = false; AP.apprMin = false;
+  AP.apprVsI = 0; AP.apprSafe = null; AP.apprT = 0; AP.apprTgt = null;
+  AP.apprEntry = Math.round(apAlt() / 100) * 100;
+  AP.apprPlan = { plat: iaf.altitudeFt, sFaf: proc.finalLegNm * NM, sIf: proc.finalLegNm * NM };
+  AP.apprRwy = apprRw(); AP.apprSide = 1; AP.apprOrbit = false; AP.apprFlyBy = false;
+  return true;
+}
+function apprFlyPublished(dt, A) {
+  const proc = A.published, S = apSpec(), managed = AP.appr || AP.vert === 'VNAV';
+  const V = APPR_SPD[curAc] || APPR_SPD.c172;
+  const gsMs = Math.max(20, Math.hypot(P.vel.x, P.vel.z));
+  const bankTo = (course) => clamp(wrapDeg(course - trackMag()) * 1.5, -S.bank, S.bank);
+  const brgTo = (p) => ((Math.atan2(p.x - P.pos.x, -(p.z - P.pos.z)) / DEG) + 360 + MAGVAR) % 360;
+  const levelVs = (target) => clamp((target - apAlt()) * 4, -S.vsAlt, S.vsAlt);
+  let bkT = 0, vsT = 0;
+  if (AP.apprWpIndex < 3) {
+    const wp = AP.apprWp[AP.apprWpIndex];
+    const distance = Math.hypot(wp.x - P.pos.x, wp.z - P.pos.z);
+    bkT = bankTo(brgTo(wp));
+    const constraint = wp.altitudeFt;
+    vsT = managed ? levelVs(constraint) : levelVs(Math.max(apAlt(), constraint));
+    if (distance < 450) {
+      AP.apprWpIndex++;
+      AP.apprVsI = 0;
+      if (AP.apprWpIndex === 1) { AP.apprPh = 'IF'; toast('APPR SNRU: IF publicado alcançado', 4); }
+      else if (AP.apprWpIndex === 2) { AP.apprPh = 'FAF'; apprSpeed(V.fin + 5); toast('APPR SNRU: FAF publicado alcançado', 4); }
+      else { AP.apprPh = 'FINAL'; AP.gsCap = false; toast('APPR SNRU: iniciando segmento final publicado', 4); }
+    }
+    if (managed) apprSpeed(AP.apprWpIndex === 0 ? V.ini : V.fin + 5);
+  } else {
+    const sg = A.xte >= 0 ? 1 : -1;
+    const close = sg * wrapDeg(proc.finalCourseMag - trackMag());
+    const intercept = clamp(Math.atan2(Math.abs(A.xte), Math.max(500, gsMs * 12)) / DEG, 0, 25);
+    bkT = bankTo(proc.finalCourseMag - sg * intercept);
+    const glideAlt = proc.ltpAltitudeFt + Math.max(0, A.d) * Math.tan(proc.glideAngleDeg * DEG) * FT;
+    const stepMin = proc.stepdown && A.d >= proc.stepdown.distanceToThresholdNm * NM ? proc.stepdown.altitudeAtOrAboveFt : 0;
+    const pathAlt = Math.max(glideAlt, stepMin);
+    if (managed) {
+      const err = pathAlt - apAlt();
+      if (!AP.gsCap && A.d <= proc.finalLegNm * NM + 250 && Math.abs(A.xte) < 500 && err >= -250 && err <= 100) {
+        AP.gsCap = true; AP.apprVsI = 0; toast('APPR SNRU: rampa publicada de 3° capturada', 4);
+      }
+      if (AP.gsCap) {
+        AP.apprVsI = clamp(AP.apprVsI + err * 0.25 * dt, -180, 180);
+        vsT = clamp(-gsMs * Math.tan(proc.glideAngleDeg * DEG) * FPM + err * 4 + AP.apprVsI, -S.vs, 250);
+      } else vsT = levelVs(Math.max(proc.faf.altitudeFt, pathAlt));
+      const da = proc.minima && proc.minima.lnavVnavDaFt;
+      if (da && apAlt() <= da + 20 && A.d > 0) {
+        vsT = Math.max(0, vsT);
+        if (!AP.apprMin) { AP.apprMin = true; toast('MÍNIMOS publicados SNRU: mantenha ou execute arremetida; não desça sem referência visual', 7); }
+      }
+    } else vsT = levelVs(Math.max(proc.faf.altitudeFt, pathAlt));
+    if (A.d < 0) { vsT = 0; }
+  }
+  return { bkT, vsT };
+}
+
 function apprPick(dest) {
   const D = navDest(); let ap = dest || (D && D.ap);
   if (!ap) { let bd = 40000; for (const a of airports) { const d = Math.hypot(a.x - P.pos.x, a.z - P.pos.z); if (d < bd) { bd = d; ap = a; } } }
   if (!ap) { toast('APPR: nenhum aeroporto por perto (40 km)'); return false; }
+  const requested = D && D.ap === ap && D.N.rwy ? (D.N.rwy === ap.numA ? 1 : D.N.rwy === ap.numB ? -1 : 0) : 0;
+  if (ap.code === 'SNRU') return apprPublishedPick(ap, requested);
   // cabeceira em uso: contra o vento e com a final livre de relevo; com vento calmo, a que exige menos voo
   const want = D && D.ap === ap && D.N.rwy ? (D.N.rwy === ap.numA ? 1 : D.N.rwy === ap.numB ? -1 : 0) : 0;   // cabeceira escolhida no plano de voo
   const opt = [1, -1].map((dir) => {
@@ -84,7 +167,7 @@ function apprPick(dest) {
 function apprGeo() {   // d = distância até a cabeceira (m), xte = desvio do eixo da pista (m, + = direita), crs = rumo magnético da final
   const ap = AP.apprAp; if (!ap) return null;
   const [u, v] = localUV(ap, P.pos.x, P.pos.z), dir = AP.apprDir;
-  return { ap, d: -ap.len / 2 - dir * u, xte: dir * v, crs: apprCrs(ap, dir), elevFt: ap.elev * FT };
+  return { ap, d: -ap.len / 2 - dir * u, xte: dir * v, crs: apprCrs(ap, dir), elevFt: ap.elev * FT, published: AP.apprPublished || null };
 }
 const apprRw = () => AP.apprDir > 0 ? AP.apprAp.numA : AP.apprAp.numB;
 function apprSpeed(kt) { const S = apSpec(); if (AP.apprSpd && (AP.apprTgt !== kt || AP.apprMin !== S.spdMin)) { AP.apprTgt = kt; AP.apprMin = S.spdMin; AP.iasSel = clamp(kt, S.spdMin, S.spdMax); } }
@@ -93,6 +176,7 @@ function apGoAround(why) {   // arremetida: potência máxima, sobe no rumo da p
   toast(`ARREMETIDA: ${why}`, 5);
 }
 function apprFly(dt, A) {   // sequencia os segmentos e devolve rolamento e razão vertical desejados
+  if (A.published) return apprFlyPublished(dt, A);
   const S = apSpec(), V = APPR_SPD[curAc] || APPR_SPD.c172, plan = AP.apprPlan, ap = A.ap, dir = AP.apprDir;
   const alt = apAlt(), agl = alt - A.elevFt - (AC.gearH || 0) * FT, armed = AP.appr, managed = armed || AP.vert === 'VNAV', gsMs = Math.max(20, Math.hypot(P.vel.x, P.vel.z));
   const bkLim = clamp(Math.atan(gsMs * APPR_RATE * DEG / G) / DEG, 10, S.bank);   // curva-padrão: C172 ≈ 14°, turboélice ≈ 18°
