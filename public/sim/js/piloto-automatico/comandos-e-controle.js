@@ -109,12 +109,12 @@ function apStep(dt, inp, raw) {
   inp.pitch = clamp(0.05 * (thT - th) - 0.07 * q, -0.5, 0.5);
   P.trim = clamp(P.trim + clamp((thT - th) * 0.01 - q * 0.02, -0.05, 0.05) * dt, -1, 1);   // compensador automático segura a atitude
 }
-const apprLbl = () => ({ IAF: 'APPR IAF', BASE: 'APPR BASE', FINAL: AP.gsCap ? 'LOC GS' : 'LOC ALT', GA: 'ARREMETIDA' })[AP.apprPh];
+const apprLbl = () => ({ IAF: 'APPR IAF', IF: 'APPR IF', FAF: 'APPR FAF', BASE: 'APPR BASE', FINAL: AP.gsCap ? 'LOC GS' : 'LOC ALT', GA: 'ARREMETIDA' })[AP.apprPh];
 const apUi = () => ({ apOn: AP.on, apSPD: AP.spd, apHDG: AP.on && !AP.appr && AP.lat === 'HDG', apLNAV: AP.on && !AP.appr && AP.lat === 'LNAV', apALT: AP.on && !AP.appr && AP.vert === 'ALT', apVS: AP.on && !AP.appr && AP.vert === 'VS', apVNAV: AP.on && !AP.appr && AP.vert === 'VNAV', apFLC: AP.on && AP.vert === 'FLC', apAPPR: AP.on && AP.appr, apYD: autoRudder,
   apR: AP.on ? (AP.appr ? apprLbl() : AP.lat + ' ' + AP.vert) : (AP.spd ? 'SPD' : 'OFF'),
   apS: (AP.on ? (AP.appr ? apprLbl() : AP.lat + ' ' + AP.vert) : 'OFF') + (AP.spd ? ' · SPD' : ''),
   apHdgSel: AP.hdgSel < 0 ? '---' : pad3(AP.hdgSel) + '°', apAltSel: (AP.altSel || '---') + (AP.altSel ? ' ft' : ''), apVsSel: (AP.vsSel > 0 ? '+' : '') + AP.vsSel + ' fpm',
-  apSpdSel: (AP.spd ? AP.iasSel : Math.round(P.ias * KT)) + ' kt', apApprS: !(AP.on && AP.appr) ? 'OFF' : AP.gsCap ? 'GS' : { IAF: 'IAF', BASE: 'IF', FINAL: 'LOC', GA: 'G/A' }[AP.apprPh],
+  apSpdSel: (AP.spd ? AP.iasSel : Math.round(P.ias * KT)) + ' kt', apApprS: !(AP.on && AP.appr) ? 'OFF' : AP.gsCap ? 'GS' : { IAF: 'IAF', IF: 'IF', FAF: 'FAF', BASE: 'IF', FINAL: 'LOC', GA: 'G/A' }[AP.apprPh],
   apHdgV: AP.hdgSel < 0 ? Math.round(headingMag()) % 360 : AP.hdgSel, apAltV: AP.altSel || Math.round(apAlt() / 100) * 100, apVsV: AP.vsSel, apSpdV: AP.spd ? AP.iasSel : Math.round(P.ias * KT), apSpdMin: apSpec().spdMin, apSpdMax: apSpec().spdMax, apVsMax: apSpec().vs, acId: curAc });
 { const ui0 = window.DFS_UI; window.DFS_UI = () => Object.assign(ui0(), apUi()); }
 window.DFS_ACT.ap = apCmd;
