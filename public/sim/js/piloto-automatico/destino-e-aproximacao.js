@@ -98,18 +98,21 @@ function apprFlyPublished(dt, A) {
     const missed = proc.missed || {};
     const targetFix = proc.iaf.find(p => p.id === missed.fix);
     if (AP.apprGaStage === 'CLIMB') {
+      // A carta manda manter o curso inicial até cruzar 3500 ft; depois,
+      // seguir direto ao MAHF enquanto continua a subida para 5000/4300 ft.
       bkT = bankTo(missed.maintainCourseMag);
       vsT = levelVs(missed.climbToFt);
-      if (apAlt() >= missed.climbToFt - 50) {
+      const turnAltitude = Number.isFinite(missed.untilAltitudeFt) ? missed.untilAltitudeFt : missed.climbToFt;
+      if (apAlt() >= turnAltitude - 20) {
         AP.apprGaStage = targetFix ? 'DIRECT' : 'COMPLETE';
-        toast(targetFix ? `ARREMETIDA: altitude atingida · direto ${missed.fix}` : 'ARREMETIDA: altitude publicada atingida', 5);
+        toast(targetFix ? `ARREMETIDA: ${turnAltitude} ft · curva à direita direto ${missed.fix}; continuar subida para ${missed.climbToFt} ft` : 'ARREMETIDA: altitude de curva publicada atingida', 5);
       }
     } else if (AP.apprGaStage === 'DIRECT' && targetFix) {
       bkT = bankTo(brgTo(targetFix));
       vsT = levelVs(missed.climbToFt);
       if (Math.hypot(targetFix.x - P.pos.x, targetFix.z - P.pos.z) < 700) {
         AP.apprGaStage = 'COMPLETE';
-        toast(`ARREMETIDA: ${missed.fix} alcançado · procedimento publicado concluído; aguarde instrução para a espera`, 8);
+        toast(`ARREMETIDA: ${missed.fix} alcançado · subida para ${missed.climbToFt} ft; aguarde instrução para a espera`, 8);
       }
     } else {
       bkT = bankTo(missed.maintainCourseMag);
