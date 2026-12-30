@@ -54,10 +54,18 @@
   }
 
   const yf = () => new Promise((r) => setTimeout(r, 0));   // devolve o quadro ao simulador entre fatias de trabalho
-  async function getImg(url) { const r = await fetch(url); if (!r.ok) throw new Error(url + ' (' + r.status + ')'); return createImageBitmap(await r.blob()); }
+  async function getImg(url) {
+    let lastError;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try { const r = await fetch(url, { cache: 'force-cache' }); if (!r.ok) throw new Error(url + ' (' + r.status + ')'); return await createImageBitmap(await r.blob()); }
+      catch (e) { lastError = e; if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 350 * (attempt + 1))); }
+    }
+    throw lastError || new Error('Falha ao carregar imagem: ' + url);
+  }
   async function pool(jobs, size, onStep) {
-    let i = 0, done = 0;
-    await Promise.all(Array.from({ length: size }, async () => { while (i < jobs.length) { const j = jobs[i++]; await j().catch(() => null); onStep && onStep(++done / jobs.length); } }));
+    let i = 0, done = 0, failed = 0;
+    await Promise.all(Array.from({ length: size }, async () => { while (i < jobs.length) { const j = jobs[i++]; try { await j(); } catch (e) { failed++; } onStep && onStep(++done / jobs.length); } }));
+    return { failed, total: jobs.length };
   }
 
   async function region(code, prog) {
@@ -79,7 +87,8 @@
       const d = g.getImageData(0, 0, 256, 256).data;
       for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) { const o = (y * 256 + x) * 4; mos[((ty - ty0) * 256 + y) * mw + (tx - tx0) * 256 + x] = d[o] * 256 + d[o + 1] + d[o + 2] / 256 - 32768; }
     });
-    await pool(jobs, 8, (f) => prog(0.05 + f * 0.35, 'Baixando relevo…'));
+    const demLoad = await pool(jobs, 8, (f) => prog(0.05 + f * 0.35, 'Baixando relevo…'));
+    if (demLoad.failed) throw new Error(`Relevo incompleto: ${demLoad.failed}/${demLoad.total} tiles DEM falharam. A região não será ativada para evitar terreno falso sobre o mar.`);
     const at = (ix, iy) => mos[clamp(iy, 0, mh - 1) * mw + clamp(ix, 0, mw - 1)];
     const H = new Float32Array(N * N); let lo = 1e9, hi = -1e9;
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { if (!i && !(j & 31)) await yf();
@@ -102,7 +111,8 @@
       cg.drawImage(bmp, ((tx * 256 - cxs) / ks + HALF) / WORLD * TEX, ((ty * 256 - cys) / ks + HALF) / WORLD * TEX, 256 / ks / WORLD * TEX + 0.6, 256 / ks / WORLD * TEX + 0.6);
     });
     void hs; void sc;
-    await pool(sj, 8, (f) => prog(0.4 + f * 0.45, 'Baixando imagem de satélite…'));
+    const satLoad = await pool(sj, 8, (f) => prog(0.4 + f * 0.45, 'Baixando imagem de satélite…'));
+    if (satLoad.failed) console.warn(`[região] ${satLoad.failed}/${satLoad.total} tiles de satélite indisponíveis; o relevo DEM foi validado e será mantido.`);
 
     // ---- mata (heurística: verde escuro na imagem) → canal B do relevo ----
     prog(0.88, 'Montando o terreno…');
