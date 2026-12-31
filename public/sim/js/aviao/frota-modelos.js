@@ -1,20 +1,22 @@
 'use strict';
 /* =========================================================================
    AVIÃO — montagem genérica dos modelos da frota (boot/frota-dados.js)
-   Os GLBs da frota usam coordenadas DFS; o ATR72 original usa X longitudinal,
-   Y lateral e Z vertical. Esta matriz leva (X,Y,Z) para (Y,Z,X) do DFS.
+   AC3D/FlightGear: X longitudinal (positivo para trás), Y vertical e Z lateral
+   (positivo para a esquerda). DFS: X lateral (positivo para a direita),
+   Y vertical e Z longitudinal (positivo para trás).
+   Conversão correta: DFS X = -AC3D Z; DFS Y = AC3D Y; DFS Z = AC3D X.
    ========================================================================= */
 const ATR_SOURCE_TO_DFS = new THREE.Matrix4().set(
-  0, 1, 0, 0,
-  0, 0, 1, 0,
-  1, 0, 0, 0,
-  0, 0, 0, 1
+  0, 0, -1, 0,
+  0, 1,  0, 0,
+  1, 0,  0, 0,
+  0, 0,  0, 1
 );
 function setupFleet(id, gltf) {
   const data = window.DFS_FLEET[id], g = data.geo, model = gltf.scene;
   const V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
   shrinkTextures(model, qual === 'high' ? 4096 : QUAL[qual].tex);
-  // Exterior e Flight Deck FGMEMBERS compartilham coordenadas AC3D: X longitudinal, Y lateral, Z vertical.
+  // Exterior e Flight Deck FGMEMBERS compartilham coordenadas AC3D; conversão aplicada uma única vez no grupo completo.
   if (id === 'atr72') {
     model.position.set(0, 0, 0);
     model.quaternion.setFromRotationMatrix(ATR_SOURCE_TO_DFS);

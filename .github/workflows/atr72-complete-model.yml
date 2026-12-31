@@ -123,7 +123,7 @@ jobs:
           Cockpit: Models/FlightDeck/flightdeck.ac
           Licença: GPL-3.0
           O exterior e o cockpit foram unidos no mesmo referencial de origem.
-          Conversão de eixos aplicada no DFS: DFS X = origem Y; DFS Y = origem Z; DFS Z = origem X.
+          Conversão de eixos aplicada no DFS: DFS X = -origem Z; DFS Y = origem Y; DFS Z = origem X.
           Nomes das hélices, rodas, trem e superfícies foram mapeados para os módulos de animação do DFS.
           A posição visual final e os sentidos das animações ainda precisam de validação no simulador Android.
           REPORT
