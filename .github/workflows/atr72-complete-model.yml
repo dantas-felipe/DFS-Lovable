@@ -54,11 +54,16 @@ jobs:
           python3 tools/merge_glb.py atr72-exterior.glb atr72-cockpit-source.glb atr72-complete.glb
           test -s atr72-complete.glb
 
+      - name: Compactar texturas duplicadas do modelo completo
+        run: |
+          python3 tools/optimize_glb.py --input atr72-complete.glb --output atr72-complete-optimized.glb --report atr72-complete-optimization.json
+          test -s atr72-complete-optimized.glb
+
       - name: Validar estrutura GLB, texturas e importação
         run: |
           python3 - <<'PY'
           import json, struct
-          path = "atr72-complete.glb"
+          path = "atr72-complete-optimized.glb"
           data = open(path, "rb").read()
           magic, version, total = struct.unpack_from("<4sII", data, 0)
           assert magic == b"glTF" and version == 2 and total == len(data), "Cabeçalho GLB inválido"
@@ -101,10 +106,10 @@ jobs:
 
       - name: Instalar o novo modelo na branch de trabalho
         run: |
-          install -D atr72-complete.glb public/sim/assets/aircraft/atr72-complete.glb
+          install -D atr72-complete-optimized.glb public/sim/assets/aircraft/atr72-complete.glb
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/sim/assets/aircraft/atr72-complete.glb atr72-complete-build.txt
+          git add public/sim/assets/aircraft/atr72-complete.glb atr72-complete-build.txt atr72-complete-optimization.json
           git commit -m "Construir modelo completo do ATR 72 em GLB"
           git push origin "HEAD:${GITHUB_REF_NAME}"
 
@@ -116,6 +121,8 @@ jobs:
             atr72-exterior.glb
             atr72-cockpit-source.glb
             atr72-complete.glb
+            atr72-complete-optimized.glb
+            atr72-complete-optimization.json
             atr72-exterior-source.txt
             atr72-cockpit-source.txt
             atr72-complete-import-check.txt
