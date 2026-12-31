@@ -184,3 +184,4 @@ if __name__ == "__main__":
     parser.add_argument("--report", required=True)
     args = parser.parse_args()
     optimize(args.input, args.output, args.report)
+
