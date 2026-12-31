@@ -49,9 +49,71 @@ def remap_texture_infos(value, offset):
         for child in value:
             remap_texture_infos(child, offset)
 
+def rename_atr_source_nodes(doc):
+    """Give FlightGear AC3D control meshes the prefixes expected by DFS setupFleet()."""
+    nodes = doc.get("nodes", [])
+    meshes = doc.get("meshes", [])
+
+    def set_name(index, name):
+        node = nodes[index]
+        node["name"] = name
+        mesh_index = node.get("mesh")
+        if isinstance(mesh_index, int) and 0 <= mesh_index < len(meshes):
+            meshes[mesh_index]["name"] = name
+
+    exact = {
+        "lgear.wheels": "wheel_L_source",
+        "rgear.wheels": "wheel_R_source",
+        "ngear.wheels": "wheel_N_source",
+        "aileron0": "aileron_L_source",
+        "aileron1": "aileron_R_source",
+        "elevator0": "elevator_L_source",
+        "elevator1": "elevator_R_source",
+        "rudder": "rudder_source",
+        "flap.inner0": "flap_L_inner",
+        "flap.outer0": "flap_L_outer",
+        "flap.inner1": "flap_R_inner",
+        "flap.outer1": "flap_R_outer",
+        "flapb.inner0": "flap2_L_inner",
+        "flapb.outer0": "flap2_L_outer",
+        "flapb.inner1": "flap2_R_inner",
+        "flapb.outer1": "flap2_R_outer",
+    }
+    for index, node in enumerate(nodes):
+        name = node.get("name", "")
+        if name in exact:
+            set_name(index, exact[name])
+        elif name.startswith("lgeardoor"):
+            set_name(index, "gear_L_door_" + name[len("lgeardoor"):].lstrip("."))
+        elif name.startswith("rgeardoor"):
+            set_name(index, "gear_R_door_" + name[len("rgeardoor"):].lstrip("."))
+        elif name.startswith("ngeardr."):
+            set_name(index, "gear_N_door_" + name.split(".", 1)[1])
+        elif name.startswith("lprop") and name[5:].isdigit():
+            set_name(index, "prop1_blade_" + name[5:])
+        elif name.startswith("rprop") and name[5:].isdigit():
+            set_name(index, "prop2_blade_" + name[5:])
+
+    # The source groups contain several unnamed "cylinder" meshes. Include every
+    # mesh in the matching landing-gear hierarchy, while keeping the wheel mesh
+    # in its own animated wheel group.
+    for source_group, side in (("lgear", "L"), ("rgear", "R"), ("ngear", "N")):
+        roots = [i for i, node in enumerate(nodes) if node.get("name") == source_group]
+        for root in roots:
+            stack = list(nodes[root].get("children", []))
+            while stack:
+                index = stack.pop()
+                node = nodes[index]
+                name = node.get("name", "")
+                if "mesh" in node and not name.startswith(("wheel_", "gear_" + side + "_")):
+                    safe = "".join(ch if ch.isalnum() else "_" for ch in name).strip("_") or "part"
+                    set_name(index, f"gear_{side}_part_{index}_{safe}")
+                stack.extend(node.get("children", []))
+
 def merge(base_path, cockpit_path, output_path):
     a, abin = read_glb(base_path)
     b, bbin = read_glb(cockpit_path)
+    rename_atr_source_nodes(a)
     for label, doc in (("exterior", a), ("cockpit", b)):
         if doc.get("buffers") and doc["buffers"][0].get("uri"):
             raise ValueError(f"{label}: buffer externo não permitido")
