@@ -6,6 +6,7 @@ on:
       - feature/atr72-cockpit
     paths:
       - ".github/workflows/atr72-cockpit-conversion.yml"
+      - "tools/optimize_glb.py"
   workflow_dispatch:
 
 permissions:
@@ -13,76 +14,132 @@ permissions:
 
 jobs:
   converter:
-    name: Converter AC3D para GLB (teste isolado)
+    name: Converter, otimizar e validar cockpit ATR72
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 15
     steps:
       - name: Baixar codigo do DFS
         uses: actions/checkout@v4
-
       - name: Instalar Assimp
         run: |
           sudo apt-get update
           sudo apt-get install -y assimp-utils
-
       - name: Baixar fonte ATR72 (commit fixo)
         env:
           SOURCE_COMMIT: 8ad22e6490293b90660bc442cfd110860d18d61a
         run: |
           mkdir -p /tmp/atr72-source
-          curl -L --fail --retry 3 "https://github.com/FGMEMBERS/ATR72/archive/${SOURCE_COMMIT}.tar.gz" -o /tmp/atr72-source.tar.gz
+          curl -L --fail --retry 3 "https://github.com/FGMEMBERS/ATR72/archive/\${SOURCE_COMMIT}.tar.gz" -o /tmp/atr72-source.tar.gz
           tar -xzf /tmp/atr72-source.tar.gz --strip-components=1 -C /tmp/atr72-source
           test -s /tmp/atr72-source/Models/FlightDeck/flightdeck.ac
-
       - name: Inspecionar modelo original
         run: |
           cd /tmp/atr72-source/Models/FlightDeck
           assimp info flightdeck.ac | tee "$GITHUB_WORKSPACE/atr72-flightdeck-source-info.txt"
-
       - name: Converter cockpit para GLB com texturas incorporadas
         run: |
           cd /tmp/atr72-source/Models/FlightDeck
-          timeout 180s assimp export flightdeck.ac "$GITHUB_WORKSPACE/atr72-flightdeck-test.glb" -fglb2 -embtex
-          test -s "$GITHUB_WORKSPACE/atr72-flightdeck-test.glb"
-          test "$(stat -c%s "$GITHUB_WORKSPACE/atr72-flightdeck-test.glb")" -gt 100000
-
-      - name: Validar GLB e texturas incorporadas
+          timeout 180s assimp export flightdeck.ac "$GITHUB_WORKSPACE/atr72-flightdeck-original.glb" -fglb2 -embtex
+          test -s "$GITHUB_WORKSPACE/atr72-flightdeck-original.glb"
+          test "$(stat -c%s "$GITHUB_WORKSPACE/atr72-flightdeck-original.glb")" -gt 100000
+      - name: Validar conversao original
         run: |
           python3 - <<'PY'
           import json, struct
-          path = "atr72-flightdeck-test.glb"
+          path = "atr72-flightdeck-original.glb"
           with open(path, "rb") as f:
               data = f.read()
           magic, version, total = struct.unpack_from("<4sII", data, 0)
           assert magic == b"glTF" and version == 2 and total == len(data), "Cabecalho GLB invalido"
           offset = 12
-          json_chunk = None
+          doc = None
           while offset < len(data):
               size, kind = struct.unpack_from("<I4s", data, offset)
               offset += 8
               chunk = data[offset:offset + size]
               offset += size
               if kind == b"JSON":
-                  json_chunk = json.loads(chunk.decode("utf-8").rstrip(" \\0"))
-          assert json_chunk is not None, "Chunk JSON ausente"
-          images = json_chunk.get("images", [])
-          assert images, "Nenhuma imagem/textura encontrada no GLB"
-          external = [img.get("uri") for img in images if img.get("uri", "").startswith(("http://", "https://")) or (img.get("uri") and not img.get("uri", "").startswith("data:"))]
-          embedded = sum(1 for img in images if "bufferView" in img or img.get("uri", "").startswith("data:"))
-          assert not external, "GLB ainda depende de arquivos externos: " + repr(external)
-          assert embedded == len(images), f"Texturas nao incorporadas: {embedded}/{len(images)}"
-          print(f"GLB valido: {len(json_chunk.get('meshes', []))} meshes, {len(json_chunk.get('materials', []))} materiais, {len(images)} texturas incorporadas.")
+                  doc = json.loads(chunk.decode("utf-8").rstrip(" \0"))
+          assert doc is not None, "Chunk JSON ausente"
+          images = doc.get("images", [])
+          assert images, "Nenhuma textura encontrada"
+          assert all("bufferView" in image for image in images), "Imagem nao incorporada"
+          assert not any("uri" in image for image in images), "Imagem externa encontrada"
+          print(f"Original valido: {len(doc.get('meshes', []))} meshes, {len(doc.get('materials', []))} materiais, {len(images)} imagens.")
           PY
-          assimp info "$GITHUB_WORKSPACE/atr72-flightdeck-test.glb" | tee "$GITHUB_WORKSPACE/atr72-flightdeck-glb-info.txt"
-          grep -E "Meshes:|Materials:|Vertices:" "$GITHUB_WORKSPACE/atr72-flightdeck-glb-info.txt"
-
-      - name: Guardar resultado para inspecao
+      - name: Remover imagens duplicadas e compactar GLB
+        run: |
+          python3 tools/optimize_glb.py \
+            --input atr72-flightdeck-original.glb \
+            --output atr72-flightdeck-optimized.glb \
+            --report atr72-flightdeck-optimization.json
+          test -s atr72-flightdeck-optimized.glb
+      - name: Validar GLB otimizado com Assimp e estrutura glTF
+        run: |
+          python3 - <<'PY'
+          import json, struct
+          path = "atr72-flightdeck-optimized.glb"
+          with open(path, "rb") as f:
+              data = f.read()
+          magic, version, total = struct.unpack_from("<4sII", data, 0)
+          assert magic == b"glTF" and version == 2 and total == len(data), "Cabecalho otimizado invalido"
+          offset = 12
+          doc = None
+          binary_length = None
+          while offset < len(data):
+              size, kind = struct.unpack_from("<I4s", data, offset)
+              offset += 8
+              chunk = data[offset:offset + size]
+              offset += size
+              if kind == b"JSON":
+                  doc = json.loads(chunk.decode("utf-8").rstrip(" \0"))
+              elif kind == b"BIN\0":
+                  binary_length = size
+          assert doc is not None and binary_length is not None, "Chunks GLB ausentes"
+          assert doc["buffers"][0]["byteLength"] <= binary_length, "Buffer excede BIN"
+          assert len(doc.get("images", [])) < 406, "Duplicatas de imagens nao foram removidas"
+          assert all("bufferView" in image for image in doc["images"]), "Imagem externa encontrada"
+          for view in doc.get("bufferViews", []):
+              assert view.get("byteOffset", 0) + view["byteLength"] <= binary_length, "bufferView fora do BIN"
+          for accessor in doc.get("accessors", []):
+              if "bufferView" in accessor:
+                  assert accessor["bufferView"] < len(doc["bufferViews"]), "Accessor com bufferView invalido"
+          print(f"Otimizado valido: {len(doc.get('meshes', []))} meshes, {len(doc.get('materials', []))} materiais, {len(doc.get('images', []))} imagens.")
+          PY
+          assimp info "$GITHUB_WORKSPACE/atr72-flightdeck-optimized.glb" | tee "$GITHUB_WORKSPACE/atr72-flightdeck-optimized-info.txt"
+          grep -E "Meshes:|Materials:|Vertices:|Faces:" "$GITHUB_WORKSPACE/atr72-flightdeck-optimized-info.txt"
+      - name: Inspecionar exterior ATR72 para alinhamento
+        run: |
+          test -s public/sim/assets/aircraft/atr72.glb
+          assimp info public/sim/assets/aircraft/atr72.glb | tee atr72-exterior-info.txt
+          grep -E "Meshes:|Materials:|Vertices:|Faces:|Minimum point|Maximum point|Center point" atr72-exterior-info.txt
+      - name: Registrar referencia inicial de coordenadas
+        run: |
+          cat > atr72-cockpit-coordinate-reference.json <<'JSON'
+          {
+            "source": "FGMEMBERS/ATR72, commit 8ad22e6490293b90660bc442cfd110860d18d61a",
+            "source_axes_to_dfs": {
+              "dfs_x": "-source_z",
+              "dfs_y": "source_y",
+              "dfs_z": "source_x",
+              "threejs_rotation_y_radians": -1.5707963267948966
+            },
+            "dfs_pilot_eye_from_fleet_data": [-0.55, 0.45, -9.6],
+            "source_yoke_pivot_observed": [-10.915599822998047, 0.48280298709869385, 0.5680040121078491],
+            "yoke_pivot_after_axis_mapping": [-0.5680040121078491, 0.48280298709869385, -10.915599822998047],
+            "note": "Axis mapping is a hypothesis supported by the yoke lateral position and the existing DFS pilot-eye coordinates; final placement still requires visual comparison with the exterior."
+          }
+          JSON
+      - name: Guardar resultado otimizado para inspecao
         uses: actions/upload-artifact@v4
         with:
-          name: atr72-flightdeck-conversion-test
+          name: atr72-flightdeck-optimized-test
           path: |
-            atr72-flightdeck-test.glb
+            atr72-flightdeck-optimized.glb
+            atr72-flightdeck-optimization.json
+            atr72-flightdeck-optimized-info.txt
             atr72-flightdeck-source-info.txt
-            atr72-flightdeck-glb-info.txt
+            atr72-exterior-info.txt
+            atr72-cockpit-coordinate-reference.json
           if-no-files-found: error
           retention-days: 7
