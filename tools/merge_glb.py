@@ -101,7 +101,6 @@ def merge(base_path, cockpit_path, output_path):
             sampler["input"] += offsets["accessors"]
             sampler["output"] += offsets["accessors"]
         for channel in animation.get("channels", []):
-            channel["sampler"] += offsets["samplers"]
             target = channel.get("target", {})
             add_offset(target, "node", offsets["nodes"])
     for scene in b.get("scenes", []):
