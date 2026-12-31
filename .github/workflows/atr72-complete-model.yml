@@ -107,8 +107,11 @@ jobs:
           assimp info atr72-complete.glb | tee atr72-complete-import-check.txt
           grep -E "Meshes:|Materials:|Vertices:|Faces:" atr72-complete-import-check.txt
 
+      - name: Instalar jsdom temporário para os testes de interface
+        run: npm install --prefix /tmp/dfs-test-deps --no-save --no-package-lock --ignore-scripts --no-audit --no-fund jsdom@20
+
       - name: Executar testes de física, frota e interface do DFS
-        run: node tools/testes-fisica/run-all.cjs
+        run: NODE_PATH=/tmp/dfs-test-deps/node_modules node tools/testes-fisica/run-all.cjs
 
       - name: Guardar relatório de construção
         run: |
