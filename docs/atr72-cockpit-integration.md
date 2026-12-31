@@ -15,11 +15,13 @@ O antigo exterior separado `atr72.glb` foi retirado do diretório público do si
 
 ## Referencial de coordenadas
 
-Os modelos AC3D de origem usam X longitudinal, Y lateral e Z vertical. O DFS usa X lateral, Y vertical e Z longitudinal. A transformação aplicada ao conjunto completo é:
+O referencial AC3D usado pelo modelo FlightGear é: X longitudinal (positivo para trás), Y vertical e Z lateral (positivo para a esquerda). O DFS usa X lateral (positivo para a direita), Y vertical e Z longitudinal (positivo para trás). A transformação aplicada ao conjunto completo é:
 
-- DFS X = origem Y
-- DFS Y = origem Z
+- DFS X = -origem Z
+- DFS Y = origem Y
 - DFS Z = origem X
+
+A matriz anterior trocava incorretamente os eixos vertical e lateral, fazendo componentes como as asas aparecerem na orientação errada. A correção mantém o eixo vertical Y e inverte o sinal do eixo lateral para preservar esquerda/direita.
 
 A transformação é aplicada uma única vez ao grupo completo, mantendo exterior e cockpit no mesmo referencial. A posição de câmera do piloto no DFS permanece `[-0.55, 0.45, -9.6]`, correspondente ao lado esquerdo da cabine.
 
