@@ -43,12 +43,11 @@ jobs:
           assimp export ATR72-500.ac "$GITHUB_WORKSPACE/atr72-exterior.glb" -fglb2 -embtex
           test -s "$GITHUB_WORKSPACE/atr72-exterior.glb"
 
-      - name: Converter cockpit com texturas incorporadas
+      - name: Reutilizar cockpit já convertido e validado
         run: |
-          cd /tmp/atr72-source/Models/FlightDeck
-          assimp info flightdeck.ac | tee "$GITHUB_WORKSPACE/atr72-cockpit-source.txt"
-          assimp export flightdeck.ac "$GITHUB_WORKSPACE/atr72-cockpit-source.glb" -fglb2 -embtex
-          test -s "$GITHUB_WORKSPACE/atr72-cockpit-source.glb"
+          cp public/sim/assets/aircraft/atr72-cockpit.glb atr72-cockpit-source.glb
+          test -s atr72-cockpit-source.glb
+          assimp info atr72-cockpit-source.glb | tee atr72-cockpit-source.txt
 
       - name: Unir os dois modelos sem deslocar suas coordenadas originais
         run: |
