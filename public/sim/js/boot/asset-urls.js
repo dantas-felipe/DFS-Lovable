@@ -8,5 +8,6 @@ window.DFS_ASSETS = {
   m20m: 'assets/aircraft/m20m.glb',
   phenom100: 'assets/aircraft/phenom100.glb',
   erj145: 'assets/aircraft/erj145.glb',
-  atr72: 'assets/aircraft/atr72.glb'
+  atr72: 'assets/aircraft/atr72.glb',
+  atr72Cockpit: 'assets/aircraft/atr72-cockpit.glb'
 };
