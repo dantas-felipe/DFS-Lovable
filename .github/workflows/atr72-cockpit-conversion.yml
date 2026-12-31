@@ -1,0 +1,62 @@
+name: Testar conversao do cockpit ATR72
+
+on:
+  push:
+    branches:
+      - feature/atr72-cockpit
+    paths:
+      - ".github/workflows/atr72-cockpit-conversion.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  converter:
+    name: Converter AC3D para GLB (teste isolado)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Baixar codigo do DFS
+        uses: actions/checkout@v4
+
+      - name: Instalar Assimp
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y assimp-utils
+
+      - name: Baixar fonte ATR72 (commit fixo)
+        env:
+          SOURCE_COMMIT: 8ad22e6490293b90660bc442cfd110860d18d61a
+        run: |
+          mkdir -p /tmp/atr72-source
+          curl -L --fail --retry 3 "https://github.com/FGMEMBERS/ATR72/archive/${SOURCE_COMMIT}.tar.gz" -o /tmp/atr72-source.tar.gz
+          tar -xzf /tmp/atr72-source.tar.gz --strip-components=1 -C /tmp/atr72-source
+          test -s /tmp/atr72-source/Models/FlightDeck/flightdeck.ac
+
+      - name: Inspecionar modelo original
+        run: |
+          cd /tmp/atr72-source/Models/FlightDeck
+          assimp info flightdeck.ac | tee "$GITHUB_WORKSPACE/atr72-flightdeck-source-info.txt"
+
+      - name: Converter cockpit para GLB
+        run: |
+          cd /tmp/atr72-source/Models/FlightDeck
+          assimp export flightdeck.ac "$GITHUB_WORKSPACE/atr72-flightdeck-test.glb" -fglb2
+          test -s "$GITHUB_WORKSPACE/atr72-flightdeck-test.glb"
+          test "$(stat -c%s "$GITHUB_WORKSPACE/atr72-flightdeck-test.glb")" -gt 100000
+
+      - name: Validar GLB gerado
+        run: |
+          assimp info atr72-flightdeck-test.glb | tee atr72-flightdeck-glb-info.txt
+          grep -E "Meshes:|Materials:|Vertices:" atr72-flightdeck-glb-info.txt
+
+      - name: Guardar resultado para inspecao
+        uses: actions/upload-artifact@v4
+        with:
+          name: atr72-flightdeck-conversion-test
+          path: |
+            atr72-flightdeck-test.glb
+            atr72-flightdeck-source-info.txt
+            atr72-flightdeck-glb-info.txt
+          if-no-files-found: error
+          retention-days: 7
