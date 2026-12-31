@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   converter:
@@ -130,6 +130,32 @@ jobs:
             "note": "Axis mapping is a hypothesis supported by the yoke lateral position and the existing DFS pilot-eye coordinates; final placement still requires visual comparison with the exterior."
           }
           JSON
+      - name: Instalar cockpit otimizado e avisos de licenca na branch de trabalho
+        run: |
+          install -D atr72-flightdeck-optimized.glb public/sim/assets/aircraft/atr72-cockpit.glb
+          cat > public/sim/assets/aircraft/ATR72-COCKPIT-NOTICE.txt <<'NOTICE'
+          ATR 72-500 Flight Deck — DFS
+
+          Original source: FGMEMBERS/ATR72
+          Source commit: 8ad22e6490293b90660bc442cfd110860d18d61a
+          Original file: Models/FlightDeck/flightdeck.ac
+          Original authors credited by the source project: Narendran Muraleedharan, Donald Belcham, Dwayne Gable, Oliver, and camelon.
+          License: GNU General Public License version 3 (GPL-3.0-or-later).
+          This GLB is a converted and optimized redistribution of the original Flight Deck model.
+          Geometry and unique textures are retained; duplicate embedded images were removed and binary data was compacted.
+          Coordinate alignment for DFS is applied at runtime by the simulator.
+          The complete GPL-3.0 license text is provided in GPL-3.0.txt in this directory.
+          NOTICE
+          curl -L --fail --retry 3 https://www.gnu.org/licenses/gpl-3.0.txt -o public/sim/assets/aircraft/GPL-3.0.txt
+          test -s public/sim/assets/aircraft/atr72-cockpit.glb
+          test "$(stat -c%s public/sim/assets/aircraft/atr72-cockpit.glb)" -gt 1000000
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/sim/assets/aircraft/atr72-cockpit.glb public/sim/assets/aircraft/ATR72-COCKPIT-NOTICE.txt public/sim/assets/aircraft/GPL-3.0.txt
+          if ! git diff --cached --quiet; then
+            git commit -m "Adicionar cockpit otimizado do ATR 72-500"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
       - name: Guardar resultado otimizado para inspecao
         uses: actions/upload-artifact@v4
         with:
