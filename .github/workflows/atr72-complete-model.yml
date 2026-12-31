@@ -43,9 +43,13 @@ jobs:
           assimp export ATR72-500.ac "$GITHUB_WORKSPACE/atr72-exterior.glb" -fglb2 -embtex
           test -s "$GITHUB_WORKSPACE/atr72-exterior.glb"
 
-      - name: Reutilizar cockpit já convertido e validado
+      - name: Reutilizar cockpit convertido e versionado como fonte
         run: |
-          cp public/sim/assets/aircraft/atr72-cockpit.glb atr72-cockpit-source.glb
+          if [ -s tools/source-assets/atr72-flightdeck.glb ]; then
+            cp tools/source-assets/atr72-flightdeck.glb atr72-cockpit-source.glb
+          else
+            cp public/sim/assets/aircraft/atr72-cockpit.glb atr72-cockpit-source.glb
+          fi
           test -s atr72-cockpit-source.glb
           assimp info atr72-cockpit-source.glb | tee atr72-cockpit-source.txt
 
@@ -107,10 +111,15 @@ jobs:
       - name: Instalar o novo modelo na branch de trabalho
         run: |
           install -D atr72-complete-optimized.glb public/sim/assets/aircraft/atr72-complete.glb
+          mkdir -p tools/source-assets
+          if [ -s public/sim/assets/aircraft/atr72-cockpit.glb ] && [ ! -s tools/source-assets/atr72-flightdeck.glb ]; then
+            git mv public/sim/assets/aircraft/atr72-cockpit.glb tools/source-assets/atr72-flightdeck.glb
+          fi
+          git rm -f public/sim/assets/aircraft/atr72.glb || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/sim/assets/aircraft/atr72-complete.glb atr72-complete-build.txt atr72-complete-optimization.json
-          git commit -m "Construir modelo completo do ATR 72 em GLB"
+          git add public/sim/assets/aircraft/atr72-complete.glb atr72-complete-build.txt atr72-complete-optimization.json tools/source-assets/atr72-flightdeck.glb
+          git commit -m "Substituir ATR antigo pelo modelo completo"
           git push origin "HEAD:${GITHUB_REF_NAME}"
 
       - name: Publicar artefatos de auditoria
