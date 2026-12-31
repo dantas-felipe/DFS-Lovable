@@ -60,6 +60,29 @@ function updateSky(force = false) {
 window.DFS_CHASE = () => chaseDist * (AV.chaseK || 1);   // aviões maiores: câmera externa mais afastada
 const menuCam = { span: 0 };   // >0 enquadra uma aeronave dessa envergadura (tela de seleção)
 const camDir = new THREE.Vector3(0, 0, -1), _camUp = new THREE.Vector3(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
+const atrEyeTune = new THREE.Vector3();
+window.DFS_ATR72_CAMERA = {
+  adjust(axis, delta) {
+    if (window.DFS_CURRENT_AIRCRAFT !== 'atr72' || camMode !== 'cockpit') return;
+    if (!['x', 'y', 'z'].includes(axis) || !Number.isFinite(delta)) return;
+    const limits = { x: 0.9, y: 0.55, z: 0.9 };
+    atrEyeTune[axis] = clamp(atrEyeTune[axis] + delta, -limits[axis], limits[axis]);
+    if (typeof toast === 'function') toast('Cabine ATR · ' + axis.toUpperCase() + ': ' + atrEyeTune[axis].toFixed(2) + ' m');
+  },
+  zoom(delta) {
+    if (window.DFS_CURRENT_AIRCRAFT !== 'atr72' || camMode !== 'cockpit') return;
+    camera.fov = clamp(camera.fov + delta, 30, 90);
+    camera.updateProjectionMatrix();
+    if (typeof toast === 'function') toast('Zoom da cabine: ' + Math.round((72 / camera.fov) * 100) + '%');
+  },
+  reset() {
+    if (window.DFS_CURRENT_AIRCRAFT !== 'atr72') return;
+    atrEyeTune.set(0, 0, 0);
+    camera.fov = 72;
+    camera.updateProjectionMatrix();
+    if (typeof toast === 'function') toast('Câmera do ATR: posição e zoom reiniciados');
+  }
+};
 function updateCamera(dt, t) {
   if (state === 'menu' || state === 'loading') {
     const a = t * 0.1;
@@ -78,7 +101,9 @@ function updateCamera(dt, t) {
   }
   if (camMode === 'cockpit') {
     // cabeça do piloto: sacode um pouco com as acelerações
-    _v1.copy(AV.pts.eye).add(_v2.set(0, clamp((P.nz - 1) * -0.012, -0.04, 0.04), 0));
+    _v1.copy(AV.pts.eye);
+    if (window.DFS_CURRENT_AIRCRAFT === 'atr72') _v1.add(atrEyeTune);
+    _v1.add(_v2.set(0, clamp((P.nz - 1) * -0.012, -0.04, 0.04), 0));
     camera.position.copy(_v1.applyQuaternion(P.q).add(P.pos));
     _e.set(look.pitch - 0.05, look.yaw, 0, 'YXZ'); _q.setFromEuler(_e);
     camera.quaternion.copy(P.q).multiply(_q);
