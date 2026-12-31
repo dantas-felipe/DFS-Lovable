@@ -33,28 +33,37 @@ async function ensureAircraft(id, onProgress) {   // baixa e monta um modelo sob
   try {
     def.setup(gltf);
     if (id === 'atr72' && window.DFS_ASSETS.atr72Cockpit) {
-      const cockpitGltf = await loader.loadAsync(window.DFS_ASSETS.atr72Cockpit, (e) => {
-        if (e.total && onProgress) onProgress(0.65 + e.loaded / e.total * 0.35);
-      });
-      const cockpit = cockpitGltf.scene;
-      cockpit.name = 'ATR72FlightDeck';
-      cockpit.rotation.y = -Math.PI / 2;
-      shrinkTextures(cockpit, qual === 'high' ? 4096 : QUAL[qual].tex);
-      cockpit.traverse((o) => {
-        if (!o.isMesh) return;
-        o.castShadow = false;
-        o.receiveShadow = false;
-        o.frustumCulled = true;
-        for (const m of [].concat(o.material || [])) {
-          for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap']) {
-            if (m[k]) m[k].anisotropy = MAX_ANISO;
+      try {
+        const cockpitGltf = await loader.loadAsync(window.DFS_ASSETS.atr72Cockpit, (e) => {
+          if (e.total && onProgress) onProgress(0.65 + e.loaded / e.total * 0.35);
+        });
+        const cockpit = cockpitGltf.scene;
+        cockpit.name = 'ATR72FlightDeck';
+        // Flightdeck source: X aponta para trás e Z para a direita.
+        // Rotação -90° em Y converte para os eixos do DFS (nariz em -Z).
+        cockpit.rotation.y = -Math.PI / 2;
+        shrinkTextures(cockpit, qual === 'high' ? 4096 : QUAL[qual].tex);
+        cockpit.traverse((o) => {
+          if (!o.isMesh) return;
+          o.castShadow = false;
+          o.receiveShadow = false;
+          o.frustumCulled = true;
+          for (const m of [].concat(o.material || [])) {
+            for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap']) {
+              if (m[k]) m[k].anisotropy = MAX_ANISO;
+            }
           }
-        }
-      });
-      AV.root.add(cockpit);
-      AV.root.updateMatrixWorld(true);
-      AV.cockpitModel = cockpit;
-      AV.noCockpit = false;
+        });
+        AV.root.add(cockpit);
+        AV.root.updateMatrixWorld(true);
+        AV.cockpitModel = cockpit;
+        AV.noCockpit = false;
+      } catch (cockpitError) {
+        // O cockpit é um complemento: uma falha nele nunca deve impedir o ATR exterior de carregar.
+        AV.cockpitModel = null;
+        AV.noCockpit = true;
+        console.warn('DFS: não foi possível carregar o cockpit 3D do ATR72; mantendo o exterior.', cockpitError);
+      }
     }
   } catch (err) {
     scene.remove(AV.root);
