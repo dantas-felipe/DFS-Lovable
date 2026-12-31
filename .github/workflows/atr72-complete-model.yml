@@ -85,6 +85,18 @@ jobs:
           assert len(doc.get("images", [])) > 0, "Texturas ausentes"
           assert all("bufferView" in image and "uri" not in image for image in doc["images"]), "Textura não incorporada"
           assert len(doc.get("scenes", [])) > 0 and len(doc["scenes"][0].get("nodes", [])) >= 2, "Raízes de exterior/cockpit não foram unidas"
+          names = {node.get("name", "") for node in doc.get("nodes", [])}
+          assert any(name.startswith("prop1_blade_") for name in names), "Hélice esquerda sem nomes de animação"
+          assert any(name.startswith("prop2_blade_") for name in names), "Hélice direita sem nomes de animação"
+          assert any(name.startswith("wheel_L_") for name in names), "Roda esquerda sem nome de animação"
+          assert any(name.startswith("wheel_R_") for name in names), "Roda direita sem nome de animação"
+          assert any(name.startswith("wheel_N_") for name in names), "Roda do nariz sem nome de animação"
+          assert any(name.startswith("gear_L_") for name in names), "Trem esquerdo sem nomes de animação"
+          assert any(name.startswith("gear_R_") for name in names), "Trem direito sem nomes de animação"
+          assert any(name.startswith("aileron_L_") for name in names), "Aileron esquerdo ausente"
+          assert any(name.startswith("aileron_R_") for name in names), "Aileron direito ausente"
+          assert any(name.startswith("flap2_L_") for name in names), "Flap auxiliar esquerdo ausente"
+          assert any("yoke" in name.lower() for name in names), "Manches do cockpit não encontrados"
           for view in doc.get("bufferViews", []):
               assert view.get("byteOffset", 0) + view["byteLength"] <= len(binary), "bufferView fora do BIN"
           for accessor in doc.get("accessors", []):
@@ -104,8 +116,10 @@ jobs:
           Exterior: Models/ATR72-500.ac
           Cockpit: Models/FlightDeck/flightdeck.ac
           Licença: GPL-3.0
-          O exterior e o cockpit foram convertidos separadamente e unidos sem alterar as coordenadas locais dos modelos.
-          A orientação e a compatibilidade com a física do DFS ainda precisam de validação visual no simulador.
+          O exterior e o cockpit foram unidos no mesmo referencial de origem.
+          Conversão de eixos aplicada no DFS: DFS X = origem Y; DFS Y = origem Z; DFS Z = origem X.
+          Nomes das hélices, rodas, trem e superfícies foram mapeados para os módulos de animação do DFS.
+          A posição visual final e os sentidos das animações ainda precisam de validação no simulador Android.
           REPORT
 
       - name: Instalar o novo modelo na branch de trabalho
