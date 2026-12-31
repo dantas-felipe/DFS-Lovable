@@ -15,6 +15,7 @@ jobs:
   converter:
     name: Converter AC3D para GLB (teste isolado)
     runs-on: ubuntu-24.04
+    timeout-minutes: 12
     steps:
       - name: Baixar codigo do DFS
         uses: actions/checkout@v4
@@ -41,7 +42,7 @@ jobs:
       - name: Converter cockpit para GLB com texturas incorporadas
         run: |
           cd /tmp/atr72-source/Models/FlightDeck
-          assimp export flightdeck.ac "$GITHUB_WORKSPACE/atr72-flightdeck-test.glb" -fglb2 -embtex
+          timeout 180s assimp export flightdeck.ac "$GITHUB_WORKSPACE/atr72-flightdeck-test.glb" -fglb2 -embtex
           test -s "$GITHUB_WORKSPACE/atr72-flightdeck-test.glb"
           test "$(stat -c%s "$GITHUB_WORKSPACE/atr72-flightdeck-test.glb")" -gt 100000
 
