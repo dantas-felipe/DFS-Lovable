@@ -107,6 +107,9 @@ jobs:
           assimp info atr72-complete.glb | tee atr72-complete-import-check.txt
           grep -E "Meshes:|Materials:|Vertices:|Faces:" atr72-complete-import-check.txt
 
+      - name: Executar testes de física, frota e interface do DFS
+        run: node tools/testes-fisica/run-all.cjs
+
       - name: Guardar relatório de construção
         run: |
           cat > atr72-complete-build.txt <<'REPORT'
