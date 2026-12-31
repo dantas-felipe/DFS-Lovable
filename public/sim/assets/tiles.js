@@ -8,6 +8,7 @@
 (function () {
   'use strict';
   const CIRC = 40075016.686, RAD = Math.PI / 180;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const cfg = {
     url: (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`,
     attribution: 'Imagens © Esri, Maxar, Earthstar Geographics',
@@ -206,14 +207,13 @@
     if ((S.apT -= dt) <= 0) { S.apT = 1; updateAirports(cam); }
     const off = !!S.offlineUntil, sp = Math.hypot(vel.x, vel.z);
     for (const L of S.layers) {
-      const want = agl < L.agl * (L.active ? 1.15 : 1);
+      // janela pequena demais para a velocidade não chega a carregar: fica desligada e poupa o aparelho
+      const want = agl < L.agl * (L.active ? 1.15 : 1) && sp * (L.active ? 15 : 18) < L.S;
       L.active = want;
       if (want && !off && !L.building && (!L.retryAt || now > L.retryAt)) {
-        const lim = 0.17 * L.S;
-        if (!L.ready || Math.abs(cam.x - L.cx) > lim || Math.abs(cam.z - L.cz) > lim) {   // novo centro um pouco à frente do voo
-          const ah = sp > 5 ? 0.12 * L.S / sp : 0;
-          startBuild(L, cam.x + vel.x * ah, cam.z + vel.z * ah);
-        }
+        // centro adiantado no sentido do voo (6 s, entre 12% e 28% da janela)
+        const ah = sp > 5 ? clamp(sp * 6, 0.12 * L.S, 0.28 * L.S) / sp : 0, px = cam.x + vel.x * ah, pz = cam.z + vel.z * ah, lim = 0.17 * L.S;
+        if (!L.ready || Math.abs(px - L.cx) > lim || Math.abs(pz - L.cz) > lim) startBuild(L, px, pz);
       }
       const tgt = want && L.ready ? 1 : 0; L.fade += (tgt - L.fade) * Math.min(1, dt * 2.5);
       S.uni['uO' + L.slot].value = L.fade < 0.002 ? 0 : L.fade;
