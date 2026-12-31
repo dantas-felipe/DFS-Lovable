@@ -7,6 +7,9 @@ on:
     paths:
       - ".github/workflows/atr72-cockpit-conversion.yml"
       - "tools/optimize_glb.py"
+      - "public/sim/js/aviao/frota.js"
+      - "public/sim/js/boot/asset-urls.js"
+      - "public/sim/js/boot/frota-dados.js"
   workflow_dispatch:
 
 permissions:
@@ -20,6 +23,11 @@ jobs:
     steps:
       - name: Baixar codigo do DFS
         uses: actions/checkout@v4
+      - name: Verificar sintaxe dos modulos JavaScript alterados
+        run: |
+          node --check public/sim/js/aviao/frota.js
+          node --check public/sim/js/boot/asset-urls.js
+          node --check public/sim/js/boot/frota-dados.js
       - name: Instalar Assimp
         run: |
           sudo apt-get update
