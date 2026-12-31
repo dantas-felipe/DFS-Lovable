@@ -146,14 +146,65 @@ function collect(cx, cz, s, level, cam, out, missing) {
   missing.push([cx, cz, s, level]);
   return false;
 }
+// horizonte: continua o chão 45 km além da borda do mapa (uma única malha, mesmo material do terreno)
+let tHorizon = null, tHorizonSig = '';
+function updateHorizon() {
+  if (!terrainMat) return;
+  const sig = `${W.size}|${Math.round(heightAt(HALF - 2, 0))}|${Math.round(heightAt(0, HALF - 2))}|${W.origin ? W.origin.lat : ''}|${terrainMat.uuid}`;
+  if (sig === tHorizonSig) return;
+  tHorizonSig = sig;
+  if (tHorizon) { scene.remove(tHorizon); tHorizon.geometry.dispose(); }
+  const E = HALF, OUT = [1000, 2500, 5000, 8000, 12000, 18000, 26000, 34000, W.size, 45000].filter((d, i, a) => d <= 45000 && a.indexOf(d) === i).sort((a, b) => a - b);
+  const xs = [...OUT.map((d) => -E - d).reverse(), ...Array.from({ length: 81 }, (_, i) => -E + i * W.size / 80), ...OUT.map((d) => E + d)];
+  const n = xs.length, pos = [], uv = [], idx = [];
+  let base = 0; for (let i = 0; i <= 80; i++) base += heightAt(-E + 2 + i * (W.size - 4) / 80, -E + 2) + heightAt(-E + 2 + i * (W.size - 4) / 80, E - 2); base /= 162;
+  const mirror = (a) => { const m = (((a + E) % (2 * W.size)) + 2 * W.size) % (2 * W.size); return (m > W.size ? 2 * W.size - m : m) / W.size; };
+  for (const z of xs) for (const x of xs) {
+    const cx = clamp(x, -E + 2, E - 2), cz = clamp(z, -E + 2, E - 2), d = Math.hypot(x - cx, z - cz);
+    pos.push(x, lerp(heightAt(cx, cz), base, clamp(d / 8000, 0, 1)) - (d > 3 ? 2 : 0) - (Math.max(Math.abs(x), Math.abs(z)) < E - 1 ? 60 : 0), z);
+    uv.push(mirror(x), 1 - mirror(z));
+  }
+  for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) {
+    const k = E - W.size / 80 - 1;   // uma faixa passa por baixo da borda e tapa as frestas
+    if (xs[i] >= -k && xs[i + 1] <= k && xs[j] >= -k && xs[j + 1] <= k) continue;
+    const a = j * n + i, b = a + n;
+    idx.push(a, b, a + 1, b, b + 1, a + 1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  g.computeVertexNormals();
+  tHorizon = new THREE.Mesh(g, terrainMat); tHorizon.matrixAutoUpdate = false; scene.add(tHorizon);
+}
+// velocidade da câmera, para carregar o terreno à frente do voo
+const tPrev = { x: 0, z: 0, t: 0, vx: 0, vz: 0 };
+function trackSpeed(cam) {
+  const now = performance.now(), dt = (now - tPrev.t) / 1000;
+  if (dt > 0 && dt < 0.5) {
+    let vx = (cam.x - tPrev.x) / dt, vz = (cam.z - tPrev.z) / dt;
+    if (Math.hypot(vx, vz) > 700) vx = vz = 0;   // troca de câmera ou salto
+    tPrev.vx += (vx - tPrev.vx) * 0.15; tPrev.vz += (vz - tPrev.vz) * 0.15;
+  } else tPrev.vx = tPrev.vz = 0;
+  tPrev.x = cam.x; tPrev.z = cam.z; tPrev.t = now;
+  return Math.hypot(tPrev.vx, tPrev.vz);
+}
 function updateTerrain(cam, budgetMs = 5) {
   tFrame++;
+  updateHorizon();
+  const speed = trackSpeed(cam);
   const out = [], missing = [];
   const root = W.size;
   // a raiz fica sempre pronta
   for (const m of [ensureNode(0, 0, root)]) void m;
   collect(0, 0, root, 0, cam, out, missing);
   missing.sort((a, b) => Math.hypot(a[0] - cam.x, a[1] - cam.z) / a[2] - Math.hypot(b[0] - cam.x, b[1] - cam.z) / b[2]);
+  if (speed > 70) {   // voo rápido: prepara também o que estará à frente em 5 e 10 s
+    for (const sec of [5, 10]) {
+      const ahead = [];
+      collect(0, 0, root, 0, { x: cam.x + tPrev.vx * sec, y: cam.y, z: cam.z + tPrev.vz * sec }, [], ahead);
+      missing.push(...ahead);
+    }
+    budgetMs *= 1 + Math.min(0.6, (speed - 70) / 250);
+  }
   const t0 = performance.now();
   for (const [cx, cz, s] of missing) { if (performance.now() - t0 > budgetMs) break; ensureNode(cx, cz, s); }
   tGroup.children.length = 0;
