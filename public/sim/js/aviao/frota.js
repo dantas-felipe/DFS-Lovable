@@ -12,7 +12,7 @@ const AIRCRAFT = [
     stats: [['Motor', '180 hp'], ['Lugares', '4'], ['VNE', '163 kt']] },
   ...Object.entries(window.DFS_FLEET || {}).map(([id, d]) => ({ id, name: d.name, kind: d.kind, file: window.DFS_ASSETS[id], setup: (gltf) => setupFleet(id, gltf), span: d.span, stats: d.stats, profile: d.profile })),
 ];
-const AV_KEYS = ['root', 'parts', 'base', 'pts', 'gauges', 'interior', 'exterior', 'radius', 'propR', 'lights', 'disc', 'livDims', 'livMeshes', 'gearRig', 'surfaces', 'doorPos', 'disc2', 'body', 'noCockpit', 'chaseK'];
+const AV_KEYS = ['root', 'parts', 'base', 'pts', 'gauges', 'interior', 'exterior', 'radius', 'propR', 'lights', 'disc', 'livDims', 'livMeshes', 'gearRig', 'surfaces', 'doorPos', 'disc2', 'body', 'cockpitModel', 'noCockpit', 'chaseK'];
 const acStore = {};   // id -> { gltf, fields } (modelos já montados, mantidos em memória)
 let curAc = null;
 const snapAV = () => { const f = {}; for (const k of AV_KEYS) f[k] = AV[k]; return f; };
@@ -24,11 +24,43 @@ function registerFirstAircraft(id, gltf) {   // o primeiro modelo é montado dir
 async function ensureAircraft(id, onProgress) {   // baixa e monta um modelo sob demanda
   if (acStore[id]) return acStore[id];
   const def = AIRCRAFT.find((a) => a.id === id);
-  const gltf = await (() => { const l = new GLTFLoader(); if (window.MeshoptDecoder) l.setMeshoptDecoder(window.MeshoptDecoder); return l; })().loadAsync(def.file, (e) => { if (e.total && onProgress) onProgress(e.loaded / e.total); });
+  const loader = new GLTFLoader();
+  if (window.MeshoptDecoder) loader.setMeshoptDecoder(window.MeshoptDecoder);
+  const gltf = await loader.loadAsync(def.file, (e) => { if (e.total && onProgress) onProgress(e.loaded / e.total * (id === 'atr72' && window.DFS_ASSETS.atr72Cockpit ? 0.65 : 1)); });
   const keep = snapAV();
-  Object.assign(AV, { root: new THREE.Group(), parts: {}, base: {}, pts: {}, gauges: {}, interior: [], exterior: [], radius: null, propR: 1, lights: null, disc: null, livDims: null, livMeshes: null, gearRig: null, surfaces: null, doorPos: 0, disc2: null, body: null, noCockpit: false, chaseK: 1 });
+  Object.assign(AV, { root: new THREE.Group(), parts: {}, base: {}, pts: {}, gauges: {}, interior: [], exterior: [], radius: null, propR: 1, lights: null, disc: null, livDims: null, livMeshes: null, gearRig: null, surfaces: null, doorPos: 0, disc2: null, body: null, cockpitModel: null, noCockpit: false, chaseK: 1 });
   scene.add(AV.root);
-  try { def.setup(gltf); } catch (err) { scene.remove(AV.root); Object.assign(AV, keep); throw err; }
+  try {
+    def.setup(gltf);
+    if (id === 'atr72' && window.DFS_ASSETS.atr72Cockpit) {
+      const cockpitGltf = await loader.loadAsync(window.DFS_ASSETS.atr72Cockpit, (e) => {
+        if (e.total && onProgress) onProgress(0.65 + e.loaded / e.total * 0.35);
+      });
+      const cockpit = cockpitGltf.scene;
+      cockpit.name = 'ATR72FlightDeck';
+      cockpit.rotation.y = -Math.PI / 2;
+      shrinkTextures(cockpit, qual === 'high' ? 4096 : QUAL[qual].tex);
+      cockpit.traverse((o) => {
+        if (!o.isMesh) return;
+        o.castShadow = false;
+        o.receiveShadow = false;
+        o.frustumCulled = true;
+        for (const m of [].concat(o.material || [])) {
+          for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap']) {
+            if (m[k]) m[k].anisotropy = MAX_ANISO;
+          }
+        }
+      });
+      AV.root.add(cockpit);
+      AV.root.updateMatrixWorld(true);
+      AV.cockpitModel = cockpit;
+      AV.noCockpit = false;
+    }
+  } catch (err) {
+    scene.remove(AV.root);
+    Object.assign(AV, keep);
+    throw err;
+  }
   const entry = acStore[id] = { gltf, fields: snapAV() };
   entry.fields.root.visible = false;
   Object.assign(AV, keep);
