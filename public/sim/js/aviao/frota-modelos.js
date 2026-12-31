@@ -8,6 +8,8 @@ function setupFleet(id, gltf) {
   const data = window.DFS_FLEET[id], g = data.geo, model = gltf.scene;
   const V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
   shrinkTextures(model, qual === 'high' ? 4096 : QUAL[qual].tex);
+  // Exterior e Flight Deck FGMEMBERS compartilham coordenadas; girar o conjunto ao referencial do DFS.
+  if (id === 'atr72') model.rotation.y = -Math.PI / 2;
   AV.root.add(model); AV.root.updateMatrixWorld(true);
   const meshes = []; model.traverse((o) => { if (o.isMesh) meshes.push(o); });
   for (const o of meshes) {
