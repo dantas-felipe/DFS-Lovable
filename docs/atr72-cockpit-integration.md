@@ -1,34 +1,54 @@
-# DFS — Mapeamento técnico do cockpit ATR 72-500
+# DFS — ATR 72-500 completo
 
-Origem: FGMEMBERS/ATR72, commit 8ad22e6490293b90660bc442cfd110860d18d61a
-Arquivo convertido: Models/FlightDeck/flightdeck.ac
-Asset no DFS: public/sim/assets/aircraft/atr72-cockpit.glb
-Licença: GPL-3.0 (ver ../assets/aircraft/GPL-3.0.txt e ATR72-COCKPIT-NOTICE.txt)
+## Modelo e origem
 
-## Transformação de coordenadas
+O ATR foi reconstruído como um único GLB contendo exterior e Flight Deck, ambos provenientes do mesmo projeto FlightGear:
 
-O cockpit é carregado como filho de AV.root com rotação Y = -90 graus.
-Mapeamento: DFS X = -source Z; DFS Y = source Y; DFS Z = source X.
-O ponto de câmera cadastrado no DFS para o ATR72 é [-0.55, 0.45, -9.6].
-O pivô do conjunto do manche no GLB está na origem source [-10.9156, 0.4828, 0.5680], que após transformação fica aproximadamente [-0.5680, 0.4828, -10.9156]. Isso é uma boa referência geométrica para a posição do piloto; ainda requer conferência visual no simulador.
+- Projeto: FGMEMBERS/ATR72
+- Commit fixado: `8ad22e6490293b90660bc442cfd110860d18d61a`
+- Exterior: `Models/ATR72-500.ac`
+- Cockpit: `Models/FlightDeck/flightdeck.ac`
+- Asset carregado pelo DFS: `public/sim/assets/aircraft/atr72-complete.glb`
+- Licença: GPL-3.0 (ver `public/sim/assets/aircraft/GPL-3.0.txt`)
 
-## Nós identificados no GLB
+O antigo exterior separado `atr72.glb` foi retirado do diretório público do simulador. O cockpit convertido usado como fonte de construção fica em `tools/source-assets/atr72-flightdeck.glb`; ele não é carregado separadamente pelo jogo.
 
-- Manche / conjunto de controle: yokepitch, yokeroll1, yokeroll0, yokepitch_node.
-- Pedais: pedal0, pedal1.
-- Alavancas: flapsLever, gearlever.
-- Indicações/controles nomeados: ias, alt, nav, fuel1, fuel2, sat_pilot, tat_tas_pilot.
-- Luzes/indicadores de trem: ldgL, ldgR, ldgN.
-- Avisos nomeados: masterWarning_Pilot, masterCaution_Pilot, ccas_fuel, ccas_flaps_unlk, ccas_ldg_gear_not_down.
+## Referencial de coordenadas
 
-## Limitações verificadas
+Os modelos AC3D de origem usam X longitudinal, Y lateral e Z vertical. O DFS usa X lateral, Y vertical e Z longitudinal. A transformação aplicada ao conjunto completo é:
 
-- O GLB tem 411 nodes, 406 meshes, 408 materials e zero animações embutidas.
-- Os nomes acima são candidatos de integração, não confirmação de função, eixo ou faixa de movimento.
-- Antes de animar qualquer peça, confirmar pivô/eixo/sentido no Three.js e relacionar aos estados reais do DFS.
-- Os instrumentos ainda não estão ligados aos dados de voo. O modelo está integrado como geometria estática.
-- A validação automatizada de conversão, estrutura GLB, importação Assimp e sintaxe JS passou. Não houve ainda teste visual no navegador/Android.
+- DFS X = origem Y
+- DFS Y = origem Z
+- DFS Z = origem X
 
-## Próxima etapa
+A transformação é aplicada uma única vez ao grupo completo, mantendo exterior e cockpit no mesmo referencial. A posição de câmera do piloto no DFS permanece `[-0.55, 0.45, -9.6]`, correspondente ao lado esquerdo da cabine.
 
-Criar módulo dedicado para animações do cockpit ATR72 e ligação gradual dos instrumentos. Primeiro validar manche/pedais e alavancas com movimentos limitados; depois instrumentos e avisos. Não alterar a física global nem o Cessna 172.
+## Peças mapeadas para o DFS
+
+A etapa de conversão renomeia os nós do modelo original para os prefixos usados pelo carregador genérico da frota:
+
+- Hélices esquerda e direita: `prop1_*`, `prop2_*`
+- Rodas: `wheel_L_*`, `wheel_R_*`, `wheel_N_*`
+- Estruturas do trem: `gear_L_*`, `gear_R_*`, `gear_N_*`
+- Superfícies: ailerons, profundores, leme, flaps e flaps auxiliares
+
+Os pivôs e eixos das superfícies foram cadastrados em `public/sim/js/boot/frota-dados.js`. O carregador usa esses nomes e pivôs para aplicar as animações do DFS.
+
+## Conversão e otimização
+
+O pipeline `.github/workflows/atr72-complete-model.yml`:
+
+1. Baixa o código-fonte no commit fixado.
+2. Converte o exterior com texturas incorporadas.
+3. Reutiliza o cockpit convertido e versionado como fonte.
+4. Une as duas cenas GLB sem deslocar suas coordenadas locais.
+5. Mapeia nomes de peças e compacta imagens duplicadas.
+6. Valida estrutura GLB, referências, texturas, importação Assimp e nós necessários às animações.
+
+Última construção validada: 541 nós, 515 malhas, 527 materiais e 33 imagens incorporadas. A otimização reduziu o arquivo de 47.131.256 para 18.105.072 bytes (61,59%).
+
+## Limitações e validação pendente
+
+O GLB de origem não contém animações embutidas. As partes móveis são acionadas pelo código do DFS, não por clipes de animação do arquivo. Os instrumentos do cockpit ainda precisam ser conectados aos dados de voo do simulador.
+
+A conversão e a estrutura do GLB passaram pela validação automatizada. A conferência visual de alinhamento, posição do piloto e sentido dos comandos ainda precisa ser feita no navegador/Android.

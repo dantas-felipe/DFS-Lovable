@@ -1,0 +1,168 @@
+name: Construir ATR 72 completo em um único GLB
+
+on:
+  push:
+    branches:
+      - replace/atr72-complete-model
+    paths:
+      - ".github/workflows/atr72-complete-model.yml"
+      - "tools/merge_glb.py"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Converter e validar exterior + cockpit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Baixar DFS
+        uses: actions/checkout@v4
+
+      - name: Instalar conversor AC3D
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y assimp-utils
+
+      - name: Baixar fonte ATR72 fixada
+        env:
+          SOURCE_COMMIT: 8ad22e6490293b90660bc442cfd110860d18d61a
+        run: |
+          mkdir -p /tmp/atr72-source
+          curl -L --fail --retry 3 "https://github.com/FGMEMBERS/ATR72/archive/${SOURCE_COMMIT}.tar.gz" -o /tmp/atr72-source.tar.gz
+          tar -xzf /tmp/atr72-source.tar.gz --strip-components=1 -C /tmp/atr72-source
+          test -s /tmp/atr72-source/Models/ATR72-500.ac
+          test -s /tmp/atr72-source/Models/FlightDeck/flightdeck.ac
+
+      - name: Converter exterior com texturas incorporadas
+        run: |
+          cd /tmp/atr72-source/Models
+          assimp info ATR72-500.ac | tee "$GITHUB_WORKSPACE/atr72-exterior-source.txt"
+          assimp export ATR72-500.ac "$GITHUB_WORKSPACE/atr72-exterior.glb" -fglb2 -embtex
+          test -s "$GITHUB_WORKSPACE/atr72-exterior.glb"
+
+      - name: Reutilizar cockpit convertido e versionado como fonte
+        run: |
+          if [ -s tools/source-assets/atr72-flightdeck.glb ]; then
+            cp tools/source-assets/atr72-flightdeck.glb atr72-cockpit-source.glb
+          else
+            cp public/sim/assets/aircraft/atr72-cockpit.glb atr72-cockpit-source.glb
+          fi
+          test -s atr72-cockpit-source.glb
+          assimp info atr72-cockpit-source.glb | tee atr72-cockpit-source.txt
+
+      - name: Unir os dois modelos sem deslocar suas coordenadas originais
+        run: |
+          python3 tools/merge_glb.py atr72-exterior.glb atr72-cockpit-source.glb atr72-complete.glb
+          test -s atr72-complete.glb
+
+      - name: Compactar texturas duplicadas do modelo completo
+        run: |
+          python3 tools/optimize_glb.py --input atr72-complete.glb --output atr72-complete-optimized.glb --report atr72-complete-optimization.json
+          test -s atr72-complete-optimized.glb
+
+      - name: Validar estrutura GLB, texturas e importação
+        run: |
+          python3 - <<'PY'
+          import json, struct
+          path = "atr72-complete-optimized.glb"
+          data = open(path, "rb").read()
+          magic, version, total = struct.unpack_from("<4sII", data, 0)
+          assert magic == b"glTF" and version == 2 and total == len(data), "Cabeçalho GLB inválido"
+          offset, doc, binary = 12, None, None
+          while offset < len(data):
+              size, kind = struct.unpack_from("<I4s", data, offset)
+              offset += 8
+              chunk = data[offset:offset + size]
+              offset += size
+              if kind == b"JSON": doc = json.loads(chunk.decode("utf-8").rstrip(" \0"))
+              elif kind == b"BIN\0": binary = chunk
+          assert doc is not None and binary is not None, "Chunks JSON/BIN ausentes"
+          assert len(doc.get("meshes", [])) > 100, "Poucas malhas: exterior ou cockpit pode estar ausente"
+          assert len(doc.get("materials", [])) > 20, "Materiais insuficientes"
+          assert len(doc.get("images", [])) > 0, "Texturas ausentes"
+          assert all("bufferView" in image and "uri" not in image for image in doc["images"]), "Textura não incorporada"
+          assert len(doc.get("scenes", [])) > 0 and len(doc["scenes"][0].get("nodes", [])) >= 2, "Raízes de exterior/cockpit não foram unidas"
+          names = {node.get("name", "") for node in doc.get("nodes", [])}
+          assert any(name.startswith("prop1_blade_") for name in names), "Hélice esquerda sem nomes de animação"
+          assert any(name.startswith("prop2_blade_") for name in names), "Hélice direita sem nomes de animação"
+          assert any(name.startswith("wheel_L_") for name in names), "Roda esquerda sem nome de animação"
+          assert any(name.startswith("wheel_R_") for name in names), "Roda direita sem nome de animação"
+          assert any(name.startswith("wheel_N_") for name in names), "Roda do nariz sem nome de animação"
+          assert any(name.startswith("gear_L_") for name in names), "Trem esquerdo sem nomes de animação"
+          assert any(name.startswith("gear_R_") for name in names), "Trem direito sem nomes de animação"
+          assert any(name.startswith("aileron_L_") for name in names), "Aileron esquerdo ausente"
+          assert any(name.startswith("aileron_R_") for name in names), "Aileron direito ausente"
+          assert any(name.startswith("flap2_L_") for name in names), "Flap auxiliar esquerdo ausente"
+          assert any("yoke" in name.lower() for name in names), "Manches do cockpit não encontrados"
+          for view in doc.get("bufferViews", []):
+              assert view.get("byteOffset", 0) + view["byteLength"] <= len(binary), "bufferView fora do BIN"
+          for accessor in doc.get("accessors", []):
+              if "bufferView" in accessor:
+                  assert accessor["bufferView"] < len(doc["bufferViews"]), "Accessor inválido"
+          print(f"GLB completo válido: {len(doc['nodes'])} nós, {len(doc['meshes'])} malhas, {len(doc['materials'])} materiais, {len(doc['images'])} texturas.")
+          PY
+          assimp info atr72-complete.glb | tee atr72-complete-import-check.txt
+          grep -E "Meshes:|Materials:|Vertices:|Faces:" atr72-complete-import-check.txt
+
+      - name: Instalar jsdom temporário para os testes de interface
+        run: npm install --prefix /tmp/dfs-test-deps --no-save --no-package-lock --ignore-scripts --no-audit --no-fund jsdom@20
+
+      - name: Executar testes de física, frota e interface do DFS
+        run: NODE_PATH=/tmp/dfs-test-deps/node_modules node tools/testes-fisica/run-all.cjs
+
+      - name: Guardar relatório de construção
+        run: |
+          cat > atr72-complete-build.txt <<'REPORT'
+          ATR 72-500 completo — DFS
+          Fonte: FGMEMBERS/ATR72
+          Commit de origem: 8ad22e6490293b90660bc442cfd110860d18d61a
+          Exterior: Models/ATR72-500.ac
+          Cockpit: Models/FlightDeck/flightdeck.ac
+          Licença: GPL-3.0
+          O exterior e o cockpit foram unidos no mesmo referencial de origem.
+          Conversão de eixos aplicada no DFS: DFS X = origem Y; DFS Y = origem Z; DFS Z = origem X.
+          Nomes das hélices, rodas, trem e superfícies foram mapeados para os módulos de animação do DFS.
+          A posição visual final e os sentidos das animações ainda precisam de validação no simulador Android.
+          REPORT
+
+      - name: Instalar o novo modelo na branch de trabalho
+        run: |
+          install -D atr72-complete-optimized.glb public/sim/assets/aircraft/atr72-complete.glb
+          mkdir -p tools/source-assets
+          if [ -s public/sim/assets/aircraft/atr72-cockpit.glb ] && [ ! -s tools/source-assets/atr72-flightdeck.glb ]; then
+            git mv public/sim/assets/aircraft/atr72-cockpit.glb tools/source-assets/atr72-flightdeck.glb
+          fi
+          if [ -f public/sim/assets/aircraft/atr72.glb ]; then
+            git rm -f public/sim/assets/aircraft/atr72.glb
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/sim/assets/aircraft/atr72-complete.glb atr72-complete-build.txt atr72-complete-optimization.json tools/source-assets/atr72-flightdeck.glb
+          if ! git diff --cached --quiet; then
+            git commit -m "Substituir ATR antigo pelo modelo completo"
+            git fetch origin "${GITHUB_REF_NAME}"
+            git rebase "origin/${GITHUB_REF_NAME}"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          else
+            echo "Modelo ATR72 já está atualizado; nenhum commit adicional necessário."
+          fi
+
+      - name: Publicar artefatos de auditoria
+        uses: actions/upload-artifact@v4
+        with:
+          name: atr72-complete-model-validation
+          path: |
+            atr72-exterior.glb
+            atr72-cockpit-source.glb
+            atr72-complete.glb
+            atr72-complete-optimized.glb
+            atr72-complete-optimization.json
+            atr72-exterior-source.txt
+            atr72-cockpit-source.txt
+            atr72-complete-import-check.txt
+            atr72-complete-build.txt
+          if-no-files-found: error
+          retention-days: 14

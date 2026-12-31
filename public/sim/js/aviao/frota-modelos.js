@@ -1,13 +1,26 @@
 'use strict';
 /* =========================================================================
    AVIÃO — montagem genérica dos modelos da frota (boot/frota-dados.js)
-   Os GLBs já vêm nas coordenadas do jogo (nariz para −Z, CG na origem) e com
-   peças nomeadas: prop1/prop2, wheel_L/R/N, gear_L/R/N e body.
+   Os GLBs da frota usam coordenadas DFS; o ATR72 original usa X longitudinal,
+   Y lateral e Z vertical. Esta matriz leva (X,Y,Z) para (Y,Z,X) do DFS.
    ========================================================================= */
+const ATR_SOURCE_TO_DFS = new THREE.Matrix4().set(
+  0, 1, 0, 0,
+  0, 0, 1, 0,
+  1, 0, 0, 0,
+  0, 0, 0, 1
+);
 function setupFleet(id, gltf) {
   const data = window.DFS_FLEET[id], g = data.geo, model = gltf.scene;
   const V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
   shrinkTextures(model, qual === 'high' ? 4096 : QUAL[qual].tex);
+  // Exterior e Flight Deck FGMEMBERS compartilham coordenadas AC3D: X longitudinal, Y lateral, Z vertical.
+  if (id === 'atr72') {
+    model.position.set(0, 0, 0);
+    model.quaternion.setFromRotationMatrix(ATR_SOURCE_TO_DFS);
+    model.scale.set(1, 1, 1);
+    model.traverse((o) => { if (o.name === 'lpropblur' || o.name === 'rpropblur') o.visible = false; });
+  }
   AV.root.add(model); AV.root.updateMatrixWorld(true);
   const meshes = []; model.traverse((o) => { if (o.isMesh) meshes.push(o); });
   for (const o of meshes) {
