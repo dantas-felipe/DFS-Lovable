@@ -4,5 +4,7 @@ Commit de origem: 8ad22e6490293b90660bc442cfd110860d18d61a
 Exterior: Models/ATR72-500.ac
 Cockpit: Models/FlightDeck/flightdeck.ac
 Licença: GPL-3.0
-O exterior e o cockpit foram convertidos separadamente e unidos sem alterar as coordenadas locais dos modelos.
-A orientação e a compatibilidade com a física do DFS ainda precisam de validação visual no simulador.
+O exterior e o cockpit foram unidos no mesmo referencial de origem.
+Conversão de eixos aplicada no DFS: DFS X = origem Y; DFS Y = origem Z; DFS Z = origem X.
+Nomes das hélices, rodas, trem e superfícies foram mapeados para os módulos de animação do DFS.
+A posição visual final e os sentidos das animações ainda precisam de validação no simulador Android.

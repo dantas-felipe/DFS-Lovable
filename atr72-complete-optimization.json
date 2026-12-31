@@ -1,9 +1,9 @@
 {
   "source": "atr72-complete.glb",
   "optimized": "atr72-complete-optimized.glb",
-  "source_bytes": 47131256,
-  "optimized_bytes": 18105072,
-  "reduction_percent": 61.59,
+  "source_bytes": 47133056,
+  "optimized_bytes": 18106872,
+  "reduction_percent": 61.58,
   "images_before": 145,
   "images_after": 33,
   "buffer_views_before": 1721,
