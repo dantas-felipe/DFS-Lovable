@@ -47,8 +47,8 @@ jobs:
 
       - name: Validar GLB gerado
         run: |
-          assimp info atr72-flightdeck-test.glb | tee atr72-flightdeck-glb-info.txt
-          grep -E "Meshes:|Materials:|Vertices:" atr72-flightdeck-glb-info.txt
+          assimp info "$GITHUB_WORKSPACE/atr72-flightdeck-test.glb" | tee "$GITHUB_WORKSPACE/atr72-flightdeck-glb-info.txt"
+          grep -E "Meshes:|Materials:|Vertices:" "$GITHUB_WORKSPACE/atr72-flightdeck-glb-info.txt"
 
       - name: Guardar resultado para inspecao
         uses: actions/upload-artifact@v4
