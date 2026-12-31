@@ -29,7 +29,7 @@ jobs:
           SOURCE_COMMIT: 8ad22e6490293b90660bc442cfd110860d18d61a
         run: |
           mkdir -p /tmp/atr72-source
-          curl -L --fail --retry 3 "https://github.com/FGMEMBERS/ATR72/archive/\${SOURCE_COMMIT}.tar.gz" -o /tmp/atr72-source.tar.gz
+          curl -L --fail --retry 3 "https://github.com/FGMEMBERS/ATR72/archive/${SOURCE_COMMIT}.tar.gz" -o /tmp/atr72-source.tar.gz
           tar -xzf /tmp/atr72-source.tar.gz --strip-components=1 -C /tmp/atr72-source
           test -s /tmp/atr72-source/Models/FlightDeck/flightdeck.ac
       - name: Inspecionar modelo original
