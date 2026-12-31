@@ -2,22 +2,26 @@
    u = ao longo da pista (+ para a cabeceira 31), v = para o sul; metros. */
 window.DFS_SNRU = {
   add(ap, grp, L) {
-    const mat = (color, k) => new THREE.MeshStandardMaterial({ color, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -k, polygonOffsetUnits: -k });
-    const asf = mat(0x55575a, 1), con = mat(0x8d8b84, 2), joint = mat(0x66655f, 3), yel = mat(0xe8b923, 4), wht = mat(0xe4e4dc, 4), blu = mat(0x2d55a8, 4);
-    const mesh = (geo, m) => { const o = new THREE.Mesh(geo, m); o.receiveShadow = true; grp.add(o); return o; };
+    const PV = DFS_PAV;
+    const asf = PV.surface(0x55575a, 1), con = PV.surface(0x93918a, 2, { grain: 0.22, patch: 0.3, slab: 7 });
+    const yel = PV.surface(0xf0c62e, 4, { grain: 0.3, patch: 0.2 }), wht = PV.surface(0xe4e4dc, 4, { grain: 0.35 }), blu = PV.surface(0x2d55a8, 4), blk = PV.surface(0x161616, 3);
+    const bufs = new Map([asf, con, blk, yel, wht, blu].map((m) => [m, PV.buf()]));
     const poly = (pts, m, y) => {
-      const s = new THREE.Shape(pts.map(([u, v]) => new THREE.Vector2(v, u)));
-      mesh(new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2), m).position.y = y;
+      const P = PV.smooth(pts.flat(), 8, true), B = bufs.get(m), v2 = [];
+      for (let i = 0; i < P.length; i += 2) v2.push(new THREE.Vector2(P[i], P[i + 1]));
+      const base = B.pos.length / 3;
+      for (const q of v2) { const w = L(q.x, q.y, y); B.pos.push(w.x, w.y, w.z); }
+      for (const t of THREE.ShapeUtils.triangulateShape(v2, [])) B.idx.push(base + t[0], base + t[1], base + t[2]);
     };
-    // faixa ao longo de uma linha; dash > 0 = tracejada
+    // faixa contínua com cantos arredondados; dash > 0 = tracejada
     const line = (pts, w, m, y, dash = 0) => {
-      for (let i = 1; i < pts.length; i++) {
-        const [u0, v0] = pts[i - 1], [u1, v1] = pts[i], len = Math.hypot(u1 - u0, v1 - v0), n = dash ? Math.floor(len / (dash * 2)) : 1;
-        for (let k = 0; k < n; k++) {
-          const a = dash ? (k * 2 * dash) / len : 0, b = dash ? a + dash / len : 1, t = (a + b) / 2;
-          const o = mesh(new THREE.PlaneGeometry(w, len * (b - a) + (dash ? 0 : w)).rotateX(-Math.PI / 2), m);
-          o.position.copy(L(u0 + (u1 - u0) * t, v0 + (v1 - v0) * t, y)); o.rotation.y = Math.atan2(v1 - v0, -(u1 - u0));
-        }
+      const P = PV.smooth(pts.flat(), m === yel ? 12 : 1.5), B = bufs.get(m);
+      if (dash) {
+        const [[u0, v0], [u1, v1]] = pts, len = Math.hypot(u1 - u0, v1 - v0);
+        for (let d = 0; d + dash <= len; d += dash * 2) PV.ribbon(B, L, [d, d + dash].flatMap((q) => [u0 + (u1 - u0) * q / len, v0 + (v1 - v0) * q / len]), w, y);
+      } else {
+        PV.ribbon(B, L, P, w, y);
+        if (m === yel && w === 0.3) PV.ribbon(bufs.get(blk), L, P, 0.6, y - 0.004);
       }
     };
     const h = ap.len / 2;
@@ -26,8 +30,6 @@ window.DFS_SNRU = {
     poly([[h, -14], [h - 70, -14], [h - 45, -30], [h - 30, -45], [h - 10, -48], [h, -38]], asf, 0.03);
     // pátio: asfalto a oeste, placas de concreto a leste
     poly([[-64, 104], [-35, 98], [100, 100], [101, 163], [-53, 156]], con, 0.035);
-    for (let u = -50; u <= 99; u += 7) line([[u, 103], [u, 154]], 0.15, joint, 0.046);
-    for (let v = 103; v <= 154; v += 8.5) line([[-52, v], [99, v]], 0.15, joint, 0.046);
     // taxiway principal (saída com curvas em Y) e taxiway diagonal oeste
     poly([[-25, 14], [31, 14], [15, 20], [11, 32], [11, 90], [16, 98], [28, 101], [-22, 101], [-9, 97], [-6, 88], [-6, 32], [-10, 20]], asf, 0.04);
     const diag = [[-297, 2], [-230, 26], [-132, 82], [-90, 115], [-52, 125]];
@@ -38,7 +40,13 @@ window.DFS_SNRU = {
     line([[30, 1], [8, 16], [2.5, 34]], 0.3, yel, 0.06);
     line([[-52, 125], [-35, 112], [28, 112]], 0.3, yel, 0.06);
     // barra de espera antes da pista
-    for (let u = -5; u <= 10; u += 2.2) line([[u, 75], [u, 77.5]], 1.1, yel, 0.062);
+    PV.holding(bufs.get(yel), L, 2.5, 75, 0, -1, 17, 0.064);
+    PV.signs(grp, L, [
+      { u: -10, v: 75, du: 0, dv: -1, hold: true, text: '13-31' }, { u: 15, v: 75, du: 0, dv: -1, text: 'A' },
+      { u: -126, v: 70, du: 0.83, dv: 0.56, text: 'B' }, { u: 16, v: 95, du: 0, dv: 1, text: 'PÁTIO' },
+    ]);
+    // concordâncias curvas na saída da taxiway diagonal
+    PV.disc(bufs.get(asf), L, -52, 125, 7.5, 0.037);
     // três posições de parada, nariz para o terminal
     for (const u of [-18, 5, 28]) {
       line([[u, 112], [u, 140]], 0.3, yel, 0.062);
@@ -48,6 +56,8 @@ window.DFS_SNRU = {
     // via de serviço tracejada e faixa azul de pedestres junto ao terminal
     line([[-55, 151], [99, 156]], 0.3, wht, 0.062, 2.5);
     line([[-52, 156.5], [100, 162]], 2.2, blu, 0.058);
+
+    for (const [m, B] of bufs) PV.mesh(B, m, grp);
 
     // pavimento para a física, vaga inicial e caminhão de abastecimento
     paved.push({ ap, u: 18, v: 131, hu: 83, hv: 33 });

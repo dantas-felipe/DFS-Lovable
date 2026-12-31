@@ -28,6 +28,9 @@ function makeRunwayTexture(numA, numB, len, wid) {
   for (let i = 0; i < 26000; i++) { const v = (46 + r() * 34) | 0; g.fillStyle = `rgba(${v},${v},${v + 3},0.55)`; g.fillRect(r() * cw, r() * ch, 1 + r() * 1.5, 1 + r() * 1.5); }
   g.setTransform(cw / wid, 0, 0, ch / len, 0, 0);
   for (let i = 0; i < 16; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '25,25,28' : '95,95,98'},0.12)`; g.fillRect(r() * wid, r() * len, 4 + r() * 10, 20 + r() * 80); }
+  // remendos de selante e trincas transversais
+  g.strokeStyle = 'rgba(18,18,20,0.45)'; g.lineWidth = 0.12;
+  for (let y = 8; y < len; y += 14 + r() * 30) { g.beginPath(); g.moveTo(0, y); for (let x = 4; x <= wid + 4; x += 4) g.lineTo(x, y + (r() - 0.5) * 1.6); g.stroke(); }
   g.fillStyle = '#ecebe4';
   g.fillRect(0.6, 0, 0.9, len); g.fillRect(wid - 1.5, 0, 0.9, len);
   for (let y = 95; y < len - 125; y += 50) g.fillRect(wid / 2 - 0.45, y, 0.9, 30);

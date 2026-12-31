@@ -172,25 +172,20 @@ out geom;`;
   function build(ap, grp, L) {
     if (!has(ap)) return false;
     const T = T3(), o = ap.osm, uvOf = (p) => { const r = []; for (let i = 0; i < p.length; i += 2) { const q = localUV(ap, p[i], p[i + 1]); r.push(q[0], q[1]); } return r; };
-    const mAsph = new T.MeshStandardMaterial({ color: 0x4a4c50, roughness: 0.95, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
-    const mRw = new T.MeshStandardMaterial({ color: 0x3c3f43, roughness: 0.93, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
-    const mApr = new T.MeshStandardMaterial({ color: 0x9a9c9c, roughness: 0.95, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
-    const mYel = new T.MeshStandardMaterial({ color: 0xe8c94a, roughness: 0.9, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 });
-    const mWht = new T.MeshStandardMaterial({ color: 0xecebe4, roughness: 0.9, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 });
+    const PV = DFS_PAV;
+    const mAsph = PV.surface(0x4a4c50, 2), mRw = PV.surface(0x3c3f43, 2), mApr = PV.surface(0x9c9d99, 1, { grain: 0.22, patch: 0.3, slab: 5 });
+    const mYel = PV.surface(0xf0c62e, 4, { grain: 0.3, patch: 0.2 }), mWht = PV.surface(0xecebe4, 4, { grain: 0.35, patch: 0.25 });
+    const mBlk = PV.surface(0x161616, 3), bBlk = PV.buf();
     const mWall = new T.MeshStandardMaterial({ color: 0xdcd8d0, roughness: 0.85, side: T.DoubleSide }), mRoof = new T.MeshStandardMaterial({ color: 0x8d9196, roughness: 0.8, side: T.DoubleSide });
     const bApr = newBuf(), bTw = newBuf(), bRw = newBuf(), bYel = newBuf(), bWht = newBuf(), bWall = newBuf(), bRoof = newBuf();
     const lp = [], lc = [], lines = [], polys = [], pb = [-ap.len / 2 - 40, ap.len / 2 + 40, -ap.wid / 2 - 30, ap.wid / 2 + 30], blue = [0.2, 0.4, 1], wht = [1, 0.9, 0.65];
     const lamp = (u, v, c) => { const w = L(u, v, 0.35); lp.push(w.x, w.y, w.z); lc.push(c[0], c[1], c[2]); };
     let big = { a: 0, c: null };
     for (const a of o.ap) {
-      const P = uvOf(a.p); if (P.length < 6) continue; polyInto(bApr, P, 0.04, L); polys.push(P); bounds(P, pb);
+      if (a.p.length < 6) continue; const P = PV.smooth(uvOf(a.p), 6, true); polyInto(bApr, P, 0.04, L); polys.push(P); bounds(P, pb);
       const A = areaOf(P); if (A > big.a) big = { a: A, c: mid(P) };
     }
     /* ----- pátio no estilo Flight Max: placas de concreto, borda vermelha e vagas ----- */
-    mApr.onBeforeCompile = (sh) => {
-      sh.vertexShader = 'varying vec2 vSlab;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vSlab = (modelMatrix * vec4(transformed, 1.0)).xz;');
-      sh.fragmentShader = 'varying vec2 vSlab;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n vec2 c = floor(vSlab / 5.0), j = step(vec2(0.012), fract(vSlab / 5.0));\n diffuseColor.rgb *= (0.9 + 0.14 * fract(sin(dot(c, vec2(12.9, 78.2))) * 43758.5)) * mix(0.72, 1.0, j.x * j.y);');
-    };
     const mRed = mWht.clone(); mRed.color.set(0xb8433c); const bRed = newBuf();
     for (const P of polys) ribbonInto(bRed, P.concat(P[0], P[1]), 0.3, 0.06, L);
     if (!o.st.length && big.c) {   // sem vagas no OSM: cria até 5 ao longo do maior pátio, nariz para a pista
@@ -211,10 +206,41 @@ out geom;`;
       line(bWht, [[-7, 9], [3, 9], [6, 11.5], [3, 14], [-7, 14], [-7, 9]], 0.35);   // área de equipamentos
     });
     { const m = toMesh(bRed, mRed); if (m) grp.add(m); }
-    for (const t of o.tw) {
-      const P = uvOf(t.p); ribbonInto(bTw, P, t.w, 0.045, L); ribbonInto(bYel, P, 0.25, 0.062, L); lines.push({ P, w: t.w }); bounds(P, pb);
+    const tws = o.tw.map((t) => ({ P: PV.smooth(uvOf(t.p), 25), w: t.w, ref: t.ref })).filter((t) => t.P.length >= 4);
+    const centre = (P) => { PV.ribbon(bBlk, L, P, 0.55, 0.058); PV.ribbon(bYel, L, P, 0.25, 0.064); };
+    const signList = [], rwy = { P: [-ap.len / 2, 0, ap.len / 2, 0], w: ap.wid }, HOLD = ap.wid / 2 + 35;
+    for (const t of tws) {
+      const P = t.P;
+      PV.ribbon(bTw, L, P, t.w, 0.045); centre(P); lines.push({ P, w: t.w }); bounds(P, pb);
+      for (const e of [0, P.length - 2]) if (Math.abs(P[e + 1]) > ap.wid / 2) PV.disc(bTw, L, P[e], P[e + 1], t.w / 2, 0.044);
+      // bordas duplas, interrompidas onde cruzam outra via
+      for (const side of [-1, 1]) for (const d of [0.45, 0.75]) {
+        let run = [];
+        const flush = () => { PV.ribbon(bYel, L, run, 0.15, 0.063); run = []; };
+        along(P, 3, (u, v, du, dv) => {
+          const h = side * (t.w / 2 - d), x = u - dv * h, y = v + du * h;
+          if (Math.abs(y) < ap.wid / 2 + 2 || tws.some((q) => q !== t && PV.nearest(x, y, q.P).d < q.w / 2 + 1)) flush(); else run.push(x, y);
+        });
+        flush();
+      }
+      // posição de espera e placas antes da pista principal
+      for (let i = 0; i + 3 < P.length; i += 2) {
+        const a = Math.abs(P[i + 1]) - HOLD, c = Math.abs(P[i + 3]) - HOLD;
+        if (a * c >= 0) continue;
+        const f = a / (a - c), u = P[i] + (P[i + 2] - P[i]) * f, v = P[i + 1] + (P[i + 3] - P[i + 1]) * f;
+        if (Math.abs(u) > ap.len / 2 + 30) continue;
+        let du = P[i + 2] - P[i], dv = P[i + 3] - P[i + 1]; const l = Math.hypot(du, dv) || 1, s = (a < 0 ? -1 : 1) / l; du *= s; dv *= s;
+        PV.holding(bYel, L, u, v, du, dv, t.w, 0.066);
+        const h = t.w / 2 + 3;
+        signList.push({ u: u - dv * h, v: v + du * h, du, dv, hold: true, text: `${ap.numA}-${ap.numB}` });
+        if (t.ref) signList.push({ u: u + dv * h, v: v - du * h, du, dv, text: t.ref });
+      }
+      // identificação ao longo das taxiways com nome
+      if (t.ref) { let k = 0; along(P, 180, (u, v, du, dv) => { const h = t.w / 2 + 3, x = u - dv * h, y = v + du * h; if (k++ && Math.abs(y) > HOLD && signList.length < 80) signList.push({ u: x, v: y, du, dv, text: t.ref }); }); }
       along(P, 30, (u, v, du, dv) => { const h = t.w / 2 + 0.6; lamp(u - dv * h, v + du * h, blue); lamp(u + dv * h, v - du * h, blue); });
     }
+    PV.fillets(tws, tws.concat(rwy), L, bTw, centre, 0.046);
+    PV.signs(grp, L, signList);
     for (const r of o.rw) {   // pistas secundárias (a principal já é a do jogo)
       const P = uvOf(r.p); if (P.length < 4) continue;
       let onMain = true; for (let i = 0; i < P.length; i += 2) if (!(Math.abs(P[i + 1]) < ap.wid / 2 + 10 && Math.abs(P[i]) < ap.len / 2 + 60)) { onMain = false; break; }
@@ -228,7 +254,7 @@ out geom;`;
       const bb = bounds(P, [1e18, -1e18, 1e18, -1e18]), hu = (bb[1] - bb[0]) / 2, hv = (bb[3] - bb[2]) / 2, cv = (bb[2] + bb[3]) / 2;
       if (hu * hv * 4 > 300 && bl.h > 4 && Math.abs(cv) - hv > ap.wid / 2 + 12 && typeof addCollider === 'function') addCollider(ap, bl.t === 1 ? 'o terminal' : bl.t === 2 ? 'um hangar' : 'um prédio do aeroporto', (bb[0] + bb[1]) / 2, cv, hu, hv, bl.h);
     }
-    for (const [b, m, sh] of [[bApr, mApr], [bTw, mAsph], [bRw, mRw], [bYel, mYel], [bWht, mWht], [bWall, mWall, true], [bRoof, mRoof, true]]) { const mesh = toMesh(b, m, sh); if (mesh) grp.add(mesh); }
+    for (const [b, m, sh] of [[bApr, mApr], [bTw, mAsph], [bRw, mRw], [bBlk, mBlk], [bYel, mYel], [bWht, mWht], [bWall, mWall, true], [bRoof, mRoof, true]]) { const mesh = toMesh(b, m, sh); if (mesh) grp.add(mesh); }
     if (lp.length) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(lp, 3)); g.setAttribute('color', new T.Float32BufferAttribute(lc, 3)); grp.add(new T.Points(g, lightsMat)); }
     // terreno plano sob tudo (padFlat usa ap.pad) e limites da área do aeródromo
     const cl = (v, a, b) => Math.max(a, Math.min(b, v)), M = 25;
