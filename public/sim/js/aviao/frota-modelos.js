@@ -73,7 +73,6 @@ function setupFleet(id, gltf) {
     const strut = byPrefix('gear_N_').filter((m) => { box.setFromObject(m); return Math.max(Math.abs(box.min.x), Math.abs(box.max.x)) < 0.13; });
     const grp = group('nosegear', [...strut, AV.parts.wheel_N], c, rig.N.g);
     // A perna dianteira estende até a roda tocar o piso junto com as principais.
-    if (grp) grp.position.y -= noseGearExtension;
     part('nosegear', grp);
     // Guarda o pivô local do conjunto dianteiro para aplicar a compressão
     // calculada pela física sem deslocar a roda em coordenadas da fuselagem.
@@ -87,7 +86,6 @@ function setupFleet(id, gltf) {
 
   const tx = g.tip[0] * 0.97;
   const gearNPoint = PV(g.wheels.N);
-  gearNPoint.y -= noseGearExtension;
   AV.pts = {
     gearL: PV(g.wheels.L), gearR: PV(g.wheels.R), gearN: gearNPoint, eye: PV(g.eye),
     bellyF: PV(g.bellyF), bellyR: PV(g.bellyR), tail: PV(g.tail), fin: PV(g.fin), nose: PV(g.nose),
