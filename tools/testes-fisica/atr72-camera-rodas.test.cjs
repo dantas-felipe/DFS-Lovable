@@ -19,7 +19,7 @@ assert(models.includes('gearNPoint.y -= noseGearExtension'), 'ponto físico da b
 assert(models.includes('AV.cgOffset = new THREE.Vector3(0, 0, cgOffsetZ)'), 'modelo deve preservar a posição visual com o CG deslocado');
 assert(models.includes('const V = (a) => new THREE.Vector3(a[0], a[1], a[2])'), 'pivôs, rodas e dobradiças visuais devem permanecer nas coordenadas originais do GLB');
 assert(models.includes('const PV = (a) => new THREE.Vector3(a[0], a[1], a[2] + cgOffsetZ)'), 'pontos físicos devem ser convertidos separadamente para o referencial do CG');
-assert(models.includes('gearL: PV(g.wheels.L), gearR: PV(g.wheels.R), gearN: PV(g.wheels.N)'), 'contatos físicos das rodas devem usar coordenadas relativas ao CG');
+assert(models.includes('gearL: PV(g.wheels.L), gearR: PV(g.wheels.R), gearN: gearNPoint'), 'contatos físicos das rodas devem usar coordenadas relativas ao CG');
 assert(frota.includes("'cgOffset', 'root'"), 'offset do CG deve acompanhar a aeronave ativa ao trocar de modelo');
 assert(camera.includes('_v1.copy(AV.cgOffset).applyQuaternion(P.q)'), 'offset visual do modelo deve girar junto com a atitude da aeronave');
 assert(frota.includes('P.pos.sub(cgWorldOffset)'), 'spawn deve converter origem visual para posição física do CG');
