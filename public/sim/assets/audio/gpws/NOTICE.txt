@@ -1,0 +1,3 @@
+Gravações de voz do alerta de proximidade do solo (MK VIII), do FlightGear (FGData, Sounds/mk-viii/).
+Origem: https://github.com/FGDATA/fgdata
+Licença: GNU GPL versão 2 (GPL-2.0.txt, nesta pasta). Arquivos usados sem alteração.

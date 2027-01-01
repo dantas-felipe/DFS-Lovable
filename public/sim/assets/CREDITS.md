@@ -32,3 +32,11 @@ O pacote traz um `kingair-sound.xml` no formato do FlightGear, cujos arquivos co
 
 Na cabine do King Air, os mostradores são desenhados pelo jogo (`js/aviao/cockpit-kingair.js`) sobre o
 painel do modelo.
+
+## Alertas de voz (GPWS)
+
+`audio/gpws/*.wav`: gravações MK VIII do FlightGear (FGData), GPL-2.0. Ver `audio/gpws/NOTICE.txt`.
+
+## Rebocador Goldhofer
+
+`vehicles/goldhofer.glb`: XPGoodWay Team, via FlightGear, GPL-2.0. Ver `vehicles/GOLDHOFER-NOTICE.txt`.
