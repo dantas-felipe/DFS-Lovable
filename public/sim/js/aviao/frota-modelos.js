@@ -112,10 +112,10 @@ function setupFleet(id, gltf) {
   }
 
   const tx = g.tip[0] * 0.97;
-  const gearNPoint = V(g.wheels.N);
+  const gearNPoint = PV(g.wheels.N);
   gearNPoint.y -= noseGearExtension;
   AV.pts = {
-    gearL: PV(g.wheels.L), gearR: PV(g.wheels.R), gearN: PV(g.wheels.N), eye: PV(g.eye),
+    gearL: PV(g.wheels.L), gearR: PV(g.wheels.R), gearN: gearNPoint, eye: PV(g.eye),
     bellyF: PV(g.bellyF), bellyR: PV(g.bellyR), tail: PV(g.tail), fin: PV(g.fin), nose: PV(g.nose),
     wingL: new THREE.Vector3(-tx, g.tip[1], g.tip[2] + cgOffsetZ), wingR: new THREE.Vector3(tx, g.tip[1], g.tip[2] + cgOffsetZ),
     hub: g.hubs.length ? PV(g.hubs[0]) : PV(g.nose), hubs: g.hubs.map(PV),
