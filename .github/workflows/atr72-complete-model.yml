@@ -4,13 +4,9 @@ on:
   push:
     branches:
       - replace/atr72-complete-model
-      - fix/atr72-animation-cockpit
     paths:
       - ".github/workflows/atr72-complete-model.yml"
       - "tools/merge_glb.py"
-      - "public/sim/js/aviao/frota-modelos.js"
-      - "public/sim/js/boot/frota-dados.js"
-      - "public/sim/js/mundo/ciclo-dia-noite.js"
   workflow_dispatch:
 
 permissions:
