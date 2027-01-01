@@ -28,7 +28,7 @@ async function ensureAircraft(id, onProgress) {   // baixa e monta um modelo sob
   if (window.MeshoptDecoder) loader.setMeshoptDecoder(window.MeshoptDecoder);
   const gltf = await loader.loadAsync(def.file, (e) => { if (e.total && onProgress) onProgress(e.loaded / e.total); });
   const keep = snapAV();
-  Object.assign(AV, { root: new THREE.Group(), parts: {}, base: {}, pts: {}, gauges: {}, interior: [], exterior: [], radius: null, propR: 1, lights: null, disc: null, livDims: null, livMeshes: null, gearRig: null, surfaces: null, doorPos: 0, disc2: null, body: null, cockpitModel: null, noCockpit: false, chaseK: 1, pilotOccluders: [] });
+  Object.assign(AV, { cgOffset: null, root: new THREE.Group(), parts: {}, base: {}, pts: {}, gauges: {}, interior: [], exterior: [], radius: null, propR: 1, lights: null, disc: null, livDims: null, livMeshes: null, gearRig: null, surfaces: null, doorPos: 0, disc2: null, body: null, cockpitModel: null, noCockpit: false, chaseK: 1, pilotOccluders: [] });
   scene.add(AV.root);
   try {
     def.setup(gltf);
