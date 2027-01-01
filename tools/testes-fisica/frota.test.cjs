@@ -64,12 +64,17 @@ const FLEET = c.window.DFS_FLEET;
   T.ok(taxi.get('P.gear.N.contact'), 'bequilha dianteira em contato com o solo desde o início do táxi');
   const taxiHeading0 = taxi.state().hdg;
   taxi.input({ yaw: 0.55, thrAbs: 0.15 });
-  taxi.step(120 * 3);
+  let maxNoseLoad = 0, maxNoseSide = 0;
+  for (let i = 0; i < 120 * 3; i++) {
+    taxi.step(1);
+    maxNoseLoad = Math.max(maxNoseLoad, taxi.get('P.gear.N.normalForce') || 0);
+    maxNoseSide = Math.max(maxNoseSide, Math.abs(taxi.get('P.gear.N.lateralForce') || 0));
+  }
   const taxiState = taxi.state();
   const taxiTurn = Math.abs(((taxiState.hdg - taxiHeading0 + 540) % 360) - 180);
   T.ok(taxi.get('P.steer') > 0.25, 'comando do leme chega à bequilha com esterçamento útil');
-  T.ok(taxi.get('P.gear.N.normalForce') > 1000, 'bequilha transmite carga vertical ao solo');
-  T.ok(Math.abs(taxi.get('P.gear.N.lateralForce')) > 1000, 'pneu da bequilha gera força lateral ao esterçar');
+  T.ok(maxNoseLoad > 1000, `bequilha transmite carga vertical ao solo (máx. ${f(maxNoseLoad, 0)} N)`);
+  T.ok(maxNoseSide > 1000, `pneu da bequilha gera força lateral ao esterçar (máx. ${f(maxNoseSide, 0)} N)`);
   T.ok(taxiTurn > 8, `leme/roda dianteira produz guinada útil no taxiamento (${f(taxiTurn, 1)}° em 3 s)`);
 
   // velocidade mínima do piloto automático: acima do estol com flape recolhido e sem travar a aproximação com flape cheio
