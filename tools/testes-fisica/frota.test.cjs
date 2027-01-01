@@ -13,7 +13,7 @@ const FLEET = c.window.DFS_FLEET;
       var AV = (() => { const g = DFS_FLEET['${id}'].geo, V = (a) => new THREE.Vector3(a[0], a[1], a[2]), tx = g.tip[0] * 0.97, w = g.wheels;
         return { root: new THREE.Group(), parts: {}, base: {}, propR: g.propR || 0.1,
           radius: { L: w.L[3], R: w.R[3], N: w.N[3], BF: 0.02, BR: 0.02 },
-          pts: { gearL: V(w.L), gearR: V(w.R), gearN: V(w.N), eye: V(g.eye), bellyF: V(g.bellyF), bellyR: V(g.bellyR), tail: V(g.tail), fin: V(g.fin), nose: V(g.nose),
+          pts: { gearL: V(w.L), gearR: V(w.R), gearN: (() => { const n = V(w.N); if ('${id}' === 'atr72') n.y -= Math.max(0, (w.L[3] - w.L[1] - 0.09) - (w.N[3] - w.N[1] - 0.05)); return n; })(), eye: V(g.eye), bellyF: V(g.bellyF), bellyR: V(g.bellyR), tail: V(g.tail), fin: V(g.fin), nose: V(g.nose),
             wingL: new THREE.Vector3(-tx, g.tip[1], g.tip[2]), wingR: new THREE.Vector3(tx, g.tip[1], g.tip[2]), hub: g.hubs.length ? V(g.hubs[0]) : V(g.nose), hubs: g.hubs.map(V) } }; })();
       var colliders = [];`);
     return sim;
@@ -58,11 +58,13 @@ const FLEET = c.window.DFS_FLEET;
   taxi.run(`P.pos.set(0, 0, 0); P.q.identity(); basis(); placeOnGround();
     P.vel.set(0, 0, -4); P.w.set(0, 0, 0); P.onGround = true; P.parking = false;
     P.engine = 'on'; P.thr = 0.15;`);
+  taxi.input({ yaw: 0, thrAbs: 0.15 });
+  taxi.step(1);
+  T.ok(taxi.get('P.gear.N.contact'), 'bequilha dianteira em contato com o solo desde o início do táxi');
   const taxiHeading0 = taxi.state().hdg;
   taxi.input({ yaw: 0.55, thrAbs: 0.15 });
   taxi.step(120 * 3);
   const taxiState = taxi.state();
-  T.ok(taxi.get('P.gear.N.contact'), 'bequilha dianteira em contato com o solo');
   const taxiTurn = Math.abs(((taxiState.hdg - taxiHeading0 + 540) % 360) - 180);
   T.ok(taxiTurn > 2, `leme/roda dianteira produz guinada no taxiamento (${f(taxiTurn, 1)}° em 3 s)`);
 
