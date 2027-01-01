@@ -79,6 +79,8 @@ function updateCamera(dt, t) {
   if (camMode === 'cockpit') {
     // cabeça do piloto: sacode um pouco com as acelerações
     _v1.copy(AV.pts.eye);
+    // O ponto de vista do ATR72 estava alto; baixar 0,55 m sem alterar os outros modelos.
+    if (window.DFS_CURRENT_AIRCRAFT === 'atr72') _v1.y -= 0.55;
     _v1.add(_v2.set(0, clamp((P.nz - 1) * -0.012, -0.04, 0.04), 0));
     camera.position.copy(_v1.applyQuaternion(P.q).add(P.pos));
     const cockpitPitchBias = window.DFS_CURRENT_AIRCRAFT === 'atr72' ? 0.02 : -0.05;
@@ -162,7 +164,12 @@ function animateAircraft(dt, t) {
   rot('nosegear', YAXIS, -P.steer);
   for (const [n, id] of [['wheel_L', 'L'], ['wheel_R', 'R'], ['wheel_N', 'N']]) { const g = P.gear[id]; g.ang = (g.ang || 0) - g.spin * dt; rot(n, XAXIS, g.ang); }
   // compressão do trem (as rodas sobem com o peso)
-  for (const [n, id] of [['wheel_L', 'L'], ['wheel_R', 'R']]) { const o = AV.parts[n], b = AV.base[n]; if (o && b) o.position.copy(b.p).add(_v1.set(0, Math.min(P.gear[id].comp, 0.2), 0)); }
+  // As rodas são filhas do grupo da perna: usar a posição LOCAL salva após o attach.
+  // AV.base[n].p é relativa à fuselagem e deslocava a roda para fora do eixo.
+  for (const [n, id] of [['wheel_L', 'L'], ['wheel_R', 'R']]) {
+    const o = AV.parts[n], rig = AV.gearRig && AV.gearRig[id];
+    if (o && rig && rig.wheelBase) o.position.copy(rig.wheelBase).add(_v1.set(0, Math.min(P.gear[id].comp, 0.2), 0));
+  }
   if (AV.gearRig) updateGearRig(P.gearPos === undefined ? 1 : P.gearPos);
   propAngle += P.rpm / 60 * Math.PI * 2 * dt;
   const each = P.engineData && P.engineData.each, dd = window.DFS_FLEET && DFS_FLEET[window.DFS_CURRENT_AIRCRAFT], hubs = dd && dd.geo.hubs;
