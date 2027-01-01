@@ -47,7 +47,9 @@
       return null;
     }
 
-    const bounds = new THREE.Box3().setFromObject(plate);
+    const worldBounds = new THREE.Box3().setFromObject(plate);
+    const rootInverse = AV.root.matrixWorld.clone().invert();
+    const bounds = worldBounds.applyMatrix4(rootInverse);
     const size = bounds.getSize(new THREE.Vector3());
     const center = bounds.getCenter(new THREE.Vector3());
     if (!(size.x > 0.35 && size.y > 0.25 && size.z > 0.01)) {
