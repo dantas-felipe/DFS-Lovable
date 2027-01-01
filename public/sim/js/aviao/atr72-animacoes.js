@@ -12,6 +12,7 @@
   let bound = false;
   let activeAV = null;
   let cargoDoorPos = 0;
+  let yokeRollParts = [];
 
   function save(name, object, AV) {
     if (!object) return;
@@ -54,6 +55,7 @@
     bound = false;
     activeAV = AV;
     cargoDoorPos = 0;
+    yokeRollParts = [];
 
     // Manche: o grupo de rolagem e a haste de arfagem já existem no GLB.
     const pitchMesh = lift(model, AV, 'yokepitch_node');
@@ -73,11 +75,9 @@
       if (rollR) pitchPivot.attach(rollR);
       AV.root.updateMatrixWorld(true);
       save('yokePitch', pitchPivot, AV);
-      save('yoke_L', rollL, AV);
-      save('yoke_R', rollR, AV);
-    } else {
-      save('yoke_L', rollL, AV);
-      save('yoke_R', rollR, AV);
+      for (const object of [rollL, rollR]) {
+        if (object) yokeRollParts.push({ object, base: { q: object.quaternion.clone(), p: object.position.clone() } });
+      }
     }
 
     // Duas manetes de potência, pedais do posto do piloto e alavancas existentes.
@@ -113,9 +113,13 @@
     const input = P.inp || { pitch: 0, roll: 0, yaw: 0 };
     const pitch = Math.max(-1, Math.min(1, input.pitch || 0));
     const yaw = Math.max(-1, Math.min(1, input.yaw || 0));
+    const roll = Math.max(-1, Math.min(1, input.roll || 0));
 
     // A haste inteira acompanha arfagem; os dois grupos superiores acompanham rolagem.
     rotate(AV, 'yokePitch', AXIS_X, pitch * 0.34);
+    for (const part of yokeRollParts) {
+      part.object.quaternion.copy(part.base.q).multiply(TMP_Q.setFromAxisAngle(AXIS_X, -roll * 0.6));
+    }
 
     // Manetes deslizam juntas com a potência selecionada.
     for (const name of ['throttle_L', 'throttle_R']) {
