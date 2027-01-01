@@ -43,6 +43,13 @@ const DFS_FTB = (() => {
       controlEffectiveness: P.aero ? P.aero.controlEffectiveness : 1,
       liftN: P.aero ? P.aero.lift : 0, dragN: P.aero ? P.aero.drag : 0,
       onGround: P.onGround ? 1 : 0,
+      parking: P.parking ? 1 : 0,
+      noseContact: P.gear && P.gear.N && P.gear.N.contact ? 1 : 0,
+      noseSteerDeg: deg(P.steer || 0),
+      noseNormalN: P.gear && P.gear.N ? (P.gear.N.normalForce || 0) : 0,
+      noseLateralN: P.gear && P.gear.N ? (P.gear.N.lateralForce || 0) : 0,
+      yawRateDegS: deg(P.w ? P.w.z || 0 : 0),
+      rudderInput: P.inp ? P.inp.yaw || 0 : 0,
     };
   }
 
@@ -86,6 +93,7 @@ const DFS_FTB = (() => {
       `WB    MASS ${fmt(s.massKg,1)}/${fmt(s.maxMassKg,0)} kg  CG ${fmt(s.cgNorm,3)} c  ${s.wbOK ? 'OK' : 'OUT OF LIMITS'}`,
       `ATM   WIND ${fmt(s.windKt,1)} kt  QNH ${fmt(s.qnh,1)} hPa  σ ${fmt(s.sigma,3)}  q ${fmt(s.qbar,0)} Pa`,
       `CONF  FLAPS ${fmt(s.flapDeg,0)}°  GEAR ${s.onGround ? 'GROUND' : 'AIR'}`,
+      `TAXI  input ${fmt(s.rudderInput,2)}  steer ${fmt(s.noseSteerDeg,1)}°  N ${s.noseContact ? 'CONTACT' : 'AIR'} ${fmt(s.noseNormalN/1000,1)} kN  side ${fmt(s.noseLateralN/1000,1)} kN  yaw ${fmt(s.yawRateDegS,2)}°/s  park ${s.parking ? 'ON' : 'OFF'}`,
       '',
       'F9: iniciar/parar gravação · Shift+F9: exportar CSV · F8: fechar',
     ].join('\n');
