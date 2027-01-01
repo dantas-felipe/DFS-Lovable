@@ -200,6 +200,7 @@
   }
   window.DFS_GS = {
     open: open, close: close, busy: () => !!G.run, busyCargo: () => !!(G.run && G.run.k === 'cargo'), reset: reset,
+    cargoRun: () => (G.run && G.run.k === 'cargo' ? { dir: G.run.dir, p: Math.abs(G.run.cur - G.run.from) / Math.max(1e-6, Math.abs(G.run.tgt - G.run.from)) } : null),
     label: (k) => (!window.DFS_WB ? '' : k === 'pax' ? paxNow() + '/' + paxMax() : k === 'cargo' ? Math.round(cargoNow()) + ' kg' : '')
   };
   build('pax'); build('cargo'); buildBar();

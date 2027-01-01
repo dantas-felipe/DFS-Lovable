@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Converte o rebocador Goldhofer (AC3D, FGData, GPL-2.0) em GLB. Uso: ac2glb.py entrada.ac textura.png saida.glb
+"""Converte modelos AC3D do FlightGear (FGData, GPL-2.0) em GLB. Uso: ac2glb.py entrada.ac pasta_das_texturas saida.glb
 Mantém as coordenadas do AC3D (x = comprimento, y = altura, z = lateral), em metros."""
 import io, json, struct, sys
 import numpy as np
@@ -81,23 +81,27 @@ def main(src, png, out):
             sel = mt == m
             key = np.concatenate([pos[sel].reshape(-1, 3), nr[sel].reshape(-1, 3), uv[sel].reshape(-1, 2)], 1).astype(np.float32)
             uniq, inv = np.unique(key, axis=0, return_inverse=True)
-            used.setdefault(m, len(used))
+            used.setdefault((m, o['tex']), len(used))
             prims.append({'attributes': {'POSITION': acc(uniq[:, :3].copy(), 'VEC3', 5126, 34962, True), 'NORMAL': acc(uniq[:, 3:6].copy(), 'VEC3', 5126, 34962), 'TEXCOORD_0': acc(uniq[:, 6:].copy(), 'VEC2', 5126, 34962)},
-                          'indices': acc(inv.astype(np.uint16 if len(uniq) < 65536 else np.uint32).ravel(), 'SCALAR', 5123 if len(uniq) < 65536 else 5125, 34963), 'material': used[m]})
+                          'indices': acc(inv.astype(np.uint16 if len(uniq) < 65536 else np.uint32).ravel(), 'SCALAR', 5123 if len(uniq) < 65536 else 5125, 34963), 'material': used[(m, o['tex'])]})
         meshes.append({'primitives': prims}); nodes.append({'name': o['name'], 'mesh': len(meshes) - 1})
         print(o['name'], 'tri', len(pos), 'min', o['v'].min(0).round(2), 'max', o['v'].max(0).round(2))
-    im = Image.open(png).convert('RGB'); b = io.BytesIO(); im.save(b, 'PNG', optimize=True)
-    iv = view(b.getvalue())
-    materials = []
-    for m, _ in sorted(used.items(), key=lambda x: x[1]):
+    import os
+    images, textures, idx, materials = [], [], {}, []
+    for (m, tex), _ in sorted(used.items(), key=lambda x: x[1]):
         s = mats[m]; glass = s['trans'] > 0
         md = {'name': 'vidro' if glass else 'pintura', 'doubleSided': True, 'pbrMetallicRoughness': {'metallicFactor': 0.0, 'roughnessFactor': 0.15 if glass else 0.6}}
         if glass: md['alphaMode'] = 'BLEND'; md['pbrMetallicRoughness']['baseColorFactor'] = s['rgb'] + [1 - s['trans']]
-        else: md['pbrMetallicRoughness']['baseColorTexture'] = {'index': 0}
+        elif tex:
+            if tex not in idx:
+                im = Image.open(os.path.join(png, tex)).convert('RGB'); b = io.BytesIO(); im.save(b, 'PNG', optimize=True)
+                idx[tex] = len(images); images.append({'bufferView': view(b.getvalue()), 'mimeType': 'image/png'}); textures.append({'source': idx[tex], 'sampler': 0})
+            md['pbrMetallicRoughness']['baseColorTexture'] = {'index': idx[tex]}
+        else: md['pbrMetallicRoughness']['baseColorFactor'] = s['rgb'] + [1]
         materials.append(md)
-    doc = {'asset': {'version': '2.0', 'generator': 'ac2glb.py', 'copyright': 'XPGoodWay Team / FlightGear FGData, GPL-2.0'}, 'scene': 0, 'scenes': [{'nodes': list(range(len(nodes)))}],
-           'nodes': nodes, 'meshes': meshes, 'materials': materials, 'textures': [{'source': 0, 'sampler': 0}], 'samplers': [{'magFilter': 9729, 'minFilter': 9987, 'wrapS': 10497, 'wrapT': 10497}],
-           'images': [{'bufferView': iv, 'mimeType': 'image/png'}], 'accessors': accs, 'bufferViews': views, 'buffers': [{'byteLength': len(bin_)}]}
+    doc = {'asset': {'version': '2.0', 'generator': 'ac2glb.py', 'copyright': 'FlightGear FGData, GPL-2.0'}, 'scene': 0, 'scenes': [{'nodes': list(range(len(nodes)))}],
+           'nodes': nodes, 'meshes': meshes, 'materials': materials, 'textures': textures, 'samplers': [{'magFilter': 9729, 'minFilter': 9987, 'wrapS': 10497, 'wrapT': 10497}],
+           'images': images, 'accessors': accs, 'bufferViews': views, 'buffers': [{'byteLength': len(bin_)}]}
     j = json.dumps(doc, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); bin_.extend(b'\0' * (-len(bin_) % 4))
     open(out, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(j) + len(bin_)) + struct.pack('<I4s', len(j), b'JSON') + j + struct.pack('<I4s', len(bin_), b'BIN\0') + bytes(bin_))
 

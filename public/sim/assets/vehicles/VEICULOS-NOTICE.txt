@@ -1,0 +1,6 @@
+Veículos de pátio do DFS — modelos do FlightGear (FGData), licença GPL-2.0 (texto em GPL-2.0.txt).
+Origem: https://github.com/FGDATA/fgdata , pasta Models/Airport.
+  chariot-ba.glb          trator e carretas de bagagem
+  generic-trailer-GPU.glb fonte externa de energia (GPU). Modelo e arte: XPGoodWay Team
+  fire-truck-muc-2.glb    caminhão de bombeiros de aeródromo
+Alterações: conversão de AC3D (.ac) para GLB com tools/ac2glb.py. Fontes em tools/source-assets/veiculos-patio/.

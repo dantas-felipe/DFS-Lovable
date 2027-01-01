@@ -40,3 +40,6 @@ painel do modelo.
 ## Rebocador Goldhofer
 
 `vehicles/goldhofer.glb`: XPGoodWay Team, via FlightGear, GPL-2.0. Ver `vehicles/GOLDHOFER-NOTICE.txt`.
+
+## Veículos de pátio (FlightGear, GPL-2.0)
+Fonte externa de energia (arte: XPGoodWay Team), trator com carretas de bagagem e caminhão de bombeiros. Detalhes em `vehicles/VEICULOS-NOTICE.txt`.
