@@ -514,7 +514,6 @@ function physicsStep(dt) {
   // integra translação
   P.vel.addScaledVector(_F, dt / AC.mass);
   P.pos.addScaledVector(P.vel, dt);
-  updateGroundGearVisuals(dt);
   // momentos do trem para eixos padrão do corpo
   _qi.copy(P.q).invert(); _T.applyQuaternion(_qi);
   tau.L += -_T.z; tau.M += _T.x; tau.N += -_T.y;
@@ -636,17 +635,6 @@ function crash(reason) {
   $('crashReason').textContent = reason;
   P.vel.set(0, 0, 0); P.w.set(0, 0, 0); P.stalled = false; P.stallState = 0; P.stallSig = 0; P.stallDepth = 0; P.buffet = 0; P.wingDrop = 0; P.spinState = 0; P.spinEntry = 0; P.spinDir = 0;
   setTimeout(() => { if (P.crashed) $('crash').classList.remove('hidden'); }, 1400);
-}
-function updateGroundGearVisuals(dt) {
-  // Animação puramente visual: não participa da física.
-  // Mantém as rodas acompanhando a velocidade de rotação calculada pelo modelo de contato.
-  const wL = AV.parts?.wheel_L, wR = AV.parts?.wheel_R, wN = AV.parts?.wheel_N;
-  if (wL) wL.rotation.x += (P.gear.L?.spin || 0) * dt;
-  if (wR) wR.rotation.x += (P.gear.R?.spin || 0) * dt;
-  if (wN) {
-    wN.rotation.y = P.steer || 0;
-    wN.rotation.x += (P.gear.N?.spin || 0) * dt;
-  }
 }
 function placeOnGround() {
   // assenta o avião com o trem levemente comprimido
