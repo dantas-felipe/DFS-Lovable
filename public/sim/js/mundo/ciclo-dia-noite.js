@@ -148,8 +148,11 @@ function animateAircraft(dt, t) {
   rot('aileron_R', XAXIS, -P.da); rot('aileron_L', XAXIS, P.da);
   rot('flap_R', XAXIS, P.flapDeg * DEG); rot('flap_L', XAXIS, P.flapDeg * DEG);
   rot('elevator', XAXIS, P.de); rot('rudder', YAXIS, P.dr);
-  rot('flap2_R', XAXIS, P.flapDeg * DEG); rot('flap2_L', XAXIS, P.flapDeg * DEG);
-  rot('elevator_R', XAXIS, P.de); rot('elevator_L', XAXIS, P.de);
+  // As dobradiças dos flaps auxiliares e dos profundores têm sentidos
+  // opostos entre os lados esquerdo/direito; inverter o ângulo mantém as
+  // superfícies simétricas ao redor da fuselagem.
+  rot('flap2_R', XAXIS, P.flapDeg * DEG); rot('flap2_L', XAXIS, -P.flapDeg * DEG);
+  rot('elevator_R', XAXIS, -P.de); rot('elevator_L', XAXIS, P.de);
   if (AV.parts.door) {   // porta-escada: abre durante o embarque de passageiros ou de carga
     const target = window.DFS_DOOR && DFS_DOOR.open() ? 1 : 0, dc = (window.DFS_FLEET && DFS_FLEET[window.DFS_CURRENT_AIRCRAFT] && DFS_FLEET[window.DFS_CURRENT_AIRCRAFT].door) || { closed: 0, open: 2.5 };
     AV.doorPos = clamp((AV.doorPos || 0) + Math.sign(target - (AV.doorPos || 0)) * dt / 1.2, 0, 1);

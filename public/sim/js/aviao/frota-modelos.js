@@ -21,7 +21,12 @@ function setupFleet(id, gltf) {
     model.position.set(0, 0, 0);
     model.quaternion.setFromRotationMatrix(ATR_SOURCE_TO_DFS);
     model.scale.set(1, 1, 1);
-    model.traverse((o) => { if (o.name === 'lpropblur' || o.name === 'rpropblur') o.visible = false; });
+    model.traverse((o) => {
+      if (o.name === 'lpropblur' || o.name === 'rpropblur') o.visible = false;
+      // "tailsupport" é uma haste de suporte/exportação sob a cauda, não uma
+      // superfície ou peça operacional do ATR72.
+      if (o.name === 'tailsupport') o.visible = false;
+    });
   }
   AV.root.add(model); AV.root.updateMatrixWorld(true);
   const meshes = []; model.traverse((o) => { if (o.isMesh) meshes.push(o); });
@@ -50,7 +55,9 @@ function setupFleet(id, gltf) {
   const rig = {};
   for (const k of ['L', 'R', 'N']) {
     const grp = new THREE.Group(); grp.name = 'gear_' + k; AV.root.add(grp); grp.updateMatrixWorld(true);
-    byPrefix('gear_' + k + '_').forEach((m) => grp.attach(m));
+    // As portas do trem ficam presas à fuselagem. Agrupá-las com a perna
+    // fazia as portas orbitarem junto com o amortecedor durante a retração.
+    byPrefix('gear_' + k + '_').filter((m) => !/door/i.test(m.name)).forEach((m) => grp.attach(m));
     if (AV.parts['wheel_' + k]) grp.attach(AV.parts['wheel_' + k]);
     rig[k] = { g: grp, anchor: V(g.wheels[k]), h: Math.max(1, -g.wheels[k][1] / 1.1) };
   }

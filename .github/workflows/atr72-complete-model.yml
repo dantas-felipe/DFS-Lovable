@@ -86,6 +86,20 @@ jobs:
           assert all("bufferView" in image and "uri" not in image for image in doc["images"]), "Textura não incorporada"
           assert len(doc.get("scenes", [])) > 0 and len(doc["scenes"][0].get("nodes", [])) >= 2, "Raízes de exterior/cockpit não foram unidas"
           names = {node.get("name", "") for node in doc.get("nodes", [])}
+          roots = doc["scenes"][doc.get("scene", 0)].get("nodes", [])
+          parents = {child for node in doc.get("nodes", []) for child in node.get("children", [])}
+          assert roots and all(root not in parents for root in roots), "A cena contém raízes internas inválidas"
+          reachable = set()
+          stack = list(roots)
+          while stack:
+              index = stack.pop()
+              if index in reachable:
+                  continue
+              reachable.add(index)
+              stack.extend(doc["nodes"][index].get("children", []))
+          reachable_names = {doc["nodes"][i].get("name", "") for i in reachable}
+          for cockpit_node in ("center_panel_plate", "throttleL", "yokeroll0", "tat_tas_pilot", "masterWarning_Pilot"):
+              assert cockpit_node in reachable_names, f"Peça do cockpit fora da cena: {cockpit_node}"
           assert any(name.startswith("prop1_blade_") for name in names), "Hélice esquerda sem nomes de animação"
           assert any(name.startswith("prop2_blade_") for name in names), "Hélice direita sem nomes de animação"
           assert any(name.startswith("wheel_L_") for name in names), "Roda esquerda sem nome de animação"

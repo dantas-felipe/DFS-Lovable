@@ -110,9 +110,22 @@ def rename_atr_source_nodes(doc):
                     set_name(index, f"gear_{side}_part_{index}_{safe}")
                 stack.extend(node.get("children", []))
 
+def top_level_nodes(doc):
+    """Return every node that has no parent, even if the source scene omits it."""
+    nodes = doc.get("nodes", [])
+    children = {
+        child
+        for node in nodes
+        for child in node.get("children", [])
+    }
+    return [index for index in range(len(nodes)) if index not in children]
+
+
 def merge(base_path, cockpit_path, output_path):
     a, abin = read_glb(base_path)
     b, bbin = read_glb(cockpit_path)
+    a_roots = top_level_nodes(a)
+    b_roots = top_level_nodes(b)
     rename_atr_source_nodes(a)
     for label, doc in (("exterior", a), ("cockpit", b)):
         if doc.get("buffers") and doc["buffers"][0].get("uri"):
@@ -171,9 +184,13 @@ def merge(base_path, cockpit_path, output_path):
     for name in ARRAYS:
         a[name] = a.get(name, []) + b.get(name, [])
     a.setdefault("scenes", [{"nodes": []}])
-    a["scenes"][0]["nodes"] = a["scenes"][0].get("nodes", []) + [
-        n + offsets["nodes"] for n in b.get("scenes", [{}])[b.get("scene", 0)].get("nodes", [])
-    ]
+    # Alguns GLBs de origem declaram como raiz um nó interno (o Flight Deck
+    # ATR72 faz isso). Isso deixa quase toda a cabine fora da cena carregada.
+    # Recalcula as raízes reais pela hierarquia de parents/children nos dois
+    # modelos, preservando todos os grupos e suas transformações.
+    a["scenes"][0]["nodes"] = (
+        a_roots + [n + offsets["nodes"] for n in b_roots]
+    )
     a["scene"] = 0
     a["buffers"] = [{"byteLength": len(merged_bin)}]
     a["extensionsUsed"] = sorted(set(a.get("extensionsUsed", [])) | set(b.get("extensionsUsed", [])))
