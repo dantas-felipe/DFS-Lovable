@@ -47,3 +47,4 @@ jobs:
           path: |
             atr72-all-nodes.json
             atr72-all-nodes.txt
+            public/sim/assets/aircraft/atr72-complete.glb
