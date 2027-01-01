@@ -79,15 +79,13 @@ jobs:
           ]
           for i, node in enumerate(nodes):
               name = node.get("name", "")
-              low = name.lower()
-              if not any(k in low for k in keywords):
-                  continue
               entry = {
                   "index": i,
                   "name": name,
                   "parents": [{"index": p, "name": nodes[p].get("name", "")} for p in chain(i)],
                   "children": [{"index": c, "name": nodes[c].get("name", "")} for c in node.get("children", [])],
                   "mesh": node.get("mesh"),
+                  "mesh_name": doc.get("meshes", [])[node["mesh"]].get("name", "") if isinstance(node.get("mesh"), int) and node["mesh"] < len(doc.get("meshes", [])) else None,
                   "translation": node.get("translation"),
                   "rotation": node.get("rotation"),
                   "scale": node.get("scale"),
@@ -96,11 +94,11 @@ jobs:
               }
               report["nodes"].append(entry)
               parents_text = " > ".join(p["name"] for p in entry["parents"])
-              lines.append(f'{i}: {name} | parent={parents_text or "-"} | mesh={entry["mesh"]} | t={entry["translation"]} r={entry["rotation"]} s={entry["scale"]} | children={[c["name"] for c in entry["children"]]}')
+              lines.append(f'{i}: {name} | parent={parents_text or "-"} | mesh={entry["mesh"]}:{entry["mesh_name"]} | t={entry["translation"]} r={entry["rotation"]} s={entry["scale"]} | children={[c["name"] for c in entry["children"]]}')
           Path("atr72-node-report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False))
           Path("atr72-node-report.txt").write_text("\\n".join(lines) + "\\n")
           print("\\n".join(lines))
-          print(f"Relatório completo: {len(report['nodes'])} nós relevantes")
+          print(f"Relatório completo: {len(report['nodes'])} nós")
           PY
       - name: Publicar relatório como artefato
         uses: actions/upload-artifact@v4
