@@ -12,7 +12,7 @@ const AIRCRAFT = [
     stats: [['Motor', '180 hp'], ['Lugares', '4'], ['VNE', '163 kt']] },
   ...Object.entries(window.DFS_FLEET || {}).map(([id, d]) => ({ id, name: d.name, kind: d.kind, file: window.DFS_ASSETS[id], setup: (gltf) => setupFleet(id, gltf), span: d.span, stats: d.stats, profile: d.profile })),
 ];
-const AV_KEYS = ['root', 'parts', 'base', 'pts', 'gauges', 'interior', 'exterior', 'radius', 'propR', 'lights', 'disc', 'livDims', 'livMeshes', 'gearRig', 'surfaces', 'doorPos', 'disc2', 'body', 'cockpitModel', 'noCockpit', 'chaseK', 'pilotOccluders'];
+const AV_KEYS = ['cgOffset', 'root', 'parts', 'base', 'pts', 'gauges', 'interior', 'exterior', 'radius', 'propR', 'lights', 'disc', 'livDims', 'livMeshes', 'gearRig', 'surfaces', 'doorPos', 'disc2', 'body', 'cockpitModel', 'noCockpit', 'chaseK', 'pilotOccluders'];
 const acStore = {};   // id -> { gltf, fields } (modelos já montados, mantidos em memória)
 let curAc = null;
 const snapAV = () => { const f = {}; for (const k of AV_KEYS) f[k] = AV[k]; return f; };
@@ -28,7 +28,7 @@ async function ensureAircraft(id, onProgress) {   // baixa e monta um modelo sob
   if (window.MeshoptDecoder) loader.setMeshoptDecoder(window.MeshoptDecoder);
   const gltf = await loader.loadAsync(def.file, (e) => { if (e.total && onProgress) onProgress(e.loaded / e.total); });
   const keep = snapAV();
-  Object.assign(AV, { root: new THREE.Group(), parts: {}, base: {}, pts: {}, gauges: {}, interior: [], exterior: [], radius: null, propR: 1, lights: null, disc: null, livDims: null, livMeshes: null, gearRig: null, surfaces: null, doorPos: 0, disc2: null, body: null, cockpitModel: null, noCockpit: false, chaseK: 1, pilotOccluders: [] });
+  Object.assign(AV, { cgOffset: null, root: new THREE.Group(), parts: {}, base: {}, pts: {}, gauges: {}, interior: [], exterior: [], radius: null, propR: 1, lights: null, disc: null, livDims: null, livMeshes: null, gearRig: null, surfaces: null, doorPos: 0, disc2: null, body: null, cockpitModel: null, noCockpit: false, chaseK: 1, pilotOccluders: [] });
   scene.add(AV.root);
   try {
     def.setup(gltf);
@@ -665,9 +665,9 @@ function respawn(ap = lastAirport) {
   { const sp = typeof osmSpawn === 'function' ? osmSpawn(ap) : null; if (sp) { P.pos.set(sp.x, 0, sp.z); P.q.setFromAxisAngle(UP, -sp.hdg * Math.PI / 180); } }   // vaga real (OSM)
   if (window.DFS_START !== 'cab' && ap.real && window.DFS_SNRU) P.q.setFromAxisAngle(UP, -(ap.h + Math.PI / 2));   // Caruaru: nariz para o terminal, sobre a linha da vaga
   if (window.DFS_START === 'cab') { const b = String(ap.numB) === window.DFS_RWO, d = (b ? 1 : -1) * (ap.len / 2 - 20); P.pos.set(ap.x + ap.fx * d, 0, ap.z + ap.fz * d); P.q.setFromAxisAngle(UP, -ap.h + (b ? Math.PI : 0)); }   // cabeceira
-  const cgOffsetZ = AV.cgOffset ? AV.cgOffset.z : 0;
-  P.pos.z -= cgOffsetZ; // P.pos representa o CG; o modelo visual fica no mesmo ponto por AV.cgOffset.
-  window.DFS_SPAWN = { ap, x: P.pos.x, z: P.pos.z + cgOffsetZ };
+  const cgWorldOffset = AV.cgOffset ? _ro.copy(AV.cgOffset).applyQuaternion(P.q) : _ro.set(0, 0, 0);
+  P.pos.sub(cgWorldOffset); // converte a origem visual do GLB para a posição física do CG.
+  window.DFS_SPAWN = { ap, x: P.pos.x + cgWorldOffset.x, z: P.pos.z + cgWorldOffset.z };
   basis(); placeOnGround();
   P.vel.set(0, 0, 0); P.w.set(0, 0, 0);
   Object.assign(P, { thr: 0, pf: 0, rpm: 0, mix: 1, mag: 'both', engine: 'off', doorSel: 0, cargoDoorSel: 0, eng: null, engAgg: 'off', starter: 0, engineState: { rpm:0, cht:20, oilT:20, oilP:0, map:0, ff:0, power:0, torque:0 }, engineData: { map:0, cht:20, oilT:20, oilP:0, fuelFlow:0, power:0, torque:0 }, flapSel: 0, flapDeg: 0, sbkSel: 0, sbk: 0, gearSel: 1, gearPos: 1, gearWarnT: 0, gearOvT: 0, propStrike: false, trim: 0.25, de: 0, da: 0, dr: 0, steer: 0, brake: 0, parking: true,

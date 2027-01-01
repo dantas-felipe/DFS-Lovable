@@ -16,7 +16,10 @@ function setupFleet(id, gltf) {
   const data = window.DFS_FLEET[id], g = data.geo, model = gltf.scene;
   const cgOffsetZ = Number(g.cgOffsetZ) || 0;
   AV.cgOffset = new THREE.Vector3(0, 0, cgOffsetZ);
-  const V = (a) => new THREE.Vector3(a[0], a[1], a[2] + cgOffsetZ);
+  // V mantém pivôs e peças no referencial visual original do GLB.
+  // PV converte pontos físicos para o referencial do centro de gravidade.
+  const V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
+  const PV = (a) => new THREE.Vector3(a[0], a[1], a[2] + cgOffsetZ);
   // Extensão calculada para assentar também a bequilha do ATR72: compensa a diferença
   // entre altura/raio das rodas principais e dianteira, mantendo o GLB como referência.
   const noseGearExtension = id === 'atr72'
@@ -109,13 +112,13 @@ function setupFleet(id, gltf) {
   }
 
   const tx = g.tip[0] * 0.97;
-  const gearNPoint = V(g.wheels.N);
+  const gearNPoint = PV(g.wheels.N);
   gearNPoint.y -= noseGearExtension;
   AV.pts = {
-    gearL: V(g.wheels.L), gearR: V(g.wheels.R), gearN: gearNPoint, eye: V(g.eye),
-    bellyF: V(g.bellyF), bellyR: V(g.bellyR), tail: V(g.tail), fin: V(g.fin), nose: V(g.nose),
+    gearL: PV(g.wheels.L), gearR: PV(g.wheels.R), gearN: gearNPoint, eye: PV(g.eye),
+    bellyF: PV(g.bellyF), bellyR: PV(g.bellyR), tail: PV(g.tail), fin: PV(g.fin), nose: PV(g.nose),
     wingL: new THREE.Vector3(-tx, g.tip[1], g.tip[2] + cgOffsetZ), wingR: new THREE.Vector3(tx, g.tip[1], g.tip[2] + cgOffsetZ),
-    hub: g.hubs.length ? V(g.hubs[0]) : V(g.nose), hubs: g.hubs.map(V),
+    hub: g.hubs.length ? PV(g.hubs[0]) : PV(g.nose), hubs: g.hubs.map(PV),
   };
   AV.radius = { L: g.wheels.L[3], R: g.wheels.R[3], N: g.wheels.N[3], BF: 0.02, BR: 0.02 };
   AV.propR = g.propR || 0.1;

@@ -17,6 +17,12 @@ assert(models.includes('rig.N.nosegearBase = grp.position.clone()'), 'pivô do t
 assert(models.includes('grp.position.y -= noseGearExtension'), 'perna do nariz deve estender até a altura de contato com o solo');
 assert(models.includes('gearNPoint.y -= noseGearExtension'), 'ponto físico da bequilha deve acompanhar a extensão visual');
 assert(models.includes('AV.cgOffset = new THREE.Vector3(0, 0, cgOffsetZ)'), 'modelo deve preservar a posição visual com o CG deslocado');
+assert(models.includes('const V = (a) => new THREE.Vector3(a[0], a[1], a[2])'), 'pivôs, rodas e dobradiças visuais devem permanecer nas coordenadas originais do GLB');
+assert(models.includes('const PV = (a) => new THREE.Vector3(a[0], a[1], a[2] + cgOffsetZ)'), 'pontos físicos devem ser convertidos separadamente para o referencial do CG');
+assert(models.includes('gearL: PV(g.wheels.L), gearR: PV(g.wheels.R), gearN: gearNPoint'), 'contatos físicos das rodas devem usar coordenadas relativas ao CG');
+assert(frota.includes("'cgOffset', 'root'"), 'offset do CG deve acompanhar a aeronave ativa ao trocar de modelo');
+assert(camera.includes('_v1.copy(AV.cgOffset).applyQuaternion(P.q)'), 'offset visual do modelo deve girar junto com a atitude da aeronave');
+assert(frota.includes('P.pos.sub(cgWorldOffset)'), 'spawn deve converter origem visual para posição física do CG');
 assert(models.includes('g.wheels.N[3] - g.wheels.N[1] - 0.025'), 'compressão inicial da bequilha deve ser recalibrada para a carga estática');
 assert(frota.includes("window.DFS_CURRENT_AIRCRAFT === 'atr72' ? 0.025 : 0.05"), 'placeOnGround deve usar a compressão inicial do ATR72');
 assert(!frota.includes('wN.rotation.y = P.steer'), 'esterçamento não pode ser aplicado diretamente à roda; deve ocorrer somente no pivô nosegear');
