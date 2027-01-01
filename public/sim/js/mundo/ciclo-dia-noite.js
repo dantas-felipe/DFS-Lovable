@@ -195,6 +195,7 @@ function animateAircraft(dt, t) {
   if (AV.surfaces) for (const o of AV.surfaces) o.visible = !(inside && AV.noCockpit);
   const near = camera.position.distanceTo(P.pos) < 60;
   for (const m of AV.interior) m.visible = near;
+  if (window.DFS_ATR72_ANIM) DFS_ATR72_ANIM.update(dt);
 }
 function updateWarnings(t) {
   const el = $('warn'); let txt = '';
