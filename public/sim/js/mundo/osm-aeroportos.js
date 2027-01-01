@@ -185,27 +185,14 @@ out geom;`;
       if (a.p.length < 6) continue; const P = PV.smooth(uvOf(a.p), 6, true); polyInto(bApr, P, 0.04, L); polys.push(P); bounds(P, pb);
       const A = areaOf(P); if (A > big.a) big = { a: A, c: mid(P) };
     }
-    /* ----- pátio no estilo Flight Max: placas de concreto, borda vermelha e vagas ----- */
-    const mRed = mWht.clone(); mRed.color.set(0xb8433c); const bRed = newBuf();
-    for (const P of polys) ribbonInto(bRed, P.concat(P[0], P[1]), 0.3, 0.06, L);
-    if (!o.st.length && big.c) {   // sem vagas no OSM: cria até 5 ao longo do maior pátio, nariz para a pista
-      const side = big.c[1] >= 0 ? 1 : -1, hd = (Math.atan2(-side * ap.rx, side * ap.rz) * 180 / Math.PI + 360) % 360;
-      for (let k = -2; k <= 2; k++) {
-        const u = big.c[0] + k * 28, v = big.c[1], x = ap.x + ap.fx * u + ap.rx * v, z = ap.z + ap.fz * u + ap.rz * v;
-        const inside = polys.some((P) => { let c = false; for (let i = 0, n = P.length / 2, j = n - 1; i < n; j = i++) if ((P[2 * i + 1] > v) !== (P[2 * j + 1] > v) && u < (P[2 * j] - P[2 * i]) * (v - P[2 * i + 1]) / (P[2 * j + 1] - P[2 * i + 1]) + P[2 * i]) c = !c; return c; });
-        if (inside) o.st.push({ x, z, hd, ref: 'P' + (o.st.length + 1) });
-      }
-    }
+    /* ----- pátio no estilo Flight Max: placas de concreto e as vagas do OSM (sem vagas no OSM, nenhuma é criada) ----- */
     o.st.forEach((s, i) => {
       const h = spawnFor({ osm: o, standIdx: i, hdg: ap.hdg }).hdg * Math.PI / 180, q = localUV(ap, s.x, s.z);
       const fu = Math.sin(h) * ap.fx - Math.cos(h) * ap.fz, fv = Math.sin(h) * ap.rx - Math.cos(h) * ap.rz;
       const line = (B, pts, w) => ribbonInto(B, pts.flatMap(([a, r]) => [q[0] + fu * a - fv * r, q[1] + fv * a + fu * r]), w, 0.068, L);   // a = à frente, r = ao lado (m)
       line(bYel, [[-18, 0], [3, 0]], 0.25);                                   // linha de entrada
       line(bYel, [[3, -1.5], [3, 1.5]], 0.4);                                 // barra de parada
-      line(bRed, [[-9, -8], [6, -8], [6, 8], [-9, 8], [-9, -8]], 0.15);       // área de segurança
-      line(bWht, [[-7, 9], [3, 9], [6, 11.5], [3, 14], [-7, 14], [-7, 9]], 0.35);   // área de equipamentos
     });
-    { const m = toMesh(bRed, mRed); if (m) grp.add(m); }
     const tws = o.tw.map((t) => ({ P: PV.smooth(uvOf(t.p), 25), w: t.w, ref: t.ref })).filter((t) => t.P.length >= 4);
     const centre = (P) => { PV.ribbon(bBlk, L, P, 0.55, 0.058); PV.ribbon(bYel, L, P, 0.25, 0.064); };
     const signList = [], rwy = { P: [-ap.len / 2, 0, ap.len / 2, 0], w: ap.wid }, HOLD = ap.wid / 2 + 35;

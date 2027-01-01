@@ -49,7 +49,7 @@ function updateSky(force = false) {
   night = 1 - smooth(-0.12, 0.06, e);
   if (MS) hemi.intensity *= 1 - 0.3 * night * (1 - MS.light);   // noite sem Lua fica mais escura
   if (cityMat) cityMat.emissiveIntensity = night * 0.4;   // janelas acesas à noite
-  starsMat.opacity = night * 0.9; lightsMat.opacity = 0.35 + 0.65 * night; lightsMat.size = 3 + night * 1.5;
+  starsMat.opacity = night * 0.9; lightsMat.opacity = 0.15 + 0.85 * night; lightsMat.size = 4.5 + night * 3.5; DFS_PISTA.update(night);
   if (window.DFS_PATIO) DFS_PATIO.update(night);   // pátios iluminados à noite
   cloudMat.emissive.copy(skyHor); cloudMat.emissiveIntensity = 0.12 + 0.2 * (1 - night);
   // iluminação do painel à noite

@@ -1,15 +1,13 @@
 'use strict';
 /* =========================================================================
-   REALISMO DOS AEROPORTOS (somente acréscimos; nada do gerador original é alterado)
-   - Luzes: sistema de aproximação nas duas cabeceiras e eixo de pista (pistas ≥ 1.500 m).
-     Usam o mesmo material das luzes existentes (lightsMat), então acendem/apagam com a noite sozinhas.
-   - Cerca ao redor da área, farol rotativo (branco/verde, com laço de animação próprio), áreas de parada com divisas
-     amarelas antes das cabeceiras e borracha na zona de toque.
-   - Pátio: vagas pintadas, aviões leves estacionados e veículos de apoio (com colisão).
+   REALISMO DOS AEROPORTOS
+   - Cerca ao redor da área e farol rotativo (branco/verde, com laço de animação próprio).
+   - Pátio do gerador: vagas pintadas, aviões leves estacionados e veículos de apoio (com colisão).
      A vaga central (onde o jogador nasce) e a via de serviço do caminhão ficam sempre livres.
+   Luzes de aproximação, luzes de eixo e áreas de parada com divisas foram retiradas: só existiriam com dado real.
    Chamado por aeroportos.js · addAirportDetails(). Qualquer erro aqui é ignorado para não afetar o aeroporto.
-   Depende de (globais do jogo): THREE, lightsMat, addCollider, heightAt, mulberry32.
-   ========================================================================= */
+   Depende de (globais do jogo): THREE, addCollider, mulberry32.
+   */
 (function () {
   const CFG = { livreCentro: 26, passoVaga: 22, maxAvioes: 8, chance: 0.6 };
   const PINTURAS = [[0xf2f2ee, 0xc0392b], [0xf4f1e6, 0x1f4e8c], [0xeeeeea, 0x2e7d4f], [0xf0ede4, 0xd08a1e], [0xe9ecef, 0x34383d]];
@@ -61,27 +59,6 @@
     for (const p of P) pos.push(p.x, p.y, p.z);
     const up = (P[1].z - P[0].z) * (P[2].x - P[0].x) - (P[1].x - P[0].x) * (P[2].z - P[0].z) > 0;
     if (up) idx.push(k, k + 1, k + 2, k, k + 2, k + 3); else idx.push(k, k + 2, k + 1, k, k + 3, k + 2);
-  }
-
-  function runwayLights(ap, grp, L) {
-    const lp = [], lc = [], len = ap.len, big = len >= 1500, white = [1, 0.95, 0.8], red = [1, 0.22, 0.12];
-    const lamp = (u, v, c, y) => { const w = L(u, v, y); lp.push(w.x, w.y, w.z); lc.push(c[0], c[1], c[2]); };
-    const rel = (u, v) => {   // altura do terreno em relação à cota do aeródromo (as luzes ficam em mastros nivelados)
-      try { const h = heightAt(ap.x + ap.fx * u + ap.rx * v, ap.z + ap.fz * u + ap.rz * v) - ap.elev; return Number.isFinite(h) ? Math.max(0, h) : 0; } catch (e) { return 0; }
-    };
-    for (const s of [-1, 1]) {
-      const far = big ? 420 : 150;
-      for (let d = 30; d <= far; d += 30) {
-        const u = s * (len / 2 + d), y = rel(u, 0) + 1.4;
-        if (big) for (const v of [-1.5, 0, 1.5]) lamp(u, v, white, y); else lamp(u, 0, white, y);
-        if (big && d === 300) for (let v = -15; v <= 15; v += 3) if (Math.abs(v) > 2) lamp(u, v, white, y);
-        if (big && d <= 90) for (const v of [-9, -7.5, -6, 6, 7.5, 9]) lamp(u, v, red, y);
-      }
-    }
-    if (big) for (let u = -len / 2 + 30; u <= len / 2 - 30; u += 30) lamp(u, 0, Math.abs(u) > len / 2 - 300 ? red : white, 0.12);
-    if (!lp.length) return;
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(lc, 3));
-    grp.add(new THREE.Points(g, lightsMat));
   }
 
   function apron(ap, grp, L, apronU, apronD, apronL) {
@@ -156,48 +133,15 @@
     if (!bLoop) { bLoop = true; requestAnimationFrame(beaconTick); }
   }
 
-  /* ---------- pista: áreas de giro/parada com divisas amarelas e borracha na zona de toque ---------- */
-  let padTex = null, rubTex = null;
-  function runwayMarks(ap, grp, L) {
-    const T = THREE, wid = ap.wid, len = ap.len;
-    if (!padTex) {
-      const c = document.createElement('canvas'); c.width = 256; c.height = 256; const g = c.getContext('2d');
-      g.fillStyle = '#35383c'; g.fillRect(0, 0, 256, 256);
-      const r = mulberry32(77); for (let i = 0; i < 2500; i++) { const v = (40 + r() * 30) | 0; g.fillStyle = `rgba(${v},${v},${v + 3},0.5)`; g.fillRect(r() * 256, r() * 256, 2, 2); }
-      g.strokeStyle = '#d9b93c'; g.lineWidth = 9; g.lineJoin = 'miter';
-      for (let k = 0; k < 4; k++) { const y = 250 - k * 62; g.beginPath(); g.moveTo(8, y - 70); g.lineTo(128, y); g.lineTo(248, y - 70); g.stroke(); }   // divisas apontando para a cabeceira
-      padTex = new T.CanvasTexture(c); padTex.colorSpace = T.SRGBColorSpace;
-      const c2 = document.createElement('canvas'); c2.width = 64; c2.height = 512; const g2 = c2.getContext('2d'), r2 = mulberry32(31);
-      for (let i = 0; i < 260; i++) {
-        const side = r2() < 0.5 ? -1 : 1, x = 32 + side * (7 + r2() * 9) + (r2() - 0.5) * 5, y0 = 256 + (r2() + r2() + r2() - 1.5) * 300, l = 20 + r2() * 110;
-        const gr = g2.createLinearGradient(0, y0, 0, y0 + l); gr.addColorStop(0, 'rgba(8,8,10,0)'); gr.addColorStop(0.3, `rgba(8,8,10,${0.10 + r2() * 0.16})`); gr.addColorStop(1, 'rgba(8,8,10,0)');
-        g2.fillStyle = gr; g2.fillRect(x, y0, 1.2 + r2() * 1.6, l);
-      }
-      rubTex = new T.CanvasTexture(c2); rubTex.colorSpace = T.SRGBColorSpace;
-    }
-    const padL = Math.min(50, Math.max(25, len * 0.03));
-    const mPad = new T.MeshStandardMaterial({ map: padTex, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
-    const mRub = new T.MeshBasicMaterial({ map: rubTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -12 });
-    const tz = Math.min(420, len * 0.28);
-    for (const s of [-1, 1]) {
-      const pad = new T.Mesh(new T.PlaneGeometry(wid, padL).rotateX(-Math.PI / 2), mPad); pad.position.copy(L(s * (len / 2 + padL / 2 + 0.3), 0, 0.05)); if (s < 0) pad.rotation.y = Math.PI; pad.receiveShadow = true; grp.add(pad);
-      const rub = new T.Mesh(new T.PlaneGeometry(wid * 0.62, tz).rotateX(-Math.PI / 2), mRub); rub.position.copy(L(s * (len / 2 - 110 - tz / 2), 0, 0.085)); rub.renderOrder = 2; grp.add(rub);
-    }
-  }
-
   function add(ap, grp, L, apronU, apronD, apronL) {
-    try { runwayLights(ap, grp, L); } catch (e) { console.warn('[realismo] luzes de pista:', e); }
     try { apron(ap, grp, L, apronU, apronD, apronL); } catch (e) { console.warn('[realismo] pátio:', e); }
     try { fence(ap, grp, L); } catch (e) { console.warn('[realismo] cerca:', e); }
     try { beacon(ap, grp, L, apronU, apronD, apronL); } catch (e) { console.warn('[realismo] farol:', e); }
-    try { runwayMarks(ap, grp, L); } catch (e) { console.warn('[realismo] marcas de pista:', e); }
   }
   // aeroportos com traçado real (OSM): só o que não depende do pátio genérico
   function addOsm(ap, grp, L) {
     shared();
-    try { runwayLights(ap, grp, L); } catch (e) { console.warn('[realismo] luzes de pista:', e); }
     try { fence(ap, grp, L); } catch (e) { console.warn('[realismo] cerca:', e); }
-    try { runwayMarks(ap, grp, L); } catch (e) { console.warn('[realismo] marcas de pista:', e); }
   }
   window.DFS_REAL = { cfg: CFG, add, addOsm };
 })();

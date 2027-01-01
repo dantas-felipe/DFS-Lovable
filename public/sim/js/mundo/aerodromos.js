@@ -7,7 +7,11 @@
 let SNRU = null;   // [objetos, ...GLTF dos 11 modelos] ou null se não carregou
 const airports = [];
 const colliders = [], papis = [], beacons = [], towerBeacons = [], worldObjs = [];
-const lightsMat = new THREE.PointsMaterial({ size: 3.2, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: 0.6, depthWrite: false, toneMapped: false });
+const lightsMat = new THREE.PointsMaterial({ size: 6, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: 0.6, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending, map: (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.28, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.28)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
+})() });
 const rwNum = (deg) => pad2(Math.round((((deg % 360) + 360) % 360) / 10) || 36);
 function localUV(ap, x, z) { const dx = x - ap.x, dz = z - ap.z; return [dx * ap.fx + dz * ap.fz, dx * ap.rx + dz * ap.rz]; }
 function runwayAt(x, z) { for (const ap of airports) { const [u, v] = localUV(ap, x, z); if (Math.abs(u) <= ap.len / 2 + 6 && Math.abs(v) <= ap.wid / 2 + 3) return ap; } return null; }
@@ -20,32 +24,6 @@ function nearRunway(x, z, m = 0) {
     if (Math.abs(v) < 70 + m * 0.5 && Math.abs(u) < ap.len / 2 + 900) return true;
   }
   return false;
-}
-function makeRunwayTexture(numA, numB, len, wid) {
-  const cw = 128, ch = 4096, cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
-  const g = cv.getContext('2d'), r = mulberry32(len * 7 + Number(numA));
-  g.fillStyle = '#3c3f43'; g.fillRect(0, 0, cw, ch);
-  for (let i = 0; i < 26000; i++) { const v = (46 + r() * 34) | 0; g.fillStyle = `rgba(${v},${v},${v + 3},0.55)`; g.fillRect(r() * cw, r() * ch, 1 + r() * 1.5, 1 + r() * 1.5); }
-  g.setTransform(cw / wid, 0, 0, ch / len, 0, 0);
-  for (let i = 0; i < 16; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '25,25,28' : '95,95,98'},0.12)`; g.fillRect(r() * wid, r() * len, 4 + r() * 10, 20 + r() * 80); }
-  // remendos de selante e trincas transversais
-  g.strokeStyle = 'rgba(18,18,20,0.45)'; g.lineWidth = 0.12;
-  for (let y = 8; y < len; y += 14 + r() * 30) { g.beginPath(); g.moveTo(0, y); for (let x = 4; x <= wid + 4; x += 4) g.lineTo(x, y + (r() - 0.5) * 1.6); g.stroke(); }
-  g.fillStyle = '#ecebe4';
-  g.fillRect(0.6, 0, 0.9, len); g.fillRect(wid - 1.5, 0, 0.9, len);
-  for (let y = 95; y < len - 125; y += 50) g.fillRect(wid / 2 - 0.45, y, 0.9, 30);
-  const end = (num) => {
-    for (let i = 0; i < 90; i++) { const side = r() < 0.5 ? -1 : 1; g.fillStyle = `rgba(12,12,14,${0.12 + r() * 0.2})`; g.fillRect(wid / 2 + side * (1.6 + r() * 1.2) + (r() - 0.5) * 3, len - 120 - r() * 260, 0.35 + r() * 0.3, 8 + r() * 40); }
-    g.fillStyle = '#ecebe4';
-    const nb = wid >= 28 ? 8 : wid >= 23 ? 6 : 4, side = (wid - 4 - 3) / 2, sp = side / (nb / 2 * 2) * 2, bw = sp * 0.6;
-    for (let i = 0; i < nb / 2; i++) { g.fillRect(2 + i * sp + (sp - bw) / 2, len - 36, bw, 30); g.fillRect(wid / 2 + 1.5 + i * sp + (sp - bw) / 2, len - 36, bw, 30); }
-    g.save(); g.translate(wid / 2, len - 46); g.scale(1, 2.3); g.font = 'bold 9px Arial, Helvetica, sans-serif'; g.textAlign = 'center'; g.fillText(num, 0, 0); g.restore();
-    const aw = Math.max(2.5, wid * 0.12);
-    g.fillRect(wid / 2 - wid * 0.3, len - 210, aw, 45); g.fillRect(wid / 2 + wid * 0.3 - aw, len - 210, aw, 45);
-    if (len > 900) for (const d of [300, 450, 600]) for (let k = 0; k < 2; k++) { g.fillRect(wid / 2 - wid * 0.32 + k * 2, len - d - 22, 1.1, 22); g.fillRect(wid / 2 + wid * 0.32 - k * 2 - 1.1, len - d - 22, 1.1, 22); }
-  };
-  end(numA); g.save(); g.translate(wid, len); g.rotate(Math.PI); end(numB); g.restore();
-  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = MAX_ANISO; return tex;
 }
 const matConcrete = new THREE.MeshStandardMaterial({ color: 0x9a9c9c, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
 const matRedLight = new THREE.MeshBasicMaterial({ color: 0xff2a1a, toneMapped: false });
@@ -76,19 +54,29 @@ function addRealBuildings(ap, grp, L) {
     }
   }
 }
-function addDisplacedThresholdMark(ap, grp, L) {
-  if (!ap.displaced31) return;
-  const d = ap.displaced31;
-  const u = ap.len / 2 - d;
-  const mat = new THREE.MeshBasicMaterial({ color: 0xf0f0e8, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
-  // Barra transversal da cabeceira deslocada da RWY 31 (112 m).
-  const bar = new THREE.Mesh(new THREE.PlaneGeometry(ap.wid - 3, 1.2).rotateX(-Math.PI / 2), mat);
-  bar.position.copy(L(u, 0, 0.075)); grp.add(bar);
-  // Marcas longitudinais de cabeceira deslocada.
-  for (const side of [-1, 1]) {
-    const x = side * (ap.wid * 0.22);
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 12).rotateX(-Math.PI / 2), mat);
-    m.position.copy(L(u + 7, x, 0.078)); grp.add(m);
+/* Luzes de cabeceira e de fim de pista: a mesma luminária mostra verde para quem se aproxima e vermelho para quem está na pista. */
+function addEndLights(ap, grp, L) {
+  for (const end of [0, 1]) {
+    const dir = end ? -1 : 1, disp = end ? ap.displaced31 || 0 : 0, thr = dir * (-ap.len / 2 + disp), half = ap.wid / 2;
+    const make = (pts, fixed) => {
+      const lp = [], col = new Float32Array(pts.length * 3);
+      for (const [u, v] of pts) { const w = L(u, v, 0.4); lp.push(w.x, w.y, w.z); }
+      for (let i = 0; i < pts.length; i++) col.set(fixed || [0.25, 1, 0.45], i * 3);
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      const pt = new THREE.Points(g, lightsMat); grp.add(pt); return pt;
+    };
+    const across = []; for (let v = -half; v <= half + 0.1; v += 3) across.push([thr - dir * 1, v]);
+    const wings = []; for (let k = 0; k < 4; k++) for (const s of [-1, 1]) wings.push([thr, s * (half + 1 + k * 2.5)]);
+    const pt = make(disp ? wings : across);   // cabeceira deslocada: barras laterais, fora da pista
+    if (disp) { const ends = []; for (let v = -half; v <= half + 0.1; v += 3) ends.push([dir * (-ap.len / 2 - 1), v]); make(ends, [1, 0.2, 0.12]); }
+    let was = null;
+    pt.onBeforeRender = (r, sc, cam) => {
+      const onApproach = dir * (localUV(ap, cam.position.x, cam.position.z)[0] - thr) < 0;
+      if (onApproach === was) return; was = onApproach;
+      const c = pt.geometry.attributes.color;
+      for (let i = 0; i < c.count; i++) c.setXYZ(i, onApproach ? 0.25 : 1, onApproach ? 1 : 0.2, onApproach ? 0.45 : 0.12);
+      c.needsUpdate = true;
+    };
   }
 }
 
@@ -96,10 +84,7 @@ function buildAirport(ap) {
   const APRON_OFF = ap.off;
   const grp = new THREE.Group(); grp.position.set(ap.x, ap.elev, ap.z); grp.rotation.y = -ap.h; scene.add(grp); ap.grp = grp;
   const L = (u, v, y = 0) => new THREE.Vector3(v, y, -u);
-  const rw = new THREE.Mesh(new THREE.PlaneGeometry(ap.wid, ap.len).rotateX(-Math.PI / 2),
-    new THREE.MeshStandardMaterial({ map: makeRunwayTexture(ap.numA, ap.numB, ap.len, ap.wid), roughness: 0.93, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
-  rw.position.y = 0.05; rw.receiveShadow = true; grp.add(rw);
-  addDisplacedThresholdMark(ap, grp, L);
+  DFS_PISTA.runway(ap, grp, L);
   const apronD = ap.apD, apronL = ap.apL, apronU = ap.apU0 ?? (ap.main ? -ap.len / 2 + 170 + apronL / 2 : -ap.len / 4);
   ap.apronU = apronU; ap.apronD = apronD; ap.apronL = apronL;
   const apron = new THREE.Mesh(new THREE.PlaneGeometry(apronD, apronL).rotateX(-Math.PI / 2), matConcrete);
@@ -120,22 +105,23 @@ function buildAirport(ap) {
   /* sem dados reais: nenhum hangar, torre ou pátio é inventado — só a pista (OurAirports) */
   const ws = place(B.windsock, -ap.len / 2 + 120, -(ap.wid / 2 + 28), 0);
   windsocks.push({ pivot: ws, ap });
-  const lp = [], lc = [];
-  const pushL = (u, v, c) => { const w = L(u, v, 0.5); lp.push(w.x, w.y, w.z); lc.push(c[0], c[1], c[2]); };
-  for (let u = -ap.len / 2; u <= ap.len / 2 + 0.1; u += 60) { pushL(u, ap.wid / 2 + 1, [1, 0.9, 0.65]); pushL(u, -ap.wid / 2 - 1, [1, 0.9, 0.65]); }
-  for (let v = -ap.wid / 2; v <= ap.wid / 2 + 0.1; v += 2.5) { pushL(-ap.len / 2 - 1, v, [0.3, 1, 0.45]); pushL(ap.len / 2 + 1, v, [0.3, 1, 0.45]); }
-  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3)); lg.setAttribute('color', new THREE.Float32BufferAttribute(lc, 3));
-  grp.add(new THREE.Points(lg, lightsMat));
-  const pm = new THREE.InstancedMesh(new THREE.BoxGeometry(2, 0.9, 0.9), new THREE.MeshBasicMaterial({ toneMapped: false }), 8);
-  const dA = Math.min(300, ap.len * 0.3), m4 = new THREE.Matrix4();
-  for (let e = 0; e < 2; e++) for (let i = 0; i < 4; i++) {
-    const u = e === 0 ? -ap.len / 2 + dA : ap.len / 2 - dA, v = (e === 0 ? -1 : 1) * (ap.wid / 2 + 14 + i * 7);
-    const w = L(u, v, 0.6), idx = e * 4 + i;
-    pm.setMatrixAt(idx, m4.makeTranslation(w.x, w.y, w.z)); pm.setColorAt(idx, new THREE.Color(1, 1, 1));
-    papis.push({ mesh: pm, idx, i, x: ap.x + ap.fx * u + ap.rx * v, z: ap.z + ap.fz * u + ap.rz * v, y: ap.elev + 0.6 });
+  if (ap.lit !== false) {   // pista sem iluminação nos dados (OurAirports "lighted" = 0) não ganha luzes nem PAPI
+    const lp = [], lc = [];
+    const pushL = (u, v, c) => { const w = L(u, v, 0.5); lp.push(w.x, w.y, w.z); lc.push(c[0], c[1], c[2]); };
+    for (let u = -ap.len / 2; u <= ap.len / 2 + 0.1; u += 60) { pushL(u, ap.wid / 2 + 1, [1, 0.88, 0.6]); pushL(u, -ap.wid / 2 - 1, [1, 0.88, 0.6]); }
+    const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3)); lg.setAttribute('color', new THREE.Float32BufferAttribute(lc, 3));
+    grp.add(new THREE.Points(lg, lightsMat));
+    addEndLights(ap, grp, L);
+    const pm = new THREE.InstancedMesh(new THREE.BoxGeometry(2, 0.9, 0.9), new THREE.MeshBasicMaterial({ toneMapped: false }), 8);
+    const dA = Math.min(300, ap.len * 0.3), m4 = new THREE.Matrix4();
+    for (let e = 0; e < 2; e++) for (let i = 0; i < 4; i++) {
+      const u = e === 0 ? -ap.len / 2 + dA : ap.len / 2 - dA, v = (e === 0 ? -1 : 1) * (ap.wid / 2 + 14 + i * 7);
+      const w = L(u, v, 0.6), idx = e * 4 + i;
+      pm.setMatrixAt(idx, m4.makeTranslation(w.x, w.y, w.z)); pm.setColorAt(idx, new THREE.Color(1, 1, 1));
+      papis.push({ mesh: pm, idx, i, x: ap.x + ap.fx * u + ap.rx * v, z: ap.z + ap.fz * u + ap.rz * v, y: ap.elev + 0.6 });
+    }
+    pm.computeBoundingSphere(); grp.add(pm);
   }
-  pm.computeBoundingSphere(); grp.add(pm);
-  // (feixe de luz sobre o aeródromo removido)
   addAirportDetails(ap, grp, L, apronU, apronD, apronL);
 }
 function updateBeaconColors() { for (const b of beacons) b.mesh.material.color.setHex(b.ap.visited ? 0x47e08a : 0xffc23a); }

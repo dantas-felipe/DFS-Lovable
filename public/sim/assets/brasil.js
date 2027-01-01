@@ -46,7 +46,7 @@
       DB.push({
         code: x.ident, name: x.name, city: x.municipality, uf: (x.iso_region || '').slice(3), type: x.type, sched: x.scheduled_service === 'yes',
         lat: both ? (la + lb) / 2 : +x.latitude_deg, lon: both ? (lo + ob) / 2 : +x.longitude_deg, elev: (+x.elevation_ft || 0) * FT,
-        len: +w.length_ft * FT, wid: (+w.width_ft || 98) * FT, hdg, numA: w.le_ident, numB: w.he_ident,
+        len: +w.length_ft * FT, wid: (+w.width_ft || 98) * FT, hdg, numA: w.le_ident, numB: w.he_ident, lit: w.lighted !== '0',
       });
     }
     DB.sort((p, q) => (q.sched - p.sched) || (q.len - p.len));
@@ -130,7 +130,7 @@
       const isC = a.code === code;   // dimensões da pista = as reais (OurAirports → ajustadas à pista do OSM por osmAlign); nada de tamanhos "padrão" por categoria
       airports.push({
         name: a.name, code: a.code, x: +x.toFixed(1), z: +z.toFixed(1), hdg: +a.hdg.toFixed(2), len: Math.round(a.len), wid: Math.round(a.wid), elev: +hAt(x, z).toFixed(1),
-        main: isC, real: false, numA: a.numA, numB: a.numB, tw: 0, off: 0, apD: 0, apL: 0,   // taxiways/pátios: só os do OSM (DFS_OSM.attachAll); sem dados, nada é desenhado
+        main: isC, real: false, numA: a.numA, numB: a.numB, lit: a.lit, tw: 0, off: 0, apD: 0, apL: 0,   // taxiways/pátios: só os do OSM (DFS_OSM.attachAll); sem dados, nada é desenhado
       });
     }
     if (window.DFS_OSM && airports.length) {   // traçado real (OpenStreetMap): taxiways, pátios, prédios e vagas; sem dados, só a pista real é desenhada (nada é inventado)
