@@ -1,0 +1,22 @@
+name: DFS source bundle for ATR review
+on:
+  push:
+    branches:
+      - fix/atr72-animation-cockpit
+    paths:
+      - '.github/workflows/atr72-source-bundle.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bundle simulator source
+        run: |
+          zip -r dfs-sim-source.zip public/sim/js public/sim/index.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dfs-sim-source
+          path: dfs-sim-source.zip
