@@ -89,6 +89,9 @@ function setupFleet(id, gltf) {
     const strut = byPrefix('gear_N_').filter((m) => { box.setFromObject(m); return Math.max(Math.abs(box.min.x), Math.abs(box.max.x)) < 0.13; });
     const grp = group('nosegear', [...strut, AV.parts.wheel_N], c, rig.N.g);
     part('nosegear', grp);
+    // Guarda o pivô local do conjunto dianteiro para aplicar a compressão
+    // calculada pela física sem deslocar a roda em coordenadas da fuselagem.
+    rig.N.nosegearBase = grp.position.clone();
     // A roda foi reparentada para o pivô esterçável; sua orientação-base agora
     // precisa estar no espaço LOCAL desse pivô, não no espaço da fuselagem.
     // Sem isso, a rotação de rolamento reaplica um quaternion do pai antigo e
