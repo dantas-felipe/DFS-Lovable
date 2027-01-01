@@ -89,6 +89,11 @@ function setupFleet(id, gltf) {
     const strut = byPrefix('gear_N_').filter((m) => { box.setFromObject(m); return Math.max(Math.abs(box.min.x), Math.abs(box.max.x)) < 0.13; });
     const grp = group('nosegear', [...strut, AV.parts.wheel_N], c, rig.N.g);
     part('nosegear', grp);
+    // A roda foi reparentada para o pivô esterçável; sua orientação-base agora
+    // precisa estar no espaço LOCAL desse pivô, não no espaço da fuselagem.
+    // Sem isso, a rotação de rolamento reaplica um quaternion do pai antigo e
+    // faz a roda do nariz escapar visualmente do eixo durante o táxi.
+    AV.base.wheel_N.q.copy(AV.parts.wheel_N.quaternion);
   }
 
   const tx = g.tip[0] * 0.97;
