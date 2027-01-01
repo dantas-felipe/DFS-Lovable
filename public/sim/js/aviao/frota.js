@@ -424,7 +424,7 @@ function physicsStep(dt) {
   _T.set(0, 0, 0);
   // V12.2 — com o trem recolhido (ou em curso) não há rodas: o avião apoia na fuselagem (BF/BR) e no patim de cauda
   const gearIds = gearLocked ? ['L', 'R', 'N', 'T'] : ['BF', 'BR', 'T'];
-  for (const k of ['L', 'R', 'N', 'BF', 'BR']) if (P.gear[k] && !gearIds.includes(k)) { P.gear[k].comp = 0; P.gear[k].prev = 0; P.gear[k].contact = false; P.gear[k].normalForce = 0; P.gear[k].lateralForce = 0; P.gear[k].longitudinalForce = 0; }
+  for (const k of ['L', 'R', 'N', 'BF', 'BR']) if (P.gear[k] && !gearIds.includes(k)) { P.gear[k].comp = 0; P.gear[k].prev = 0; P.gear[k].contact = false; P.gear[k].normalForce = 0; P.gear[k].lateralForce = 0; P.gear[k].longitudinalForce = 0; P.gear[k].yawMoment = 0; }
   for (const id of gearIds) {
     const gs = P.gear[id], gp = id === 'L' ? AV.pts.gearL : id === 'R' ? AV.pts.gearR : id === 'N' ? AV.pts.gearN : id === 'BF' ? AV.pts.bellyF : id === 'BR' ? AV.pts.bellyR : AV.pts.tail, rad = AV.radius[id] || 0, spec = AC.gear[id];
     if (!gs || !gp || !spec) continue;
@@ -435,7 +435,7 @@ function physicsStep(dt) {
     const ground = wl > hg ? wl : hg;
     const pen = ground + rad - ay;
     gs.prev = gs.comp; gs.comp = Math.max(0, pen); gs.contact = pen > 0;
-    if (pen <= 0) { gs.spin *= 0.995; gs.normalForce = 0; gs.lateralForce = 0; gs.longitudinalForce = 0; continue; }
+    if (pen <= 0) { gs.spin *= 0.995; gs.normalForce = 0; gs.lateralForce = 0; gs.longitudinalForce = 0; gs.yawMoment = 0; continue; }
     if (wl > hg && P.tas > 4) { crash(P.tas > 12 ? 'Pouso na água! O avião capotou.' : 'O avião entrou na água e afundou.'); return; }
     if (id === 'T') {   // patim de cauda: raspa, só quebra se bater forte
       if (!gs.warned) { toast('⚠ A cauda raspou no chão — nariz alto demais!'); gs.warned = true; }
@@ -493,7 +493,9 @@ function physicsStep(dt) {
     _v3.set(0, N, 0).addScaledVector(_wf, Fl).addScaledVector(_ws, Fs);
     _F.add(_v3);
     _v1.copy(_ro).add(_v2.set(0, -rad, 0));
-    _T.add(_v2.crossVectors(_v1, _v3));
+    const gearTorque = _v2.crossVectors(_v1, _v3);
+    gs.yawMoment = -gearTorque.y;
+    _T.add(gearTorque);
     if (rad > 0) gs.spin = vl / rad;
     if (!contactBefore && P.airT > 0.6) gs.touchV = -P.vel.y;
   }
