@@ -55,7 +55,9 @@ const sourceCenter = [
 ];
 const modelCenter = [-sourceCenter[2], sourceCenter[1], sourceCenter[0]];
 const fleetText = fs.readFileSync(path.join(root, 'public/sim/js/boot/frota-dados.js'), 'utf8');
-const fleetJson = JSON.parse(fleetText.slice(fleetText.indexOf('=') + 1, fleetText.lastIndexOf(';')));
+const fleetStart = fleetText.indexOf('window.DFS_FLEET =');
+assert(fleetStart >= 0, 'declaração DFS_FLEET encontrada');
+const fleetJson = JSON.parse(fleetText.slice(fleetStart + 'window.DFS_FLEET ='.length, fleetText.lastIndexOf(';')));
 const configuredWheel = fleetJson.atr72.geo.wheels.N;
 for (let axis = 0; axis < 3; axis++) {
   assert(Math.abs(configuredWheel[axis] - modelCenter[axis]) < 0.02,
