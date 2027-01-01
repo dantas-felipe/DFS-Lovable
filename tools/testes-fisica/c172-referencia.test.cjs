@@ -1,0 +1,40 @@
+'use strict';
+/* REFERÊNCIA C172 — trava de regressão dos parâmetros-base antes da calibração.
+   Os valores geométricos e de inércia são comparados com a referência JSBSim C172P
+   após conversão para SI. O XML JSBSim é uma referência técnica aproximada, não dado
+   certificado nem substituto do POH da variante exata do C172 usada no simulador.
+   Este teste não altera a física nem pretende provar fidelidade certificada. */
+const { checker } = require('./util.cjs'), T = checker('referência C172');
+const near = (a, b, tol) => Math.abs(a - b) <= tol;
+
+(async () => {
+  const { makeSim } = await require('./hil.cjs').ready();
+  const sim = makeSim();
+  const ac = sim.get('({ S: AC.S, b: AC.b, c: AC.c, Ixx: AC.Ixx, Iyy: AC.Iyy, Izz: AC.Izz, m0: AC.m0, mf: AC.mf, vne: AC.vne })');
+
+  T.section('1) geometria e inércia — referência C172P em unidades SI');
+  T.ok(near(ac.S, 16.2, 0.15), `área alar ${ac.S} m² (referência ≈ 16,16 m²)`);
+  T.ok(near(ac.b, 11.0, 0.15), `envergadura ${ac.b} m (referência ≈ 10,91 m)`);
+  T.ok(near(ac.c, 1.49, 0.08), `corda média ${ac.c} m (valor-base DFS)`);
+  T.ok(near(ac.Ixx, 1285, 30), `Ixx ${ac.Ixx} kg·m² (referência ≈ 1.285)`);
+  T.ok(near(ac.Iyy, 1825, 40), `Iyy ${ac.Iyy} kg·m² (referência ≈ 1.825)`);
+  T.ok(near(ac.Izz, 2667, 55), `Izz ${ac.Izz} kg·m² (referência ≈ 2.667)`);
+
+  T.section('2) polar própria do C172 — sustentação e pós-estol');
+  const cl0 = sim.get('aircraftLiftAt(0, 0)');
+  const cl12 = sim.get('aircraftLiftAt(12 * DEG, 0)');
+  const cl14 = sim.get('aircraftLiftAt(14 * DEG, 0)');
+  const cl20 = sim.get('aircraftLiftAt(20 * DEG, 0)');
+  T.ok(near(cl0, 0.31, 0.02), `CL a 0° = ${cl0.toFixed(3)} (base da polar C172)`);
+  T.ok(cl12 > cl0 && cl14 > cl12, 'CL cresce na região pré-estol');
+  T.ok(cl20 < cl14, 'CL cai depois do pico de sustentação (pós-estol)');
+  T.ok(Number.isFinite(sim.get('aircraftMomentAt(12 * DEG, 0)')), 'momento de arfagem finito na região pré-estol');
+
+  T.section('3) peso e balanceamento inicial');
+  const wb = sim.get('DFS_WB.compute(1, AC)');
+  T.ok(near(wb.mass, 998, 0.1), `massa inicial calculada ${wb.mass.toFixed(1)} kg`);
+  T.ok(wb.within, 'configuração inicial dentro dos limites de massa e CG');
+  T.ok(wb.mass < wb.maxMass, 'massa inicial abaixo do MTOW configurado');
+
+  T.done();
+})();
