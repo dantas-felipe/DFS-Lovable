@@ -648,7 +648,7 @@ function placeOnGround() {
   for (const id of ['L', 'R', 'N']) {
     const gp = id === 'L' ? AV.pts.gearL : id === 'R' ? AV.pts.gearR : AV.pts.gearN;
     _ro.copy(gp).applyQuaternion(P.q);
-    const need = heightAt(P.pos.x + _ro.x, P.pos.z + _ro.z) + AV.radius[id] - _ro.y - (id === 'N' ? (window.DFS_CURRENT_AIRCRAFT === 'atr72' ? 0.025 : 0.05) : 0.09);
+    const need = heightAt(P.pos.x + _ro.x, P.pos.z + _ro.z) + AV.radius[id] - _ro.y - (id === 'N' ? 0.05 : 0.09);
     best = Math.max(best, need);
   }
   P.pos.y = best;
@@ -656,7 +656,7 @@ function placeOnGround() {
 function respawn(ap = lastAirport) {
   fuelReset();
   if (window.DFS_GS) DFS_GS.reset();   // cancela embarque em andamento e volta passageiros/carga ao padrão
-  P.cargoDoorSel = 0; if (window.DFS_ATR72_ANIM) DFS_ATR72_ANIM.reset();
+  P.cargoDoorSel = 0;
   // Para aeródromos com cabeceira deslocada, a posição inicial continua no pátio;
   // as distâncias declaradas são consumidas pelos módulos de navegação/teste.
 

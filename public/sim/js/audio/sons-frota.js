@@ -10,15 +10,6 @@
   const SETS = {
     phenom100: jet(95, 100, 110),
     erj145: jet(125, 130, 140),
-    atr72: {
-      prefix: 'atr',
-      names: ['startup', 'startup-loop', 'shutdown', 'engine-inside', 'props', 'roll', 'wind', 'flaps', 'gears', 'touch', 'stall',
-        'ap-off', 'caution', 'cabinalert', 'whooler', 'v1', 'vr', 'v2', '500', 'bank-angle'],
-      loop: ['startup-loop', 'engine-inside', 'props', 'roll', 'wind', 'stall', 'flaps', 'whooler'],
-      trim: { flaps: [0.4, 3.8] },
-      spinAt: 8, spinDur: 8,                  // a gravação da partida dura ~16 s: os loops entram no fim dela
-      v: { v1: 107, vr: 110, v2: 115 }        // kt: valores aproximados para peso médio
-    },
     kingair: {
       prefix: 'kingair',
       names: ['starter', 'running', 'propeller', 'shutdown', 'gear', 'flaps', 'wind', 'rain', 'door-open', 'door-close'],
@@ -104,7 +95,7 @@
     if (!id) return;
     if (!cur) select(this.ctx, id);
     if (!bus) { bus = this.ctx.createGain(); bus.connect(this.master); }
-    const t = this.ctx.currentTime, live = active && !P.crashed, atr = id === 'atr72';
+    const t = this.ctx.currentTime, live = active && !P.crashed;
     bus.gain.setTargetAtTime(live ? 1 : 0, t, 0.05);   // pausa e acidente calam os sons gravados
     if (!live) return;
 
@@ -119,7 +110,7 @@
     const prev = last || now, dt = Math.max(t - prev.t, 1e-3);
 
     // --- motores e hélices ---
-    const startName = atr ? 'startup' : 'starter';
+    const startName = 'starter';
     if (now.eng !== prev.eng) {
       if (starting) { stop('shutdown', 0.3); startAt = t; play(startName, 0.9); }
       if (now.eng === 'off') {
@@ -130,13 +121,7 @@
     else if (now.ns > (prev.ns || 0)) play(startName, 0.9);                       // segundo motor dando partida
     else if (now.nr < (prev.nr || 0)) play('shutdown', inside ? 0.7 : 1);         // um motor cortado, o outro segue
     const spin = on ? (startAt ? clamp((t - startAt - set.spinAt) / set.spinDur, 0, 1) : 1) : 0;
-    if (atr) {
-      const k = inside ? 0.35 : 1, rate = 0.75 + 0.25 * clamp(np / 1200, 0, 1.1) + 0.08 * power;
-      loop('props', spin * (0.18 + 0.42 * power) * k, rate);
-      loop('startup-loop', spin * 0.55 * (1 - 0.6 * power) * (inside ? 0.25 : 1), 0.95 + 0.15 * power);
-      loop('engine-inside', inside ? spin * (0.55 + 0.5 * power) : 0, 0.92 + 0.12 * power);
-      if (buf.props && buf['engine-inside']) { mute(this.eg); mute(this._idleGain); }
-    } else if (set.jet) {
+    if (set.jet) {
       const n1 = clamp(Math.max(power, P.thr || 0), 0, 1);
       loop('jet-inside', inside ? spin * (0.3 + 0.45 * n1) : 0, 0.75 + 0.35 * n1);
       loop('jet', inside ? 0 : spin * (0.15 + 0.7 * n1), 0.75 + 0.4 * n1);
@@ -162,7 +147,7 @@
     if (gnd && !prev.gnd && gs > 15) play('touch', 0.9);
 
     // --- sistemas ---
-    if (now.gear !== prev.gear) play('gears', inside ? 0.7 : 0.9);              // ATR: gravação inteira
+    if (now.gear !== prev.gear) play('gears', inside ? 0.7 : 0.9);             
     loop('gear', Math.abs(now.gearPos - prev.gearPos) > 0.0001 ? (inside ? 0.6 : 0.8) : 0);   // King Air: enquanto o trem anda
     loop('flaps', Math.abs(now.flap - prev.flap) > 0.001 ? 0.9 : 0);
     if (now.door !== prev.door) play(now.door ? 'door-open' : 'door-close', 0.8);
