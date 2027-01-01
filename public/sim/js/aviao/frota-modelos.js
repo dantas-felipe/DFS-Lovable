@@ -60,8 +60,10 @@ function setupFleet(id, gltf) {
     // As portas do trem ficam presas à fuselagem. Agrupá-las com a perna
     // fazia as portas orbitarem junto com o amortecedor durante a retração.
     byPrefix('gear_' + k + '_').filter((m) => !/door/i.test(m.name)).forEach((m) => grp.attach(m));
-    if (AV.parts['wheel_' + k]) grp.attach(AV.parts['wheel_' + k]);
-    rig[k] = { g: grp, anchor: V(g.wheels[k]), h: Math.max(1, -g.wheels[k][1] / 1.1) };
+    const wheel = AV.parts['wheel_' + k];
+    if (wheel) grp.attach(wheel);
+    // A compressão atua em coordenadas locais da perna, nunca nas coordenadas da fuselagem.
+    rig[k] = { g: grp, anchor: V(g.wheels[k]), wheelBase: wheel ? wheel.position.clone() : null, h: Math.max(1, -g.wheels[k][1] / 1.1) };
   }
   AV.gearRig = rig;
 
