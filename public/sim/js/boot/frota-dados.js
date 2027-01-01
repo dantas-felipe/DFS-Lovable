@@ -141,7 +141,7 @@ window.DFS_FLEET = {"tbm930":{"name":"Daher TBM 930","kind":"Monomotor turboéli
   "BF":{"k":1277852,"c":119799,"maxc":0.36},
   "BR":{"k":1277852,"c":119799,"maxc":0.36}},
   "landingDampFactor":1.9,"landingBounceScale":0.3,"gearRetract":{"time":8,"vlo":170,"vle":185,"dCD":0.008},
-  "gearH":0.99,"steerDeg":65,"torqueK":0,"washK":1},
+  "gearH":0.99,"steerDeg":30,"torqueK":0,"washK":1},
   "engine":{"type":"turboprop","n":2,"powerW":2050000,"staticN":78000,"ffIdle":0.06,"ffMax":0.36,"rpm":1200,"idleRpm":750,"idle":0.04,"flat":1.25,"propD":3.93,"blades":6},
   "fuel":"jeta","wb":{"datum":0,"cgRef":0,"emptyMass":13000,"emptyArm":0.03,"fuelArm":0.06,"stations":{"pilot":{"arm":-0.2,"max":120},
   "copilot":{"arm":-0.2,"max":120},
