@@ -424,7 +424,7 @@ function physicsStep(dt) {
   _T.set(0, 0, 0);
   // V12.2 — com o trem recolhido (ou em curso) não há rodas: o avião apoia na fuselagem (BF/BR) e no patim de cauda
   const gearIds = gearLocked ? ['L', 'R', 'N', 'T'] : ['BF', 'BR', 'T'];
-  for (const k of ['L', 'R', 'N', 'BF', 'BR']) if (P.gear[k] && !gearIds.includes(k)) { P.gear[k].comp = 0; P.gear[k].prev = 0; P.gear[k].contact = false; }
+  for (const k of ['L', 'R', 'N', 'BF', 'BR']) if (P.gear[k] && !gearIds.includes(k)) { P.gear[k].comp = 0; P.gear[k].prev = 0; P.gear[k].contact = false; P.gear[k].normalForce = 0; P.gear[k].lateralForce = 0; P.gear[k].longitudinalForce = 0; P.gear[k].yawMoment = 0; }
   for (const id of gearIds) {
     const gs = P.gear[id], gp = id === 'L' ? AV.pts.gearL : id === 'R' ? AV.pts.gearR : id === 'N' ? AV.pts.gearN : id === 'BF' ? AV.pts.bellyF : id === 'BR' ? AV.pts.bellyR : AV.pts.tail, rad = AV.radius[id] || 0, spec = AC.gear[id];
     if (!gs || !gp || !spec) continue;
@@ -435,7 +435,7 @@ function physicsStep(dt) {
     const ground = wl > hg ? wl : hg;
     const pen = ground + rad - ay;
     gs.prev = gs.comp; gs.comp = Math.max(0, pen); gs.contact = pen > 0;
-    if (pen <= 0) { gs.spin *= 0.995; continue; }
+    if (pen <= 0) { gs.spin *= 0.995; gs.normalForce = 0; gs.lateralForce = 0; gs.longitudinalForce = 0; gs.yawMoment = 0; continue; }
     if (wl > hg && P.tas > 4) { crash(P.tas > 12 ? 'Pouso na água! O avião capotou.' : 'O avião entrou na água e afundou.'); return; }
     if (id === 'T') {   // patim de cauda: raspa, só quebra se bater forte
       if (!gs.warned) { toast('⚠ A cauda raspou no chão — nariz alto demais!'); gs.warned = true; }
@@ -489,10 +489,13 @@ function physicsStep(dt) {
       const align = clamp(Math.abs(vlat) / 6, 0, 1) * N * 0.055;
       Fs -= Math.sign(vlat) * align;
     }
+    gs.normalForce = N; gs.lateralForce = Fs; gs.longitudinalForce = Fl;
     _v3.set(0, N, 0).addScaledVector(_wf, Fl).addScaledVector(_ws, Fs);
     _F.add(_v3);
     _v1.copy(_ro).add(_v2.set(0, -rad, 0));
-    _T.add(_v2.crossVectors(_v1, _v3));
+    const gearTorque = _v2.crossVectors(_v1, _v3);
+    gs.yawMoment = -gearTorque.y;
+    _T.add(gearTorque);
     if (rad > 0) gs.spin = vl / rad;
     if (!contactBefore && P.airT > 0.6) gs.touchV = -P.vel.y;
   }
@@ -642,7 +645,7 @@ function placeOnGround() {
   for (const id of ['L', 'R', 'N']) {
     const gp = id === 'L' ? AV.pts.gearL : id === 'R' ? AV.pts.gearR : AV.pts.gearN;
     _ro.copy(gp).applyQuaternion(P.q);
-    const need = heightAt(P.pos.x + _ro.x, P.pos.z + _ro.z) + AV.radius[id] - _ro.y - (id === 'N' ? 0.05 : 0.09);
+    const need = heightAt(P.pos.x + _ro.x, P.pos.z + _ro.z) + AV.radius[id] - _ro.y - (id === 'N' ? (window.DFS_CURRENT_AIRCRAFT === 'atr72' ? 0.025 : 0.05) : 0.09);
     best = Math.max(best, need);
   }
   P.pos.y = best;
@@ -662,7 +665,9 @@ function respawn(ap = lastAirport) {
   { const sp = typeof osmSpawn === 'function' ? osmSpawn(ap) : null; if (sp) { P.pos.set(sp.x, 0, sp.z); P.q.setFromAxisAngle(UP, -sp.hdg * Math.PI / 180); } }   // vaga real (OSM)
   if (window.DFS_START !== 'cab' && ap.real && window.DFS_SNRU) P.q.setFromAxisAngle(UP, -(ap.h + Math.PI / 2));   // Caruaru: nariz para o terminal, sobre a linha da vaga
   if (window.DFS_START === 'cab') { const b = String(ap.numB) === window.DFS_RWO, d = (b ? 1 : -1) * (ap.len / 2 - 20); P.pos.set(ap.x + ap.fx * d, 0, ap.z + ap.fz * d); P.q.setFromAxisAngle(UP, -ap.h + (b ? Math.PI : 0)); }   // cabeceira
-  window.DFS_SPAWN = { ap, x: P.pos.x, z: P.pos.z };
+  const cgOffsetZ = AV.cgOffset ? AV.cgOffset.z : 0;
+  P.pos.z -= cgOffsetZ; // P.pos representa o CG; o modelo visual fica no mesmo ponto por AV.cgOffset.
+  window.DFS_SPAWN = { ap, x: P.pos.x, z: P.pos.z + cgOffsetZ };
   basis(); placeOnGround();
   P.vel.set(0, 0, 0); P.w.set(0, 0, 0);
   Object.assign(P, { thr: 0, pf: 0, rpm: 0, mix: 1, mag: 'both', engine: 'off', doorSel: 0, cargoDoorSel: 0, eng: null, engAgg: 'off', starter: 0, engineState: { rpm:0, cht:20, oilT:20, oilP:0, map:0, ff:0, power:0, torque:0 }, engineData: { map:0, cht:20, oilT:20, oilP:0, fuelFlow:0, power:0, torque:0 }, flapSel: 0, flapDeg: 0, sbkSel: 0, sbk: 0, gearSel: 1, gearPos: 1, gearWarnT: 0, gearOvT: 0, propStrike: false, trim: 0.25, de: 0, da: 0, dr: 0, steer: 0, brake: 0, parking: true,

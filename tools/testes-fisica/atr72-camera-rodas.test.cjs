@@ -16,6 +16,9 @@ assert(camera.includes('noseGroup.position.copy(noseRig.nosegearBase)'), 'compre
 assert(models.includes('rig.N.nosegearBase = grp.position.clone()'), 'pivô do trem dianteiro deve guardar sua posição-base local');
 assert(models.includes('grp.position.y -= noseGearExtension'), 'perna do nariz deve estender até a altura de contato com o solo');
 assert(models.includes('gearNPoint.y -= noseGearExtension'), 'ponto físico da bequilha deve acompanhar a extensão visual');
+assert(models.includes('AV.cgOffset = new THREE.Vector3(0, 0, cgOffsetZ)'), 'modelo deve preservar a posição visual com o CG deslocado');
+assert(models.includes('g.wheels.N[3] - g.wheels.N[1] - 0.025'), 'compressão inicial da bequilha deve ser recalibrada para a carga estática');
+assert(frota.includes("window.DFS_CURRENT_AIRCRAFT === 'atr72' ? 0.025 : 0.05"), 'placeOnGround deve usar a compressão inicial do ATR72');
 assert(!frota.includes('wN.rotation.y = P.steer'), 'esterçamento não pode ser aplicado diretamente à roda; deve ocorrer somente no pivô nosegear');
 assert(!frota.includes('updateGroundGearVisuals(dt)'), 'não pode haver animação duplicada das rodas durante a física');
 
@@ -61,9 +64,10 @@ const fleetStart = fleetText.indexOf('window.DFS_FLEET =');
 assert(fleetStart >= 0, 'declaração DFS_FLEET encontrada');
 const fleetJson = JSON.parse(fleetText.slice(fleetStart + 'window.DFS_FLEET ='.length, fleetText.lastIndexOf(';')));
 const configuredWheel = fleetJson.atr72.geo.wheels.N;
+assert.strictEqual(fleetJson.atr72.geo.cgOffsetZ, 0.8, 'CG do ATR72 deve ficar 0,8 m à frente do ponto de referência do modelo');
 for (let axis = 0; axis < 3; axis++) {
   assert(Math.abs(configuredWheel[axis] - modelCenter[axis]) < 0.02,
     'ponto de contato/pivô da roda do nariz deve coincidir com o centro da malha GLB no eixo ' + axis);
 }
 
-console.log('ATR72 câmera e rodas: altura, eixo e contato geométrico validados.');
+console.log('ATR72 câmera e rodas: altura, eixo, CG e contato geométrico validados.');
