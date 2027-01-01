@@ -15,7 +15,7 @@ while (offset < glb.length) {
   const size = glb.readUInt32LE(offset);
   const type = glb.toString('ascii', offset + 4, offset + 8);
   offset += 8;
-  if (type === 'JSON') document = JSON.parse(glb.toString('utf8', offset, offset + size).replace(/\\0+$/g, ''));
+  if (type === 'JSON') document = JSON.parse(glb.toString('utf8', offset, offset + size).trim();
   offset += size;
 }
 assert(document && Array.isArray(document.nodes), 'estrutura de nós do ATR72');
