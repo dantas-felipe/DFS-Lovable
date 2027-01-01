@@ -30,6 +30,8 @@ function setupFleet(id, gltf) {
   }
   AV.root.add(model); AV.root.updateMatrixWorld(true);
   const meshes = []; model.traverse((o) => { if (o.isMesh) meshes.push(o); });
+  // Partes do piloto/mãos do Flight Deck não devem ocupar a câmera em primeira pessoa.
+  AV.pilotOccluders = id === 'atr72' ? meshes.filter((o) => /pilot|crew|(^|[_ .-])hands?([_ .-]|$)|(^|[_ .-])arms?([_ .-]|$)/i.test(o.name)).map((mesh) => ({ mesh, visible: mesh.visible })) : [];
   for (const o of meshes) {
     let see = false;
     for (const m of [].concat(o.material)) {
