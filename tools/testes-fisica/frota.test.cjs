@@ -64,12 +64,14 @@ const FLEET = c.window.DFS_FLEET;
   T.ok(taxi.get('P.gear.N.contact'), 'bequilha dianteira em contato com o solo desde o início do táxi');
   const taxiHeading0 = taxi.state().hdg;
   taxi.input({ yaw: 0.55, thrAbs: 0.15 });
-  let maxNoseLoad = 0, maxNoseSide = 0;
+  let maxNoseLoad = 0, maxNoseSide = 0, maxNoseYawMoment = 0;
   for (let i = 0; i < 120 * 3; i++) {
     taxi.step(1);
     maxNoseLoad = Math.max(maxNoseLoad, taxi.get('P.gear.N.normalForce') || 0);
     maxNoseSide = Math.max(maxNoseSide, Math.abs(taxi.get('P.gear.N.lateralForce') || 0));
+    maxNoseYawMoment = Math.max(maxNoseYawMoment, Math.abs(taxi.get('P.gear.N.yawMoment') || 0));
   }
+  console.log(`   diagnóstico: carga N máx. ${f(maxNoseLoad,0)} N · força lateral máx. ${f(maxNoseSide,0)} N · momento yaw máx. ${f(maxNoseYawMoment,0)} Nm · taxa yaw final ${f(taxi.get('P.w.z'),4)} rad/s`);
   const taxiState = taxi.state();
   const taxiTurn = Math.abs(((taxiState.hdg - taxiHeading0 + 540) % 360) - 180);
   T.ok(taxi.get('P.steer') > 0.25, 'comando do leme chega à bequilha com esterçamento útil');
