@@ -25,7 +25,12 @@ function setupFleet(id, gltf) {
   const noseGearExtension = id === 'atr72'
     ? Math.max(0, (g.wheels.L[3] - g.wheels.L[1] - 0.09) - (g.wheels.N[3] - g.wheels.N[1] - 0.025))
     : 0;
-  shrinkTextures(model, qual === 'high' ? 4096 : QUAL[qual].tex);
+  // O ATR72 possui várias texturas grandes. Em telas touch, limitar a 1024 px
+  // evita picos de memória/GPU durante a primeira renderização em celulares.
+  const textureLimit = id === 'atr72' && TOUCH
+    ? Math.min(QUAL[qual].tex, 1024)
+    : (qual === 'high' ? 4096 : QUAL[qual].tex);
+  shrinkTextures(model, textureLimit);
   // Exterior e Flight Deck FGMEMBERS compartilham coordenadas AC3D; conversão aplicada uma única vez no grupo completo.
   if (id === 'atr72') {
     model.position.set(0, 0, 0);
