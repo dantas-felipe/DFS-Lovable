@@ -26,4 +26,40 @@ assert(compressionStart >= 0 && compressionEnd > compressionStart, 'bloco de com
 const compressionCode = camera.slice(compressionStart, compressionEnd).replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
 assert(!compressionCode.includes('AV.base[n].p'), 'compressão não pode usar a posição antiga relativa à fuselagem');
 
-console.log('ATR72 câmera e rodas: altura e pivô local validados.');
+
+const glb = fs.readFileSync(path.join(root, 'public/sim/assets/aircraft/atr72-complete.glb'));
+assert.strictEqual(glb.toString('ascii', 0, 4), 'glTF', 'cabeçalho GLB do ATR72');
+let offset = 12, gltf = null;
+while (offset < glb.length) {
+  const size = glb.readUInt32LE(offset);
+  const type = glb.toString('ascii', offset + 4, offset + 8);
+  offset += 8;
+  if (type === 'JSON') { gltf = JSON.parse(glb.toString('utf8', offset, offset + size).trim()); break; }
+  offset += size;
+}
+assert(gltf && Array.isArray(gltf.nodes), 'nós do GLB do ATR72');
+const wheelIndex = gltf.nodes.findIndex((node) => node.name === 'wheel_N_source');
+assert(wheelIndex >= 0, 'malha real da roda do nariz no GLB');
+const wheelNode = gltf.nodes[wheelIndex];
+const parentIndex = gltf.nodes.findIndex((node) => (node.children || []).includes(wheelIndex));
+assert(parentIndex >= 0, 'roda do nariz deve ter nó pai no GLB');
+const parent = gltf.nodes[parentIndex], primitive = gltf.meshes[wheelNode.mesh].primitives[0];
+const bounds = gltf.accessors[primitive.attributes.POSITION];
+assert(bounds.min && bounds.max, 'limites geométricos da roda do nariz');
+const local = bounds.min.map((v, i) => (v + bounds.max[i]) * 0.5);
+const matrix = parent.matrix || [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, ...(parent.translation || [0, 0, 0]), 1];
+const sourceCenter = [
+  matrix[0] * local[0] + matrix[4] * local[1] + matrix[8] * local[2] + matrix[12],
+  matrix[1] * local[0] + matrix[5] * local[1] + matrix[9] * local[2] + matrix[13],
+  matrix[2] * local[0] + matrix[6] * local[1] + matrix[10] * local[2] + matrix[14]
+];
+const modelCenter = [-sourceCenter[2], sourceCenter[1], sourceCenter[0]];
+const fleetText = fs.readFileSync(path.join(root, 'public/sim/js/boot/frota-dados.js'), 'utf8');
+const fleetJson = JSON.parse(fleetText.slice(fleetText.indexOf('=') + 1, fleetText.lastIndexOf(';')));
+const configuredWheel = fleetJson.atr72.geo.wheels.N;
+for (let axis = 0; axis < 3; axis++) {
+  assert(Math.abs(configuredWheel[axis] - modelCenter[axis]) < 0.02,
+    'ponto de contato/pivô da roda do nariz deve coincidir com o centro da malha GLB no eixo ' + axis);
+}
+
+console.log('ATR72 câmera e rodas: altura, eixo e contato geométrico validados.');
