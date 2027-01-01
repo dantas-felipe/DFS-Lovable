@@ -662,6 +662,7 @@ function placeOnGround() {
 function respawn(ap = lastAirport) {
   fuelReset();
   if (window.DFS_GS) DFS_GS.reset();   // cancela embarque em andamento e volta passageiros/carga ao padrão
+  P.cargoDoorSel = 0; if (window.DFS_ATR72_ANIM) DFS_ATR72_ANIM.reset();
   // Para aeródromos com cabeceira deslocada, a posição inicial continua no pátio;
   // as distâncias declaradas são consumidas pelos módulos de navegação/teste.
 
