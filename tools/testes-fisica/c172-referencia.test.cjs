@@ -41,7 +41,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   T.ok(near(base.stations.pilot.arm, -0.0635, 0.0001), 'assento dianteiro na estação FS 37');
   T.ok(near(base.stations.rear.arm, 0.8509, 0.0001), 'assento traseiro na estação FS 73');
   T.ok(near(base.stations.baggage1.arm, 1.4097, 0.0001), 'bagageiro 1 na estação FS 95');
-  T.ok(near(base.stations.baggage2.arm, 2.121, 0.0001), 'bagageiro 2 na estação FS 123');
+  T.ok(near(base.stations.baggage2.arm, 2.1209, 0.00005), 'bagageiro 2 na estação FS 123');
 
   sim.run('DFS_WB.reset(); DFS_WB.setLoad("pilot", 0); DFS_WB.setLoad("rear", 50)');
   const rear = sim.get('DFS_WB.compute(1, AC)');
