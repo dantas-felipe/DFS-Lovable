@@ -129,7 +129,12 @@ addEventListener('wheel', (e) => {
 addEventListener('contextmenu', (e) => e.preventDefault());
 
 function startGame() {
-  if (state !== 'menu') return;
+  if (state !== 'menu') return false;
+  const activeEntry = curAc && acStore[curAc];
+  if (!activeEntry || !activeEntry.fields || AV.root !== activeEntry.fields.root || !AV.root.visible) {
+    toast('A aeronave ainda não está pronta. Selecione e aguarde o carregamento do modelo antes de iniciar.', 6);
+    return false;
+  }
   Sound.init();
   $('start').classList.add('hidden'); $('sel').classList.add('hidden'); sel.open = false; menuCam.span = 0; $('hud').style.display = 'block';
   hudOn = false; mapOn = false;   // o voo começa com os painéis (dados, bússola, instrumentos e mapa) ocultos; U / V os mostram
@@ -139,6 +144,7 @@ function startGame() {
   state = 'play'; respawn(sa);
   P.fuel = 0;   // o primeiro voo começa com o tanque vazio: é preciso chamar o caminhão de abastecimento
   toast('Tanque vazio · abra GROUND › COMBUSTÍVEL para chamar o caminhão e abastecer antes de ligar o motor (ligue também a BATERIA em SYSTEMS)', 7); canvas.focus();
+  return true;
 }
 function togglePause() {
   if (state === 'play') { state = 'paused'; $('pause').classList.remove('hidden'); keys.clear(); }
@@ -158,7 +164,7 @@ function selRender() {
       <div class="k">${esc(a.kind)}</div><div class="n">${esc(a.name)}</div>
       <div class="st">${a.stats.map((s) => `<span>${esc(s[0])}<b>${esc(s[1])}</b></span>`).join('')}</div>
       <div class="ld"><i style="width:${Math.round(sel.prog * 100)}%"></i></div>
-      <div class="msg">${sel.err[a.id] ? 'Não foi possível carregar (' + esc(a.file) + ')' : 'Baixando o modelo… ' + Math.round(sel.prog * 100) + '%'}</div></button>`).join('');
+      <div class="msg">${sel.err[a.id] ? 'Falha: ' + esc(sel.err[a.id]) : 'Baixando o modelo… ' + Math.round(sel.prog * 100) + '%'}</div></button>`).join('');
   } else {
     box.innerHTML = airports.map((a, i) => `<button type="button" class="sel-card${i === sel.ap ? ' on' : ''}" data-i="${i}">
       <div class="k">${a.main ? 'Aeroporto principal' : 'Aeródromo'}</div><div class="code">${esc(a.code)}</div><div class="n sm">${esc(a.name)}</div>
@@ -212,8 +218,13 @@ async function selPickAircraft(id) {
     sel.loading = id; sel.prog = 0; selRender();
     try { await ensureAircraft(id, (p) => { sel.prog = p; selProgress(); }); }
     catch (err) {
-      console.error(err); sel.err[id] = true; sel.loading = null;
-      if (tok === sel.tok) { sel.ac = curAc; selRender(); }
+      console.error('[DFS] Falha ao carregar aeronave ' + id, err);
+      sel.err[id] = String(err && (err.message || err) || 'erro desconhecido').slice(0, 220);
+      sel.loading = null;
+      if (tok === sel.tok) {
+        sel.ac = curAc; selRender();
+        toast('Falha ao carregar ' + def.name + ': ' + sel.err[id], 8);
+      }
       return;
     }
     sel.loading = null;
@@ -240,7 +251,16 @@ function selClose() {   // volta à tela inicial
 }
 function selNext() {
   if (sel.loading) return;
-  if (sel.step === 0) { if (window.BR && window.BR.openPlan) window.BR.openPlan(); else selShow(1); return; }   // escolhida a aeronave, vai direto ao plano de voo
+  if (sel.step === 0) {
+    const loaded = acStore[sel.ac];
+    if (!loaded || curAc !== sel.ac || AV.root !== loaded.fields.root || !AV.root.visible) {
+      if (sel.err[sel.ac]) toast('A aeronave selecionada não carregou. Toque novamente no cartão para tentar de novo.', 6);
+      else if (!sel.loading) selPickAircraft(sel.ac);
+      return;
+    }
+    if (window.BR && window.BR.openPlan) window.BR.openPlan(); else selShow(1);
+    return;
+  }   // só avança depois de confirmar o modelo 3D ativo
   $('apSel').value = String(sel.ap); startGame();
 }
 function selBack() { if (sel.step === 1) selShow(0); else selClose(); }
