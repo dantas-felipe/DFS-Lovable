@@ -80,7 +80,7 @@ function updateCamera(dt, t) {
     // cabeça do piloto: sacode um pouco com as acelerações
     _v1.copy(AV.pts.eye);
     // O ponto de vista do ATR72 estava alto; baixar 0,55 m sem alterar os outros modelos.
-    if (window.DFS_CURRENT_AIRCRAFT === 'atr72') _v1.y -= 0.55;
+    if (window.DFS_CURRENT_AIRCRAFT === 'atr72') _v1.y += 0.05; // +0,6 m em relação à posição anterior
     _v1.add(_v2.set(0, clamp((P.nz - 1) * -0.012, -0.04, 0.04), 0));
     camera.position.copy(_v1.applyQuaternion(P.q).add(P.pos));
     const cockpitPitchBias = window.DFS_CURRENT_AIRCRAFT === 'atr72' ? 0.02 : -0.05;
