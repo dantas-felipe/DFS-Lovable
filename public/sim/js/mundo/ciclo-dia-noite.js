@@ -146,7 +146,7 @@ const _qa = new THREE.Quaternion(), XAXIS = new THREE.Vector3(1, 0, 0), YAXIS = 
 let propAngle = 0;
 const propAngles = [0, 0];
 function animateAircraft(dt, t) {
-  AV.root.position.copy(P.pos); AV.root.quaternion.copy(P.q);
+  AV.root.position.copy(P.pos); if (AV.cgOffset) AV.root.position.add(AV.cgOffset); AV.root.quaternion.copy(P.q);
   const rot = (n, axis, ang) => { const o = AV.parts[n], b = AV.base[n]; if (!o || !b) return; o.quaternion.copy(b.q).multiply(_qa.setFromAxisAngle(axis, ang)); };
   rot('aileron_R', XAXIS, -P.da); rot('aileron_L', XAXIS, P.da);
   rot('flap_R', XAXIS, P.flapDeg * DEG); rot('flap_L', XAXIS, P.flapDeg * DEG);
