@@ -141,7 +141,7 @@ window.DFS_FLEET = {"tbm930":{"name":"Daher TBM 930","kind":"Monomotor turboéli
   "BF":{"k":1277852,"c":119799,"maxc":0.36},
   "BR":{"k":1277852,"c":119799,"maxc":0.36}},
   "landingDampFactor":1.9,"landingBounceScale":0.3,"gearRetract":{"time":8,"vlo":170,"vle":185,"dCD":0.008},
-  "gearH":0.99,"steerDeg":55,"torqueK":0,"washK":1},
+  "gearH":0.99,"steerDeg":65,"torqueK":0,"washK":1},
   "engine":{"type":"turboprop","n":2,"powerW":2050000,"staticN":78000,"ffIdle":0.06,"ffMax":0.36,"rpm":1200,"idleRpm":750,"idle":0.04,"flat":1.25,"propD":3.93,"blades":6},
   "fuel":"jeta","wb":{"datum":0,"cgRef":0,"emptyMass":13000,"emptyArm":0.03,"fuelArm":0.06,"stations":{"pilot":{"arm":-0.2,"max":120},
   "copilot":{"arm":-0.2,"max":120},
@@ -163,5 +163,5 @@ window.DFS_FLEET = {"tbm930":{"name":"Daher TBM 930","kind":"Monomotor turboéli
   "flap_R":{"p":[0,1.22,0.15],"axis":[1,0,0],"local":"x"},
   "flap2_L":{"p":[-3.0134,1.367,0.35],"axis":[-6.0404,-0.094,0],"local":"x"},
   "flap2_R":{"p":[3.0134,1.367,0.35],"axis":[6.0404,-0.094,0],"local":"x"}
-},"eye":[-0.55,0.60,-10.10],"cockpit":true,"wheels":{"L":[-1.95,-1.385,0.04,0.387],"R":[1.95,-1.385,0.04,0.384],"N":[0.0,-1.306,-11.202,0.273]},
+},"eye":[-0.55,0.75,-10.40],"cockpit":true,"wheels":{"L":[-1.95,-1.385,0.04,0.387],"R":[1.95,-1.385,0.04,0.384],"N":[0.0,-1.306,-11.202,0.273]},
   "hubs":[[-4.045,1.46,-3.807],[4.058,1.46,-3.807]],"propR":1.97,"tip":[13.48,1.46,0.64],"fin":[0,5.23,14.05],"nose":[0,0,-11.86],"tail":[0,-1.49,6.44],"bellyF":[0.0,-1.47,-7.16],"bellyR":[0.0,-1.64,2.51]}}};

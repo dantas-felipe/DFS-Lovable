@@ -189,6 +189,7 @@ function animateAircraft(dt, t) {
   }
   const inside = camMode === 'cockpit' && state === 'play' && !P.crashed;
   if (AV.parts.pilot) AV.parts.pilot.visible = !inside;
+  if (AV.pilotOccluders) for (const item of AV.pilotOccluders) item.mesh.visible = inside ? false : item.visible;
   if (AV.body) AV.body.visible = !(inside && AV.noCockpit);
   if (AV.surfaces) for (const o of AV.surfaces) o.visible = !(inside && AV.noCockpit);
   const near = camera.position.distanceTo(P.pos) < 60;
