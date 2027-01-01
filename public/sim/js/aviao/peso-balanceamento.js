@@ -1,60 +1,110 @@
 'use strict';
 /* =========================================================================
    PESO E BALANCEAMENTO
-   Modelo de estações simplificado, mas fisicamente acoplado ao centro de
-   gravidade. As massas são configuráveis sem alterar a carga estrutural base.
-   Eixo longitudinal: +x = para trás a partir do CG de referência.
+   C172S: estações do POH (FS em polegadas), convertidas para metros e
+   referenciadas ao braço de CG vazio configurado para este perfil.
+   Atenção: o braço vazio de 39,5 in é uma referência de simulação; cada
+   aeronave real exige sua própria ficha de pesagem e braço vazio.
+   Eixo longitudinal: +x = para trás.
    ========================================================================= */
 const DFS_WB = (() => {
+  const IN = 0.0254;
   const profiles = {
     c172: {
-      datum: 0, cgRef: 0,
+      datum: 0,
       emptyMass: 762,
-      emptyArm: 0.02,
-      fuelArm: 0.05,
+      emptyArmIn: 39.5,
+      fuelArmIn: 48,
       stations: {
-        pilot: { arm: -0.16, max: 120 },
-        copilot: { arm: -0.16, max: 120 },
-        rear: { arm: 0.28, max: 160 },
-        baggage: { arm: 0.72, max: 54 },
+        pilot: { armIn: 37, max: 120 },
+        copilot: { armIn: 37, max: 120 },
+        rear: { armIn: 73, max: 160 },
+        baggage1: { armIn: 95, max: 54.4 },
+        baggage2: { armIn: 123, max: 22.7 },
       },
-      cgMin: -0.04, cgMax: 0.34, maxMass: 1157,
-      cgRefNorm: 0.02 / 1.49,
+      baggageCombinedMax: 54.4,
+      cgAftIn: 47.3,
+      cgForwardAt1950In: 35,
+      cgForwardAt2550In: 41,
+      cgReferenceIn: 39.5,
+      maxMass: 1157,
+      cgRefNorm: 0,
     },
   };
 
-  for (const [id, d] of Object.entries((typeof window !== 'undefined' && window.DFS_FLEET) || {})) profiles[id] = d.wb;
+  for (const [id, d] of Object.entries((typeof window !== 'undefined' && window.DFS_FLEET) || {})) {
+    if (d.wb) profiles[id] = d.wb;
+  }
 
-  const load = {
-    pilot: 82,
-    copilot: 0,
-    rear: 0,
-    baggage: 10,
-  };
+  const load = { pilot: 82, copilot: 0, rear: 0, baggage1: 10, baggage2: 0 };
 
   function profile() {
     return profiles[window.DFS_CURRENT_AIRCRAFT || 'c172'] || profiles.c172;
+  }
+
+  function stationArm(spec, p) {
+    if (Number.isFinite(spec.arm)) return spec.arm;
+    return (spec.armIn - (p.emptyArmIn || p.cgReferenceIn || 0)) * IN;
+  }
+
+  function limitsForMass(mass, p) {
+    if (Number.isFinite(p.cgMin) && Number.isFinite(p.cgMax)) {
+      return { minM: p.cgMin, maxM: p.cgMax };
+    }
+    const reference = Number.isFinite(p.cgReferenceIn) ? p.cgReferenceIn : (p.emptyArmIn || 0);
+    const lb = mass * 2.20462262185;
+    const fwdIn = lb <= 1950
+      ? p.cgForwardAt1950In
+      : p.cgForwardAt1950In + (p.cgForwardAt2550In - p.cgForwardAt1950In) * clamp((lb - 1950) / 600, 0, 1);
+    return {
+      minM: (fwdIn - reference) * IN,
+      maxM: (p.cgAftIn - reference) * IN,
+    };
   }
 
   function compute(fuelFrac, ac) {
     const p = profile();
     const fuel = (ac.mf || 0) * clamp(fuelFrac, 0, 1);
     let mass = p.emptyMass + fuel;
-    let moment = p.emptyMass * p.emptyArm + fuel * p.fuelArm;
-    for (const [key, spec] of Object.entries(p.stations)) {
-      const m = clamp(Number(load[key]) || 0, 0, spec.max);
-      mass += m;
-      moment += m * spec.arm;
+    let moment = p.emptyMass * (p.emptyArm !== undefined ? p.emptyArm : 0);
+    const fuelArm = stationArm({ armIn: p.fuelArmIn || 48 }, p);
+    moment += fuel * fuelArm;
+
+    const actualStations = {};
+    let baggage1 = 0, baggage2 = 0;
+    for (const key of Object.keys(p.stations)) {
+      const spec = p.stations[key];
+      let kg = clamp(Number(load[key]) || 0, 0, spec.max);
+      if (key === 'baggage1') baggage1 = kg;
+      else if (key === 'baggage2') baggage2 = kg;
     }
-    const cg = mass > 0 ? moment / mass : p.emptyArm;
+    if (p.baggageCombinedMax) {
+      baggage2 = Math.min(baggage2, p.baggageCombinedMax);
+      baggage1 = Math.min(baggage1, Math.max(0, p.baggageCombinedMax - baggage2));
+    }
+
+    for (const [key, spec] of Object.entries(p.stations)) {
+      let kg = clamp(Number(load[key]) || 0, 0, spec.max);
+      if (key === 'baggage1') kg = baggage1;
+      if (key === 'baggage2') kg = baggage2;
+      const arm = stationArm(spec, p);
+      mass += kg;
+      moment += kg * arm;
+      actualStations[key] = { kg, arm };
+    }
+
+    const cg = mass > 0 ? moment / mass : 0;
     const cgNorm = cg / Math.max(ac.c || 1, 0.01);
+    const limits = limitsForMass(mass, p);
+    const min = limits.minM / Math.max(ac.c || 1, 0.01);
+    const max = limits.maxM / Math.max(ac.c || 1, 0.01);
     return {
-      mass, fuelMass: fuel, cg, cgNorm,
-      min: p.cgMin, max: p.cgMax, maxMass: p.maxMass, cgRefNorm: p.cgRefNorm,
-      cgWithin: cgNorm >= p.cgMin && cgNorm <= p.cgMax,
+      mass, fuelMass: fuel, cg, cgNorm, cgMinM: limits.minM, cgMaxM: limits.maxM,
+      min, max, maxMass: p.maxMass, cgRefNorm: p.cgRefNorm,
+      cgWithin: cg >= limits.minM && cg <= limits.maxM,
       weightWithin: mass <= p.maxMass,
-      within: cgNorm >= p.cgMin && cgNorm <= p.cgMax && mass <= p.maxMass,
-      stations: Object.fromEntries(Object.entries(p.stations).map(([k,s]) => [k, { kg: clamp(Number(load[k]) || 0, 0, s.max), arm: s.arm }]))
+      within: cg >= limits.minM && cg <= limits.maxM && mass <= p.maxMass,
+      stations: actualStations,
     };
   }
 
@@ -66,8 +116,8 @@ const DFS_WB = (() => {
     P.cgNorm = wb.cgNorm;
     P.cgRefNorm = wb.cgRefNorm;
     P.wb = wb;
-    // Inércias variam com a massa e aumentam levemente quando a carga fica
-    // mais distante do CG de referência.
+    // Inércias continuam na aproximação anterior nesta etapa. O cálculo
+    // tensorial por estações será introduzido e validado separadamente.
     const km = wb.mass / Math.max(ac.mRef, 1);
     const spread = 1 + Math.min(0.08, Math.abs(wb.cgNorm) * 0.10);
     P.inertiaScale = km * spread;
@@ -75,14 +125,21 @@ const DFS_WB = (() => {
   }
 
   function setLoad(name, kg) {
-    const p = profile(), s = p.stations[name];
+    const p = profile();
+    const key = name === 'baggage' ? 'baggage1' : name;
+    const s = p.stations[key];
     if (!s) return false;
-    load[name] = clamp(Number(kg) || 0, 0, s.max);
+    load[key] = clamp(Number(kg) || 0, 0, s.max);
     return true;
   }
 
-  function getLoad() { return { ...load }; }
-  function reset() { load.pilot = 82; load.copilot = 0; load.rear = 0; load.baggage = 10; }
+  function getLoad() {
+    return { ...load, baggage: load.baggage1 || 0 };
+  }
+  function reset() {
+    load.pilot = 82; load.copilot = 0; load.rear = 0;
+    load.baggage1 = 10; load.baggage2 = 0;
+  }
 
   return { profiles, load, compute, apply, setLoad, getLoad, reset };
 })();
