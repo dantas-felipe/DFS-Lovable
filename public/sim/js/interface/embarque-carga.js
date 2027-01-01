@@ -199,7 +199,7 @@
     if (window.DFS_WB) WB().reset(); sync();
   }
   window.DFS_GS = {
-    open: open, close: close, busy: () => !!G.run, reset: reset,
+    open: open, close: close, busy: () => !!G.run, busyCargo: () => !!(G.run && G.run.k === 'cargo'), reset: reset,
     label: (k) => (!window.DFS_WB ? '' : k === 'pax' ? paxNow() + '/' + paxMax() : k === 'cargo' ? Math.round(cargoNow()) + ' kg' : '')
   };
   build('pax'); build('cargo'); buildBar();
