@@ -1,8 +1,9 @@
-
 name: Publicar no GitHub Pages
 
 on:
   push:
+    branches: [main]
+  pull_request:
     branches: [main]
   workflow_dispatch:
 
@@ -49,6 +50,7 @@ jobs:
 
   publicar:
     name: Publicar no GitHub Pages
+    if: github.event_name != 'pull_request'
     needs: validar
     runs-on: ubuntu-latest
     environment:
