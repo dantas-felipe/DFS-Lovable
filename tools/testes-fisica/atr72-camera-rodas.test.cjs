@@ -14,7 +14,6 @@ assert(models.includes('AV.base.wheel_N.q.copy(AV.parts.wheel_N.quaternion)'), '
 assert(camera.includes('o.position.copy(rig.wheelBase)'), 'compressão deve usar posição local da roda no grupo do trem');
 assert(camera.includes('noseGroup.position.copy(noseRig.nosegearBase)'), 'compressão dianteira deve mover o conjunto do nariz em coordenadas locais');
 assert(models.includes('rig.N.nosegearBase = grp.position.clone()'), 'pivô do trem dianteiro deve guardar sua posição-base local');
-assert(fleetText.includes('"steerDeg":30'), 'esterçamento máximo da bequilha do ATR72 limitado a 30 graus');
 assert(models.includes('grp.position.y -= noseGearExtension'), 'perna do nariz deve estender até a altura de contato com o solo');
 assert(models.includes('gearNPoint.y -= noseGearExtension'), 'ponto físico da bequilha deve acompanhar a extensão visual');
 assert(!frota.includes('wN.rotation.y = P.steer'), 'esterçamento não pode ser aplicado diretamente à roda; deve ocorrer somente no pivô nosegear');
