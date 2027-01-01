@@ -67,7 +67,10 @@ const FLEET = c.window.DFS_FLEET;
   taxi.step(120 * 3);
   const taxiState = taxi.state();
   const taxiTurn = Math.abs(((taxiState.hdg - taxiHeading0 + 540) % 360) - 180);
-  T.ok(taxiTurn > 2, `leme/roda dianteira produz guinada no taxiamento (${f(taxiTurn, 1)}° em 3 s)`);
+  T.ok(taxi.get('P.steer') > 0.25, 'comando do leme chega à bequilha com esterçamento útil');
+  T.ok(taxi.get('P.gear.N.normalForce') > 1000, 'bequilha transmite carga vertical ao solo');
+  T.ok(Math.abs(taxi.get('P.gear.N.lateralForce')) > 1000, 'pneu da bequilha gera força lateral ao esterçar');
+  T.ok(taxiTurn > 8, `leme/roda dianteira produz guinada útil no taxiamento (${f(taxiTurn, 1)}° em 3 s)`);
 
   // velocidade mínima do piloto automático: acima do estol com flape recolhido e sem travar a aproximação com flape cheio
   T.section('piloto automático: velocidade mínima por flape');
