@@ -3,7 +3,8 @@
    PUSHBACK
    Tela no mesmo estilo das de abastecimento e embarque/carga (.fd). O jogador escolhe
    a distância para trás e o giro da cauda; um carrinho pequeno, empurrado por uma pessoa,
-   vem até o trem do nariz, prende a barra de reboque e empurra o avião.
+   vem até o trem do nariz, prende a barra de reboque e empurra o avião. Nas aeronaves
+   maiores (ERJ 145, ATR 72) o carrinho dá lugar a um rebocador sem barra.
 
    Física: o avião é movido de forma cinemática (modelo de bicicleta em marcha à ré):
    o ponto médio do trem principal anda sempre na direção do eixo do avião e a roda do
@@ -28,6 +29,13 @@
   const MAX_D = 100, MAX_T = 150;         // limites dos controles: distância (m) e giro da cauda (°)
   const FT = 3.28084, MARGIN = 1.5;       // m → ft · folga de segurança em volta do avião (m)
   const PHYS = 1 / 120;                   // mesmo passo da física do jogo
+
+  /* ---------- veículo: as aeronaves maiores usam o rebocador (sem barra: a roda do nariz entra no berço) ---------- */
+  const MAIORES = ['erj145', 'atr72'];
+  const TRUCK_URL = 'assets/vehicles/goldhofer.glb';   // GPL-2.0, ver assets/vehicles/GOLDHOFER-NOTICE.txt
+  // no modelo: x = comprimento (cabine em −x), berço da roda do nariz em x = 0,7 e meio dos eixos em x = −0,42
+  const TRUCK_MID = -0.42, TRUCK_C = 0.7 - TRUCK_MID;
+  const isTruck = () => MAIORES.includes(window.DFS_CURRENT_AIRCRAFT);
 
   /* ---------- utilidades ---------- */
   const el = (i) => document.getElementById(i);
@@ -184,13 +192,51 @@
     tug.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     tug.visible = false; scene.add(tug);
   }
-  function actorsShow(v) { if (v && !tug) buildActors(); if (tug) tug.visible = !!v; }
+  /* --- rebocador: carregado só quando um avião grande pede pushback --- */
+  let truck = null, truckLoad = null, truckWheels = [], truckBeacons = [], truckMats = [];
+  function buildTruck() {
+    if (truck) return;
+    truck = new THREE.Group(); truck.visible = false; scene.add(truck);
+    truckLoad = new GLTFLoader().loadAsync(TRUCK_URL).then((gltf) => {
+      const m = gltf.scene; m.rotation.y = PI / 2; m.position.z = TRUCK_MID;   // berço voltado para o avião (−Z local)
+      const wheelMeshes = [];
+      m.traverse((o) => {
+        if (!o.isMesh) return;
+        o.castShadow = true; o.receiveShadow = true;
+        if (/^wheel/.test(o.name)) wheelMeshes.push(o);
+        const mt = o.material;
+        if (mt.map && !truckMats.includes(mt)) {   // à noite: a metade direita da textura traz faróis e lanternas acesos
+          mt.emissiveMap = mt.map.clone(); mt.emissiveMap.offset.x = 0.5; mt.emissive.set(0xffffff); mt.emissiveIntensity = 0; truckMats.push(mt);
+        }
+      });
+      for (const w of wheelMeshes) {   // cada roda gira no próprio eixo
+        w.geometry.computeBoundingBox(); const c = w.geometry.boundingBox.getCenter(new THREE.Vector3()), eixo = new THREE.Group();
+        eixo.position.copy(c); w.parent.add(eixo); eixo.add(w); w.position.copy(c).negate(); truckWheels.push(eixo);
+      }
+      const amber = new THREE.MeshBasicMaterial({ color: 0xffb020, toneMapped: false });
+      for (const x of [-5.96, -4.7]) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), amber); b.position.set(x, 2.24, -0.3); m.add(b); truckBeacons.push(b); }
+      truck.add(m);
+    }).catch((e) => { console.warn('[pushback] rebocador não carregou, usando o carrinho', e); S.semTruck = true; });
+  }
+  function actorsShow(v) {
+    if (v) { S.truck = isTruck() && !S.semTruck; if (S.truck) buildTruck(); else if (!tug) buildActors(); }
+    if (tug) tug.visible = !!v && !S.truck;
+    if (truck) truck.visible = !!v && !!S.truck;
+  }
 
   const _t1 = new THREE.Vector3();
   function groundY() { _t1.copy(AV.pts.gearN).applyQuaternion(P.q); return P.pos.y + _t1.y - (AV.radius && AV.radius.N || 0.2); }
   function placeActors(t, dt) {
-    if (!tug || !tug.visible) return;
     const U0 = S.U;
+    if (S.truck) {
+      if (S.semTruck) return actorsShow(true);   // o arquivo falhou no meio da manobra: segue com o carrinho
+      truck.position.set(U0.x, groundY(), U0.z); truck.rotation.y = -U0.th;
+      truckBeacons.forEach((b, i) => { b.visible = ((t + i * 0.45) % 0.9) < 0.45; });
+      for (const m of truckMats) m.emissiveIntensity = typeof night === 'number' ? night : 0;
+      for (const w of truckWheels) w.rotation.z += (U0.re ? -1 : 1) * Math.abs(U0.v) * dt / 0.58;
+      return;
+    }
+    if (!tug || !tug.visible) return;
     tug.position.set(U0.x, groundY(), U0.z); tug.rotation.y = -U0.th;
     bar.rotation.x = S.barAng;
     beacon.visible = (t % 0.9) < 0.45;
@@ -207,9 +253,9 @@
     for (const w of wheels) w.rotation.x -= sp * dt / 0.17;
   }
   function drive(u, tx, tz, dt, spMax, finalHdg) {                   // leva o conjunto (carrinho + pessoa) até um ponto
-    const dx = tx - u.x, dz = tz - u.z, d = Math.hypot(dx, dz);
-    const want = finalHdg != null && d < 1.2 ? finalHdg : Math.atan2(dx, -dz), e = wrapPi(want - u.th);
-    u.th += cl(e, -1.6 * dt, 1.6 * dt);
+    const dx = tx - u.x, dz = tz - u.z, d = Math.hypot(dx, dz), giro = S.truck ? 0.8 : 1.6;
+    const want = finalHdg != null && d < 1.2 ? finalHdg : Math.atan2(dx, -dz) + (u.re ? PI : 0), e = wrapPi(want - u.th);
+    u.th += cl(e, -giro * dt, giro * dt);
     const sp = Math.min(spMax, 0.5 + d * 0.9) * cl(1 - Math.abs(e) / 0.9, 0, 1), k = Math.min(d, (u.spd = (u.spd || 0) + cl(sp - (u.spd || 0), -3 * dt, 0.9 * dt)) * dt);   // arranca e freia suave
     if (d > 1e-6) { u.x += dx / d * k; u.z += dz / d * k; }
     u.v = dt > 0 ? k / dt : 0;
@@ -234,20 +280,23 @@
     S.g = g; S.plan = plan; S.sim = sim; S.abortMsg = '';
     const fx = Math.sin(g.psi0), fz = -Math.cos(g.psi0), rx = Math.cos(g.psi0), rz = Math.sin(g.psi0);
     const Nx = g.R0.x + fx * g.L, Nz = g.R0.z + fz * g.L;
-    S.C = { x: Nx + fx * TUG_C, z: Nz + fz * TUG_C };                // posição do carrinho já conectado (à frente do trem do nariz)
-    S.W = { x: S.C.x + fx * 3.5, z: S.C.z + fz * 3.5 };              // ponto de alinhamento
-    const sx = S.C.x + fx * 10 - rx * 8, sz = S.C.z + fz * 10 - rz * 8;   // vem de frente, pela esquerda
-    S.U.x = sx; S.U.z = sz; S.U.th = Math.atan2(S.W.x - sx, -(S.W.z - sz)); S.U.v = 0;
-    S.d0 = Math.hypot(S.W.x - sx, S.W.z - sz) + 3.5; S.wp = 0; S.t = 0; S.barAng = 0.45; S.walk = 0;
+    S.phase = 'approach'; actorsShow(true);
+    const c = tugC(), al = S.truck ? 9 : 3.5, fr = S.truck ? 22 : 10, lado = S.truck ? 12 : 8;
+    S.C = { x: Nx + fx * c, z: Nz + fz * c };                        // posição do veículo já conectado (à frente do trem do nariz)
+    S.W = { x: S.C.x + fx * al, z: S.C.z + fz * al };                // ponto de alinhamento
+    const sx = S.C.x + fx * fr - rx * lado, sz = S.C.z + fz * fr - rz * lado;   // vem de frente, pela esquerda
+    S.U.x = sx; S.U.z = sz; S.U.th = Math.atan2(S.W.x - sx, -(S.W.z - sz)); S.U.v = 0; S.U.spd = 0; S.U.re = false;
+    S.d0 = Math.hypot(S.W.x - sx, S.W.z - sz) + al; S.wp = 0; S.t = 0; S.barAng = 0.45; S.walk = 0;
     if (!P.parking) P.parking = true;
-    actorsShow(true); S.phase = 'approach'; sync();
-    say('Carrinho de pushback a caminho…', 3.5);
+    sync();
+    say(S.truck ? 'Rebocador a caminho…' : 'Carrinho de pushback a caminho…', 3.5);
   }
+  const tugC = () => (S.truck ? TRUCK_C : TUG_C);   // do centro do veículo ao trem do nariz
   function startPush() {
     S.st = { x: S.g.R0.x, z: S.g.R0.z, psi: S.g.psi0, phi: 0, v: 0, s: 0, stage: 0, t: 0, done: false };
     S.px = P.pos.x; S.pz = P.pos.z; S.phase = 'push'; S.t = 0;
     P.parking = false;                                               // freio solto durante a manobra
-    say('Barra conectada · empurrando o avião (tecla 5: câmera livre)', 4);
+    say((S.truck ? 'Roda do nariz no berço' : 'Barra conectada') + ' · empurrando o avião (tecla 5: câmera livre)', 4);
   }
   function finishPush() {
     P.vel.x = 0; P.vel.z = 0; P.parking = true;
@@ -259,6 +308,12 @@
     if (msg) say(msg);
     const u = S.U, ang = S.st ? S.st.psi : S.g.psi0;                 // sai para a esquerda do avião
     S.leaveTo = { x: u.x - Math.cos(ang) * 60, z: u.z - Math.sin(ang) * 60 }; S.phase = 'leave'; S.t = 0; setBar(null); sync();
+    // o rebocador primeiro se afasta em linha reta, para não varrer o trem do nariz ao virar
+    S.recuo = null;
+    if (S.truck && Math.hypot(u.x - P.pos.x, u.z - P.pos.z) < 30) {
+      u.re = true; S.recuo = { x: u.x - Math.sin(u.th) * 7, z: u.z + Math.cos(u.th) * 7 };
+      S.leaveTo = { x: S.recuo.x - Math.cos(ang) * 60, z: S.recuo.z - Math.sin(ang) * 60 };
+    }
   }
   function cancel(msg) {
     if (S.phase === 'push') { S.plan.abort = true; S.abortMsg = msg || 'Pushback interrompido'; return; }
@@ -280,26 +335,28 @@
       drive(u, tg.x, tg.z, dt, 3.0, S.wp ? S.g.psi0 + PI : null);
       if (!S.wp && Math.hypot(u.x - S.W.x, u.z - S.W.z) < 0.6) S.wp = 1;
       const aligned = S.wp && Math.hypot(u.x - S.C.x, u.z - S.C.z) < 0.12 && Math.abs(wrapPi(u.th - S.g.psi0 - PI)) < 0.06;
-      if (aligned || S.t > 45) { u.x = S.C.x; u.z = S.C.z; u.th = S.g.psi0 + PI; u.v = 0; S.phase = 'connect'; S.t = 0; say('Conectando a barra de reboque…', 2.5); }
-      setBar('Carrinho a caminho do trem do nariz…', 1 - Math.hypot(u.x - S.C.x, u.z - S.C.z) / S.d0);
+      if (aligned || S.t > (S.truck ? 60 : 45)) { u.x = S.C.x; u.z = S.C.z; u.th = S.g.psi0 + PI; u.v = 0; S.phase = 'connect'; S.t = 0; say(S.truck ? 'Encaixando a roda do nariz…' : 'Conectando a barra de reboque…', 2.5); }
+      setBar((S.truck ? 'Rebocador' : 'Carrinho') + ' a caminho do trem do nariz…', 1 - Math.hypot(u.x - S.C.x, u.z - S.C.z) / S.d0);
     } else if (S.phase === 'connect') {
       S.t += dt; u.v = 0; S.barAng = 0.45 * (1 - ease(cl(S.t / 1.6, 0, 1)));
-      setBar('Conectando a barra de reboque…', S.t / 1.6);
+      setBar(S.truck ? 'Encaixando a roda do nariz…' : 'Conectando a barra de reboque…', S.t / 1.6);
       if (S.t >= 1.6) startPush();
     } else if (S.phase === 'push') {
-      const st = S.st, g = S.g, fx = Math.sin(st.psi), fz = -Math.cos(st.psi), w = st.psi + st.phi;
-      u.x = st.x + fx * g.L + Math.sin(w) * TUG_C; u.z = st.z + fz * g.L - Math.cos(w) * TUG_C; u.th = w + PI; u.v = st.v; S.barAng = 0;
+      const st = S.st, g = S.g, fx = Math.sin(st.psi), fz = -Math.cos(st.psi), w = st.psi + st.phi, c = tugC();
+      u.x = st.x + fx * g.L + Math.sin(w) * c; u.z = st.z + fz * g.L - Math.cos(w) * c; u.th = w + PI; u.v = st.v; S.barAng = 0;
       const rem = Math.max(0, S.sim.T - st.t), un = U.unit, f = (m) => Math.round(un === 'ft' ? m * FT : m) + ' ' + un;
       setBar(S.plan.abort ? 'Parando o pushback…' : `Empurrando ${f(st.s)} / ${f(S.sim.dist)} · falta ${mmss(rem)}`, st.t / Math.max(0.1, S.sim.T));
     } else if (S.phase === 'release') {
       S.t += dt; u.v = 0; S.barAng = 0.45 * ease(cl(S.t / 1.2, 0, 1));
-      setBar('Soltando a barra de reboque…', S.t / 1.2);
+      setBar(S.truck ? 'Liberando a roda do nariz…' : 'Soltando a barra de reboque…', S.t / 1.2);
       if (S.t >= 1.2) toLeave();
     } else if (S.phase === 'leave') {
       S.t += dt; S.barAng = 0.45;
-      drive(u, S.leaveTo.x, S.leaveTo.z, dt, 3.2, null);
+      if (S.recuo && Math.hypot(u.x - S.recuo.x, u.z - S.recuo.z) < 0.5) S.recuo = null;
+      const alvo = S.recuo || S.leaveTo;
+      drive(u, alvo.x, alvo.z, dt, 3.2, null);
       const ref = S.st ? S.st : { x: S.g.R0.x, z: S.g.R0.z };
-      if (Math.hypot(u.x - ref.x, u.z - ref.z) > 24 || S.t > 20) { S.phase = 'idle'; actorsShow(false); sync(); return; }
+      if (Math.hypot(u.x - ref.x, u.z - ref.z) > (S.truck ? 40 : 24) || S.t > (S.truck ? 35 : 20)) { S.phase = 'idle'; actorsShow(false); sync(); return; }
     }
     placeActors(t, dt);
   }
@@ -330,7 +387,7 @@
     const d = document.createElement('div'); d.id = 'pushDlg'; d.className = 'overlay dim hidden';
     d.innerHTML =
       '<div class="fd gs pb">' +
-      '<div class="fd-h"><div><div class="fd-t">PUSHBACK</div><div class="fd-s">Carrinho com operador no solo · escolha a manobra</div></div><span class="fd-tag">BARRA DE REBOQUE</span><button id="pbX" class="gs-x" type="button">×</button></div>' +
+      '<div class="fd-h"><div><div class="fd-t">PUSHBACK</div><div class="fd-s" id="pbSub">Carrinho com operador no solo · escolha a manobra</div></div><span class="fd-tag" id="pbTag">BARRA DE REBOQUE</span><button id="pbX" class="gs-x" type="button">×</button></div>' +
       '<div class="pb-cols"><div>' +
         '<div class="fd-l pb-sec">DISTÂNCIA PARA TRÁS</div>' +
         '<div class="fd-row"><div class="fd-n"><b id="pbDist">0</b><span id="pbU">m</span></div><div class="fd-units" id="pbUnits"><button type="button" data-u="m" class="on">m</button><button type="button" data-u="ft">ft</button></div></div>' +
@@ -370,7 +427,7 @@
     if (typeof state !== 'undefined' && state !== 'play') return false;
     if (P.crashed) return false;
     if (busy()) { if (!silentBusy) say('Pushback em andamento — toque no × da barra para cancelar'); return false; }
-    if (S.phase === 'leave') { say('Aguarde o carrinho se afastar'); return false; }
+    if (S.phase === 'leave') { say('Aguarde o veículo de pushback se afastar'); return false; }
     if (typeof FUEL !== 'undefined' && FUEL.busy && FUEL.busy()) { say('Aguarde o fim do abastecimento'); return false; }
     if (window.DFS_GS && DFS_GS.busy()) { say('Aguarde o fim do embarque'); return false; }
     if (!P.onGround || Math.hypot(P.vel.x, P.vel.z) > 1.0) { say('Pare o avião no solo para usar o pushback'); return false; }
@@ -384,6 +441,9 @@
     if (!gate(false)) return;
     try { S.g = measure(); } catch (e) { return say('Pushback indisponível para esta aeronave'); }
     S.dlg = true; if (typeof keys !== 'undefined') keys.clear();
+    el('pbSub').textContent = (isTruck() ? 'Rebocador com motorista' : 'Carrinho com operador no solo') + ' · escolha a manobra';
+    el('pbTag').textContent = isTruck() ? 'SEM BARRA' : 'BARRA DE REBOQUE';
+    if (isTruck() && !S.semTruck) buildTruck();                     // já vai carregando o modelo
     if (typeof FUEL !== 'undefined') FUEL.dlg = true;                // mesmo bloqueio de comandos das outras telas
     el('pushDlg').classList.remove('hidden'); render();
   }
@@ -418,7 +478,7 @@
     const hint = el('pbHint'), go = el('pbGo');
     if (!sim) { hint.textContent = 'Escolha a distância ou o giro da cauda para iniciar.'; hint.className = 'fd-s gs-hint'; }
     else if (sim.hit) { hint.textContent = 'OBSTÁCULO no caminho (' + sim.hit.name + '). Reduza a distância ou mude o giro.'; hint.className = 'fd-s gs-hint gs-bad'; }
-    else { hint.textContent = 'O carrinho conecta a barra no trem do nariz e empurra o avião. Motor desligado; o freio é solto durante a manobra.'; hint.className = 'fd-s gs-hint'; }
+    else { hint.textContent = (isTruck() ? 'O rebocador encaixa a roda do nariz no berço' : 'O carrinho conecta a barra no trem do nariz') + ' e empurra o avião. Motor desligado; o freio é solto durante a manobra.'; hint.className = 'fd-s gs-hint'; }
     go.disabled = !ok; go.textContent = !sim ? 'ESCOLHA UMA MANOBRA' : sim.hit ? 'CAMINHO BLOQUEADO' : 'INICIAR PUSHBACK →';
     drawPrev(sim, g);
   }
@@ -485,7 +545,7 @@
   if (typeof window.DFS_UI === 'function') { const u1 = window.DFS_UI; window.DFS_UI = () => Object.assign(u1(), { push: busy() }); }   // acende o botão PUSHBACK enquanto a manobra roda
   window.addEventListener('keydown', (e) => {                        // fase de captura: roda antes das teclas do jogo
     if (S.dlg && e.code === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); closeDlg(); return; }
-    if (e.code === 'KeyB' && busy()) { e.stopImmediatePropagation(); say('Pushback em andamento — o freio é solto pelo carrinho'); }
+    if (e.code === 'KeyB' && busy()) { e.stopImmediatePropagation(); say('Pushback em andamento — o freio fica solto durante a manobra'); }
   }, true);
 
   window.DFS_PUSH = {

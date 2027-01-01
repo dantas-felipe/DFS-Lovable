@@ -1,0 +1,6 @@
+goldhofer.glb — rebocador de aeronaves (towbarless) Goldhofer
+Modelo e textura: XPGoodWay Team, distribuídos no FlightGear (FGData), Models/Airport/Pushback/.
+Origem: https://github.com/FGDATA/fgdata
+Licença: GNU GPL versão 2 (GPL-2.0.txt, nesta pasta).
+Alteração: convertido de AC3D para glTF binário por tools/ac2glb.py (geometria e textura inalteradas).
+Fontes: tools/source-assets/goldhofer/ no repositório do projeto.
