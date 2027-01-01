@@ -78,6 +78,9 @@ function setupFleet(id, gltf) {
     part(name, grp); AV.surfaces.push(grp);
   }
 
+  // O ATR72 possui peças próprias de manche, manetes, pedais e alavancas no GLB.
+  if (window.DFS_ATR72_ANIM) DFS_ATR72_ANIM.bind(id, model, AV);
+
   // roda do nariz: a perna (sem as portas) vira junto com o comando de guinada
   if (g.noseSteer && AV.parts.wheel_N) {
     const box = new THREE.Box3(), c = V(g.wheels.N);
