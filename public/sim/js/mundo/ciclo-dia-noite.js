@@ -81,7 +81,8 @@ function updateCamera(dt, t) {
     _v1.copy(AV.pts.eye);
     _v1.add(_v2.set(0, clamp((P.nz - 1) * -0.012, -0.04, 0.04), 0));
     camera.position.copy(_v1.applyQuaternion(P.q).add(P.pos));
-    _e.set(look.pitch - 0.05, look.yaw, 0, 'YXZ'); _q.setFromEuler(_e);
+    const cockpitPitchBias = window.DFS_CURRENT_AIRCRAFT === 'atr72' ? 0.02 : -0.05;
+    _e.set(look.pitch + cockpitPitchBias, look.yaw, 0, 'YXZ'); _q.setFromEuler(_e);
     camera.quaternion.copy(P.q).multiply(_q);
   } else if (camMode === 'chase') {
     const chaseDist = window.DFS_CHASE();

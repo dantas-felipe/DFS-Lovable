@@ -52,6 +52,20 @@ const FLEET = c.window.DFS_FLEET;
     sim = load(id); r = trimNewton(sim, d.appr.fin + 5, { alt: 500, flap: P.FLAPS.length - 1, fuel: 0.4 });
     T.ok(Math.hypot(...r.resid) < 0.1 && !r.saturated && r.alphaDeg < 13, `aproximação ${f(r.iasKt)} kt flape cheio (α ${f(r.alphaDeg, 1)}°, manete ${f(r.thr * 100)}%, comp ${f(r.trim, 2)})`);
   }
+  // ATR72: a bequilha precisa tocar o solo para transmitir a direção durante o taxiamento.
+  T.section('ATR72 taxi: contato da bequilha e resposta de guinada');
+  let taxi = load('atr72');
+  taxi.run(`P.pos.set(0, 0, 0); P.q.identity(); basis(); placeOnGround();
+    P.vel.set(0, 0, -4); P.w.set(0, 0, 0); P.onGround = true; P.parking = false;
+    P.engine = 'on'; P.thr = 0.15;`);
+  const taxiHeading0 = taxi.state().hdg;
+  taxi.input({ yaw: 0.55, thrAbs: 0.15 });
+  taxi.step(120 * 3);
+  const taxiState = taxi.state();
+  T.ok(taxi.get('P.gear.N.contact'), 'bequilha dianteira em contato com o solo');
+  const taxiTurn = Math.abs(((taxiState.hdg - taxiHeading0 + 540) % 360) - 180);
+  T.ok(taxiTurn > 2, `leme/roda dianteira produz guinada no taxiamento (${f(taxiTurn, 1)}° em 3 s)`);
+
   // velocidade mínima do piloto automático: acima do estol com flape recolhido e sem travar a aproximação com flape cheio
   T.section('piloto automático: velocidade mínima por flape');
   const src = read('js/piloto-automatico/piloto-automatico.js'), bloco = src.slice(src.indexOf('const apFloor'), src.indexOf('const apAlt'));
