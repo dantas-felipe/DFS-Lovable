@@ -6,6 +6,7 @@ const assert = require('assert');
 const root = path.resolve(__dirname, '../..');
 const camera = fs.readFileSync(path.join(root, 'public/sim/js/mundo/ciclo-dia-noite.js'), 'utf8');
 const models = fs.readFileSync(path.join(root, 'public/sim/js/aviao/frota-modelos.js'), 'utf8');
+const frota = fs.readFileSync(path.join(root, 'public/sim/js/aviao/frota.js'), 'utf8');
 
 assert(camera.includes("if (window.DFS_CURRENT_AIRCRAFT === 'atr72') _v1.y += 0.05;"), 'câmera ATR72 deve ficar 0,05 m acima da altura original após ajuste de +0,6 m');
 assert(models.includes("wheelBase: wheel ? wheel.position.clone() : null"), 'posição local da roda deve ser salva depois do attach ao trem');
