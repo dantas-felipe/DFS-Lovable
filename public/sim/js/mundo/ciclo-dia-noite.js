@@ -163,12 +163,16 @@ function animateAircraft(dt, t) {
   }
   rot('nosegear', YAXIS, -P.steer);
   for (const [n, id] of [['wheel_L', 'L'], ['wheel_R', 'R'], ['wheel_N', 'N']]) { const g = P.gear[id]; g.ang = (g.ang || 0) - g.spin * dt; rot(n, XAXIS, g.ang); }
-  // compressão do trem (as rodas sobem com o peso)
-  // As rodas são filhas do grupo da perna: usar a posição LOCAL salva após o attach.
-  // AV.base[n].p é relativa à fuselagem e deslocava a roda para fora do eixo.
+  // Compressão do trem em coordenadas locais de cada conjunto.
+  // Nas rodas principais, move apenas a roda dentro da perna; no nariz,
+  // move o conjunto esterçável inteiro (amortecedor + roda) no eixo vertical.
   for (const [n, id] of [['wheel_L', 'L'], ['wheel_R', 'R']]) {
     const o = AV.parts[n], rig = AV.gearRig && AV.gearRig[id];
     if (o && rig && rig.wheelBase) o.position.copy(rig.wheelBase).add(_v1.set(0, Math.min(P.gear[id].comp, 0.2), 0));
+  }
+  const noseRig = AV.gearRig && AV.gearRig.N, noseGroup = AV.parts.nosegear;
+  if (noseGroup && noseRig && noseRig.nosegearBase) {
+    noseGroup.position.copy(noseRig.nosegearBase).add(_v1.set(0, Math.min(P.gear.N.comp, 0.2), 0));
   }
   if (AV.gearRig) updateGearRig(P.gearPos === undefined ? 1 : P.gearPos);
   propAngle += P.rpm / 60 * Math.PI * 2 * dt;
