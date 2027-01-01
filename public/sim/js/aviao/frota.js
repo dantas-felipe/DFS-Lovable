@@ -677,7 +677,7 @@ function respawn(ap = lastAirport) {
   window.DFS_SPAWN = { ap, x: P.pos.x, z: P.pos.z };
   basis(); placeOnGround();
   P.vel.set(0, 0, 0); P.w.set(0, 0, 0);
-  Object.assign(P, { thr: 0, pf: 0, rpm: 0, mix: 1, mag: 'both', engine: 'off', doorSel: 0, eng: null, engAgg: 'off', starter: 0, engineState: { rpm:0, cht:20, oilT:20, oilP:0, map:0, ff:0, power:0, torque:0 }, engineData: { map:0, cht:20, oilT:20, oilP:0, fuelFlow:0, power:0, torque:0 }, flapSel: 0, flapDeg: 0, sbkSel: 0, sbk: 0, gearSel: 1, gearPos: 1, gearWarnT: 0, gearOvT: 0, propStrike: false, trim: 0.25, de: 0, da: 0, dr: 0, steer: 0, brake: 0, parking: true,
+  Object.assign(P, { thr: 0, pf: 0, rpm: 0, mix: 1, mag: 'both', engine: 'off', doorSel: 0, cargoDoorSel: 0, eng: null, engAgg: 'off', starter: 0, engineState: { rpm:0, cht:20, oilT:20, oilP:0, map:0, ff:0, power:0, torque:0 }, engineData: { map:0, cht:20, oilT:20, oilP:0, fuelFlow:0, power:0, torque:0 }, flapSel: 0, flapDeg: 0, sbkSel: 0, sbk: 0, gearSel: 1, gearPos: 1, gearWarnT: 0, gearOvT: 0, propStrike: false, trim: 0.25, de: 0, da: 0, dr: 0, steer: 0, brake: 0, parking: true,
     onGround: true, airT: 0, wasFlying: false, touch: null, stalled: false, fuel: 1, spinState: 0, spinDir: 0, spinEntry: 0, alphaPrev: 0, betaPrev: 0, alphaDot: 0, betaDot: 0, stallState: 0, stallSig: 0, stallDepth: 0, buffet: 0, wingDrop: 0, stallSign: 1, landingDampT: 0, inp: { pitch: 0, roll: 0, yaw: 0 } });
   for (const k of ['L', 'R', 'N', 'T', 'BF', 'BR']) P.gear[k] = Object.assign(P.gear[k] || {}, { comp: 0, prev: 0, spin: 0, contact: false, touchV: 0, warned: false });
   camDir.copy(P.fwd); look.yaw = 0; look.pitch = 0;
