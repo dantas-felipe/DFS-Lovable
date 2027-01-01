@@ -1,7 +1,7 @@
 'use strict';
 // Roda todos os testes de física/interface em sequência (cada um em um processo) e resume. Uso: npm run test:fisica
 const { spawnSync } = require('child_process'), path = require('path');
-const testes = ['motor', 'vento', 'clima-e2e', 'magnetismo', 'estabilidade', 'resposta', 'frota', 'interface', 'alertas-voz'];
+const testes = ['motor', 'vento', 'clima-e2e', 'magnetismo', 'estabilidade', 'c172-referencia', 'resposta', 'frota', 'interface', 'alertas-voz'];
 const filtro = process.argv[2]; let falhou = [];
 for (const t of testes) {
   if (filtro && !t.includes(filtro)) continue;
