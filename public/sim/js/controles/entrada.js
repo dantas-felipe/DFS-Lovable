@@ -31,6 +31,18 @@ function readInput() {
     if (T.pitch || T.roll || T.yaw) { const tg = window.DFS_RESP ? DFS_RESP.touchGain() : 1; pitch = clamp(pitch + T.pitch * inv * tg, -1, 1); roll = clamp(roll + T.roll * tg, -1, 1); yaw = clamp(yaw + T.yaw * tg, -1, 1); analog = true; }
     if (T.thr !== null) thrAbs = T.thr;
   }
+  // No taxiamento, o movimento lateral do manche também esterça a roda do nariz.
+  // A transição desaparece gradualmente na corrida de decolagem, devolvendo
+  // o eixo lateral aos ailerons antes de ganhar velocidade de voo.
+  if (P.onGround) {
+    const gsKts = Math.hypot(P.vel.x, P.vel.z) * 1.943844;
+    const taxiBlend = 1 - smooth(20, 45, gsKts);
+    if (taxiBlend > 0.001 && Math.abs(roll) > 0.01) {
+      yaw = clamp(yaw + roll * taxiBlend, -1, 1);
+      roll *= 1 - taxiBlend;
+      analog = true;
+    }
+  }
   const gp = usePad && navigator.getGamepads ? [...navigator.getGamepads()].find((g) => g && g.connected) : null;
   if (gp) {
     const dzp = I.dead === undefined ? 0.08 : I.dead;
