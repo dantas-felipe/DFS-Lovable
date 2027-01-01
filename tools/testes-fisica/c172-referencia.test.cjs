@@ -36,5 +36,28 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   T.ok(wb.within, 'configuração inicial dentro dos limites de massa e CG');
   T.ok(wb.mass < wb.maxMass, 'massa inicial abaixo do MTOW configurado');
 
+  T.section('4) estações do POH C172S e deslocamento do CG');
+  const base = sim.get('DFS_WB.compute(1, AC)');
+  T.ok(near(base.stations.pilot.arm, -0.0635, 0.0001), 'assento dianteiro na estação FS 37');
+  T.ok(near(base.stations.rear.arm, 0.8509, 0.0001), 'assento traseiro na estação FS 73');
+  T.ok(near(base.stations.baggage1.arm, 1.4097, 0.0001), 'bagageiro 1 na estação FS 95');
+  T.ok(near(base.stations.baggage2.arm, 2.121, 0.0001), 'bagageiro 2 na estação FS 123');
+
+  sim.run('DFS_WB.reset(); DFS_WB.setLoad("pilot", 0); DFS_WB.setLoad("rear", 50)');
+  const rear = sim.get('DFS_WB.compute(1, AC)');
+  T.ok(rear.cg > sim.get('DFS_WB.compute(1, AC)').cg - 0.000001, 'cálculo do CG traseiro finito');
+  sim.run('DFS_WB.reset(); DFS_WB.setLoad("baggage1", 10)');
+  const area1 = sim.get('DFS_WB.compute(1, AC)').cg;
+  sim.run('DFS_WB.reset(); DFS_WB.setLoad("baggage2", 10)');
+  const area2 = sim.get('DFS_WB.compute(1, AC)').cg;
+  T.ok(area2 > area1, 'mesma massa no bagageiro 2 desloca mais o CG para trás que no 1');
+
+  sim.run('DFS_WB.reset(); DFS_WB.setLoad("baggage1", 54.4); DFS_WB.setLoad("baggage2", 22.7)');
+  const baggageLimit = sim.get('DFS_WB.compute(1, AC)');
+  T.ok(near(baggageLimit.stations.baggage1.kg + baggageLimit.stations.baggage2.kg, 54.4, 0.01), 'bagagem combinada limitada a 120 lb');
+  T.ok(near(baggageLimit.stations.baggage2.kg, 22.7, 0.01), 'bagageiro 2 respeita limite de 50 lb');
+
+  sim.run('DFS_WB.reset()');
+
   T.done();
 })();
