@@ -42,7 +42,8 @@ window.DFS_API = {
   showAirportStep() { selShow(1); },
   startFlight(code, fuelKg) {
     const i = airports.findIndex((a) => a.code === code); if (i < 0 || state !== 'menu') return false;
-    sel.ap = i; $('apSel').value = String(i); startGame();
+    sel.ap = i; $('apSel').value = String(i);
+    if (!startGame()) return false;
     if (fuelKg > 0) { P.fuel = Math.min(1, fuelKg / AC.mf); toast(`Tanque abastecido para o plano de voo · ${Math.round(P.fuel * AC.mf)} kg`, 6); }
     return true;
   },

@@ -24,6 +24,9 @@ function registerFirstAircraft(id, gltf) {   // o primeiro modelo é montado dir
 async function ensureAircraft(id, onProgress) {   // baixa e monta um modelo sob demanda
   if (acStore[id]) return acStore[id];
   const def = AIRCRAFT.find((a) => a.id === id);
+  if (!def) throw new Error('Aeronave não cadastrada na frota: ' + id);
+  if (!def.file) throw new Error('Arquivo GLB não configurado para a aeronave: ' + id);
+  if (typeof def.setup !== 'function') throw new Error('Montagem 3D não configurada para a aeronave: ' + id);
   const loader = new GLTFLoader();
   if (window.MeshoptDecoder) loader.setMeshoptDecoder(window.MeshoptDecoder);
   const gltf = await loader.loadAsync(def.file, (e) => { if (e.total && onProgress) onProgress(e.loaded / e.total); });
