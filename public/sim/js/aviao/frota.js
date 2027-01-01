@@ -12,7 +12,7 @@ const AIRCRAFT = [
     stats: [['Motor', '180 hp'], ['Lugares', '4'], ['VNE', '163 kt']] },
   ...Object.entries(window.DFS_FLEET || {}).map(([id, d]) => ({ id, name: d.name, kind: d.kind, file: window.DFS_ASSETS[id], setup: (gltf) => setupFleet(id, gltf), span: d.span, stats: d.stats, profile: d.profile })),
 ];
-const AV_KEYS = ['root', 'parts', 'base', 'pts', 'gauges', 'interior', 'exterior', 'radius', 'propR', 'lights', 'disc', 'livDims', 'livMeshes', 'gearRig', 'surfaces', 'doorPos', 'disc2', 'body', 'cockpitModel', 'noCockpit', 'chaseK'];
+const AV_KEYS = ['root', 'parts', 'base', 'pts', 'gauges', 'interior', 'exterior', 'radius', 'propR', 'lights', 'disc', 'livDims', 'livMeshes', 'gearRig', 'surfaces', 'doorPos', 'disc2', 'body', 'cockpitModel', 'noCockpit', 'chaseK', 'pilotOccluders'];
 const acStore = {};   // id -> { gltf, fields } (modelos já montados, mantidos em memória)
 let curAc = null;
 const snapAV = () => { const f = {}; for (const k of AV_KEYS) f[k] = AV[k]; return f; };
@@ -28,7 +28,7 @@ async function ensureAircraft(id, onProgress) {   // baixa e monta um modelo sob
   if (window.MeshoptDecoder) loader.setMeshoptDecoder(window.MeshoptDecoder);
   const gltf = await loader.loadAsync(def.file, (e) => { if (e.total && onProgress) onProgress(e.loaded / e.total); });
   const keep = snapAV();
-  Object.assign(AV, { root: new THREE.Group(), parts: {}, base: {}, pts: {}, gauges: {}, interior: [], exterior: [], radius: null, propR: 1, lights: null, disc: null, livDims: null, livMeshes: null, gearRig: null, surfaces: null, doorPos: 0, disc2: null, body: null, cockpitModel: null, noCockpit: false, chaseK: 1 });
+  Object.assign(AV, { root: new THREE.Group(), parts: {}, base: {}, pts: {}, gauges: {}, interior: [], exterior: [], radius: null, propR: 1, lights: null, disc: null, livDims: null, livMeshes: null, gearRig: null, surfaces: null, doorPos: 0, disc2: null, body: null, cockpitModel: null, noCockpit: false, chaseK: 1, pilotOccluders: [] });
   scene.add(AV.root);
   try {
     def.setup(gltf);
@@ -414,7 +414,7 @@ function physicsStep(dt) {
   // pneu use o comando do frame atual (sem o atraso de um frame da V11.9.2).
   // A autoridade é alta no taxi e cai de forma suave na corrida de decolagem.
   const gsKtsPre = Math.max(0, P.vel.length() * 1.943844);
-  const steerAuthorityPre = 1 - 0.82 * smooth(10, 55, gsKtsPre);
+  const steerAuthorityPre = 1 - 0.75 * smooth(18, 40, gsKtsPre);
   const maxSteerDegPre = AC.steerDeg || 28;
   P.steer = clamp(P.inp.yaw, -1, 1) * maxSteerDegPre * DEG * steerAuthorityPre;
   // trem de pouso
@@ -508,7 +508,7 @@ function physicsStep(dt) {
   // V11.10: P.steer já foi calculado antes do contato. Mantemos uma
   // atualização final apenas para garantir coerência visual no frame seguinte.
   const gsKts = Math.max(0, P.vel.length() * 1.943844);
-  const steerAuthority = 1 - 0.82 * smooth(10, 55, gsKts);
+  const steerAuthority = 1 - 0.75 * smooth(18, 40, gsKts);
   const maxSteerDeg = AC.steerDeg || 28;
   P.steer = clamp(P.inp.yaw, -1, 1) * maxSteerDeg * DEG * steerAuthority;
   // integra translação
