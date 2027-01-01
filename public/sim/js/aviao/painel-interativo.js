@@ -2,39 +2,55 @@
 /* PAINEL INTERATIVO: luz do painel e dos botões, lupa do cockpit e toque nos mostradores para ampliar. */
 (function () {
   const NIVEL = [0, 0.35, 0.7, 1], NOME = ['desligada', 'fraca', 'média', 'forte'];
-  let nivel = 0, lupa = false, aberto = null, timer = 0, root = null, mostradores = [], botoes = [];
+  let nivel = 0, lupa = false, menuLuzes = false, aberto = null, timer = 0, root = null, mostradores = [], botoes = [];
   const luz = new THREE.PointLight(0xffc98a, 0, 2.5);   // sempre na cena (intensidade 0) para não recompilar materiais
   scene.add(luz);
   const frente = new THREE.Vector3();
 
   const css = document.createElement('style');
   css.textContent = `
-  #pnBar{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 6px);transform:translateX(-50%);display:none;gap:8px;z-index:40}
-  #pnBar button{min-width:64px;min-height:40px;border-radius:8px;border:1px solid #ffffff33;background:#090e16d0;color:#e9f2ff;font:600 13px sans-serif}
+  #pnBar{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 6px);transform:translateX(-50%);display:none;z-index:40}
+  #pnBar button{min-width:76px;min-height:40px;border-radius:8px;border:1px solid #ffffff33;background:#090e16e8;color:#e9f2ff;font:600 13px sans-serif;padding:0 12px}
   #pnBar button[aria-pressed=true]{border-color:#ffb347;color:#ffcf8a;box-shadow:0 0 10px #ff9a2a99}
+  #pnMenu{display:none;position:absolute;top:46px;left:50%;transform:translateX(-50%);min-width:176px;padding:7px;gap:6px;flex-direction:column;border:1px solid #ffffff2b;border-radius:10px;background:#090e16ed;box-shadow:0 8px 24px #0009}
+  #pnMenu.open{display:flex}
+  #pnMenu button{width:100%;text-align:left}
   body.pn-luz button{text-shadow:0 0 6px #ffb347}
   #pnZoom{position:fixed;inset:0;display:none;place-items:center;background:#000b;z-index:60}
   #pnZoom canvas{max-width:92vw;max-height:80vh;border-radius:12px}`;
   document.head.appendChild(css);
   const bar = document.createElement('div'); bar.id = 'pnBar';
-  bar.innerHTML = '<button type="button" aria-pressed="false">Luz</button><button type="button" aria-pressed="false">Lupa</button>';
+  bar.innerHTML = '<button id="pnLightsToggle" type="button" aria-expanded="false">Luzes ▾</button><div id="pnMenu"><button id="pnPanelLight" type="button" aria-pressed="false">Iluminação do painel</button><button id="pnCockpitZoom" type="button" aria-pressed="false">Zoom do cockpit</button></div>';
   const zoom = document.createElement('div'); zoom.id = 'pnZoom';
   const tela = document.createElement('canvas'); zoom.appendChild(tela);
   document.body.append(bar, zoom);
-  const [bLuz, bLupa] = bar.children;
+  const bLuz = bar.querySelector('#pnLightsToggle');
+  const menu = bar.querySelector('#pnMenu');
+  const bPanelLight = bar.querySelector('#pnPanelLight');
+  const bCockpitZoom = bar.querySelector('#pnCockpitZoom');
 
   function setLuz(n) {
-    nivel = n; bLuz.setAttribute('aria-pressed', n > 0); bLuz.textContent = n ? 'Luz ' + n : 'Luz';
+    nivel = n; bPanelLight.setAttribute('aria-pressed', n > 0); bPanelLight.textContent = n ? 'Iluminação do painel · ' + NOME[n] : 'Iluminação do painel';
     document.body.classList.toggle('pn-luz', n > 0);
     botoes.forEach((m) => { m.emissive.setHex(0xff8a20); m.emissiveIntensity = NIVEL[n] * 0.6; });
     if (typeof toast === 'function') toast('Luz do painel: ' + NOME[n], 2);
   }
   function setLupa(v) {
-    lupa = v; bLupa.setAttribute('aria-pressed', v);
+    lupa = v; bCockpitZoom.setAttribute('aria-pressed', v);
     camera.zoom = v ? 1.8 : 1; camera.updateProjectionMatrix();
   }
-  bLuz.onclick = () => setLuz((nivel + 1) % 4);
-  bLupa.onclick = () => setLupa(!lupa);
+  bLuz.onclick = () => {
+    menuLuzes = !menuLuzes;
+    menu.classList.toggle('open', menuLuzes);
+    bLuz.setAttribute('aria-expanded', menuLuzes);
+  };
+  bPanelLight.onclick = () => setLuz((nivel + 1) % 4);
+  bCockpitZoom.onclick = () => setLupa(!lupa);
+  document.addEventListener('pointerdown', (e) => {
+    if (!bar.contains(e.target) && menuLuzes) {
+      menuLuzes = false; menu.classList.remove('open'); bLuz.setAttribute('aria-expanded', 'false');
+    }
+  });
 
   /* reúne mostradores (C172 e King Air) e peças que são botões/chaves */
   function varrer() {
@@ -99,6 +115,7 @@
     const dentro = state === 'play' && camMode === 'cockpit';
     bar.style.display = dentro ? 'flex' : 'none';
     if (!dentro && lupa) setLupa(false);
+    if (!dentro && menuLuzes) { menuLuzes = false; menu.classList.remove('open'); bLuz.setAttribute('aria-expanded', 'false'); }
     if (dentro) varrer();
   }, 500);
 })();
