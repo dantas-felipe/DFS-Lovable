@@ -16,4 +16,24 @@
       P.doorSel = P.doorSel ? 0 : 1; toast(P.doorSel ? 'Porta abrindo' : 'Porta fechando');
     },
   };
+
+  // Porta do compartimento de carga do ATR72 (peça independente no modelo GLB).
+  const hasCargo = () => window.DFS_CURRENT_AIRCRAFT === 'atr72' && !!(AV.parts && AV.parts.cargoDoor);
+  const cargoBusy = () => !!(window.DFS_GS && DFS_GS.busyCargo && DFS_GS.busyCargo());
+  window.DFS_CARGO_DOOR = {
+    available: hasCargo,
+    open: () => {
+      if (P.cargoDoorSel && (!P.onGround || P.engine !== 'off')) P.cargoDoorSel = 0;
+      return hasCargo() && (!!P.cargoDoorSel || cargoBusy());
+    },
+    toggle() {
+      if (!hasCargo() || P.crashed) return;
+      if (window.DFS_GS && DFS_GS.busy()) return toast('Aguarde o fim da operação de solo');
+      if (!P.onGround || Math.hypot(P.vel.x, P.vel.z) > 1.5) return toast('O bagageiro só abre com o avião parado no solo');
+      if (P.engine !== 'off') return toast('Desligue os motores antes de abrir o bagageiro');
+      if (!P.parking) return toast('Acione o freio de estacionamento antes de abrir o bagageiro');
+      P.cargoDoorSel = P.cargoDoorSel ? 0 : 1;
+      toast(P.cargoDoorSel ? 'Porta do bagageiro abrindo' : 'Porta do bagageiro fechando');
+    },
+  };
 })();
