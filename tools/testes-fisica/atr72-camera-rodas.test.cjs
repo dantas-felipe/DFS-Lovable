@@ -17,7 +17,7 @@ assert(models.includes('rig.N.nosegearBase = grp.position.clone()'), 'pivô do t
 assert(!frota.includes('wN.rotation.y = P.steer'), 'esterçamento não pode ser aplicado diretamente à roda; deve ocorrer somente no pivô nosegear');
 assert(!frota.includes('updateGroundGearVisuals(dt)'), 'não pode haver animação duplicada das rodas durante a física');
 
-const compressionStart = camera.indexOf('// compressão do trem (as rodas sobem com o peso)');
+const compressionStart = camera.indexOf('// Compressão do trem em coordenadas locais de cada conjunto.');
 const compressionEnd = camera.indexOf('if (AV.gearRig) updateGearRig', compressionStart);
 assert(compressionStart >= 0 && compressionEnd > compressionStart, 'bloco de compressão das rodas deve existir');
 
