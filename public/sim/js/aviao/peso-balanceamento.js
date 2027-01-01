@@ -28,7 +28,7 @@ const DFS_WB = (() => {
       cgForwardAt2550In: 41,
       cgReferenceIn: 39.5,
       maxMass: 1157,
-      cgRefNorm: 0,
+      cgRefNorm: 0.0268857,
     },
   };
 
