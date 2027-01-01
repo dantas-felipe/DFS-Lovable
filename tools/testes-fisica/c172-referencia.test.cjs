@@ -45,7 +45,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
 
   sim.run('DFS_WB.reset(); DFS_WB.setLoad("pilot", 0); DFS_WB.setLoad("rear", 50)');
   const rear = sim.get('DFS_WB.compute(1, AC)');
-  T.ok(rear.cg > sim.get('DFS_WB.compute(1, AC)').cg - 0.000001, 'cálculo do CG traseiro finito');
+  T.ok(Number.isFinite(rear.cg) && rear.cg > base.cg, 'passageiro traseiro desloca o CG para trás');
   sim.run('DFS_WB.reset(); DFS_WB.setLoad("baggage1", 10)');
   const area1 = sim.get('DFS_WB.compute(1, AC)').cg;
   sim.run('DFS_WB.reset(); DFS_WB.setLoad("baggage2", 10)');
