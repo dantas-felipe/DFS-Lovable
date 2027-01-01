@@ -79,8 +79,8 @@ function updateCamera(dt, t) {
   if (camMode === 'cockpit') {
     // cabeça do piloto: sacode um pouco com as acelerações
     _v1.copy(AV.pts.eye);
-    // Ajuste fino exclusivo do ATR72: mais 0,10 m abaixo da posição anterior.
-    if (window.DFS_CURRENT_AIRCRAFT === 'atr72') _v1.y -= 0.20;
+    // Ajuste fino exclusivo do ATR72: mais 0,05 m abaixo da posição anterior.
+    if (window.DFS_CURRENT_AIRCRAFT === 'atr72') _v1.y -= 0.25;
     _v1.add(_v2.set(0, clamp((P.nz - 1) * -0.012, -0.04, 0.04), 0));
     camera.position.copy(_v1.applyQuaternion(P.q).add(P.pos));
     const cockpitPitchBias = window.DFS_CURRENT_AIRCRAFT === 'atr72' ? 0.02 : -0.05;
