@@ -124,6 +124,8 @@ def top_level_nodes(doc):
 def merge(base_path, cockpit_path, output_path):
     a, abin = read_glb(base_path)
     b, bbin = read_glb(cockpit_path)
+    a_roots = top_level_nodes(a)
+    b_roots = top_level_nodes(b)
     rename_atr_source_nodes(a)
     for label, doc in (("exterior", a), ("cockpit", b)):
         if doc.get("buffers") and doc["buffers"][0].get("uri"):
@@ -187,8 +189,7 @@ def merge(base_path, cockpit_path, output_path):
     # Recalcula as raízes reais pela hierarquia de parents/children nos dois
     # modelos, preservando todos os grupos e suas transformações.
     a["scenes"][0]["nodes"] = (
-        top_level_nodes(a)
-        + [n + offsets["nodes"] for n in top_level_nodes(b)]
+        a_roots + [n + offsets["nodes"] for n in b_roots]
     )
     a["scene"] = 0
     a["buffers"] = [{"byteLength": len(merged_bin)}]
