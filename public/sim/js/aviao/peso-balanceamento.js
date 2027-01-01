@@ -47,9 +47,9 @@ const DFS_WB = (() => {
     return (spec.armIn - (p.emptyArmIn || p.cgReferenceIn || 0)) * IN;
   }
 
-  function limitsForMass(mass, p) {
+  function limitsForMass(mass, p, chord) {
     if (Number.isFinite(p.cgMin) && Number.isFinite(p.cgMax)) {
-      return { minM: p.cgMin, maxM: p.cgMax };
+      return { minM: p.cgMin * chord, maxM: p.cgMax * chord };
     }
     const reference = Number.isFinite(p.cgReferenceIn) ? p.cgReferenceIn : (p.emptyArmIn || 0);
     const lb = mass * 2.20462262185;
@@ -67,15 +67,15 @@ const DFS_WB = (() => {
     const fuel = (ac.mf || 0) * clamp(fuelFrac, 0, 1);
     let mass = p.emptyMass + fuel;
     let moment = p.emptyMass * (p.emptyArm !== undefined ? p.emptyArm : 0);
-    const fuelArm = stationArm({ armIn: p.fuelArmIn || 48 }, p);
+    const fuelArm = Number.isFinite(p.fuelArm) ? p.fuelArm : stationArm({ armIn: p.fuelArmIn || 48 }, p);
     moment += fuel * fuelArm;
 
     const actualStations = {};
     let baggage1 = 0, baggage2 = 0;
     for (const key of Object.keys(p.stations)) {
       const spec = p.stations[key];
-      let kg = clamp(Number(load[key]) || 0, 0, spec.max);
-      if (key === 'baggage1') baggage1 = kg;
+      let kg = clamp(Number(load[key === 'baggage' ? 'baggage1' : key]) || 0, 0, spec.max);
+      if (key === 'baggage1' || key === 'baggage') baggage1 = kg;
       else if (key === 'baggage2') baggage2 = kg;
     }
     if (p.baggageCombinedMax) {
@@ -95,7 +95,7 @@ const DFS_WB = (() => {
 
     const cg = mass > 0 ? moment / mass : 0;
     const cgNorm = cg / Math.max(ac.c || 1, 0.01);
-    const limits = limitsForMass(mass, p);
+    const limits = limitsForMass(mass, p, Math.max(ac.c || 1, 0.01));
     const min = limits.minM / Math.max(ac.c || 1, 0.01);
     const max = limits.maxM / Math.max(ac.c || 1, 0.01);
     return {
@@ -126,7 +126,7 @@ const DFS_WB = (() => {
 
   function setLoad(name, kg) {
     const p = profile();
-    const key = name === 'baggage' ? 'baggage1' : name;
+    const key = name === 'baggage' ? (p.stations.baggage1 ? 'baggage1' : 'baggage') : name;
     const s = p.stations[key];
     if (!s) return false;
     load[key] = clamp(Number(kg) || 0, 0, s.max);
@@ -134,7 +134,7 @@ const DFS_WB = (() => {
   }
 
   function getLoad() {
-    return { ...load, baggage: load.baggage1 || 0 };
+    return { ...load, baggage: load.baggage1 || load.baggage || 0 };
   }
   function reset() {
     load.pilot = 82; load.copilot = 0; load.rear = 0;
