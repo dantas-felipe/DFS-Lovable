@@ -14,11 +14,13 @@ const ATR_SOURCE_TO_DFS = new THREE.Matrix4().set(
 );
 function setupFleet(id, gltf) {
   const data = window.DFS_FLEET[id], g = data.geo, model = gltf.scene;
-  const V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
+  const cgOffsetZ = Number(g.cgOffsetZ) || 0;
+  AV.cgOffset = new THREE.Vector3(0, 0, cgOffsetZ);
+  const V = (a) => new THREE.Vector3(a[0], a[1], a[2] + cgOffsetZ);
   // Extensão calculada para assentar também a bequilha do ATR72: compensa a diferença
   // entre altura/raio das rodas principais e dianteira, mantendo o GLB como referência.
   const noseGearExtension = id === 'atr72'
-    ? Math.max(0, (g.wheels.L[3] - g.wheels.L[1] - 0.09) - (g.wheels.N[3] - g.wheels.N[1] - 0.05))
+    ? Math.max(0, (g.wheels.L[3] - g.wheels.L[1] - 0.09) - (g.wheels.N[3] - g.wheels.N[1] - 0.025))
     : 0;
   shrinkTextures(model, qual === 'high' ? 4096 : QUAL[qual].tex);
   // Exterior e Flight Deck FGMEMBERS compartilham coordenadas AC3D; conversão aplicada uma única vez no grupo completo.
@@ -112,7 +114,7 @@ function setupFleet(id, gltf) {
   AV.pts = {
     gearL: V(g.wheels.L), gearR: V(g.wheels.R), gearN: gearNPoint, eye: V(g.eye),
     bellyF: V(g.bellyF), bellyR: V(g.bellyR), tail: V(g.tail), fin: V(g.fin), nose: V(g.nose),
-    wingL: new THREE.Vector3(-tx, g.tip[1], g.tip[2]), wingR: new THREE.Vector3(tx, g.tip[1], g.tip[2]),
+    wingL: new THREE.Vector3(-tx, g.tip[1], g.tip[2] + cgOffsetZ), wingR: new THREE.Vector3(tx, g.tip[1], g.tip[2] + cgOffsetZ),
     hub: g.hubs.length ? V(g.hubs[0]) : V(g.nose), hubs: g.hubs.map(V),
   };
   AV.radius = { L: g.wheels.L[3], R: g.wheels.R[3], N: g.wheels.N[3], BF: 0.02, BR: 0.02 };
