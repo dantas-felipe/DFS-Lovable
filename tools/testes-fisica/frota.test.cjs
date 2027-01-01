@@ -54,6 +54,7 @@ const FLEET = c.window.DFS_FLEET;
   }
   // ATR72: a bequilha precisa tocar o solo para transmitir a direção durante o taxiamento.
   T.section('ATR72 taxi: contato da bequilha e resposta de guinada');
+  T.ok(FLEET.atr72.profile.steerDeg === 30, 'ATR72 limita o esterçamento da bequilha a 30°');
   let taxi = load('atr72');
   taxi.run(`P.pos.set(0, 0, 0); P.q.identity(); basis(); placeOnGround();
     P.vel.set(0, 0, -4); P.w.set(0, 0, 0); P.onGround = true; P.parking = false;
