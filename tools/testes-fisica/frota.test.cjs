@@ -13,7 +13,7 @@ const FLEET = c.window.DFS_FLEET;
       var AV = (() => { const g = DFS_FLEET['${id}'].geo, off = Number(g.cgOffsetZ) || 0, V = (a) => new THREE.Vector3(a[0], a[1], a[2] + off), tx = g.tip[0] * 0.97, w = g.wheels;
         return { root: new THREE.Group(), parts: {}, base: {}, propR: g.propR || 0.1,
           radius: { L: w.L[3], R: w.R[3], N: w.N[3], BF: 0.02, BR: 0.02 },
-          pts: { gearL: V(w.L), gearR: V(w.R), gearN: (() => { const n = V(w.N); if ('${id}' === 'atr72') n.y -= Math.max(0, (w.L[3] - w.L[1] - 0.09) - (w.N[3] - w.N[1] - 0.025)); return n; })(), eye: V(g.eye), bellyF: V(g.bellyF), bellyR: V(g.bellyR), tail: V(g.tail), fin: V(g.fin), nose: V(g.nose),
+          pts: { gearL: V(w.L), gearR: V(w.R), gearN: V(w.N), eye: V(g.eye), bellyF: V(g.bellyF), bellyR: V(g.bellyR), tail: V(g.tail), fin: V(g.fin), nose: V(g.nose),
             wingL: new THREE.Vector3(-tx, g.tip[1], g.tip[2] + off), wingR: new THREE.Vector3(tx, g.tip[1], g.tip[2] + off), hub: g.hubs.length ? V(g.hubs[0]) : V(g.nose), hubs: g.hubs.map(V) } }; })();
       var colliders = [];`);
     return sim;
@@ -52,38 +52,6 @@ const FLEET = c.window.DFS_FLEET;
     sim = load(id); r = trimNewton(sim, d.appr.fin + 5, { alt: 500, flap: P.FLAPS.length - 1, fuel: 0.4 });
     T.ok(Math.hypot(...r.resid) < 0.1 && !r.saturated && r.alphaDeg < 13, `aproximação ${f(r.iasKt)} kt flape cheio (α ${f(r.alphaDeg, 1)}°, manete ${f(r.thr * 100)}%, comp ${f(r.trim, 2)})`);
   }
-  // ATR72: a bequilha precisa tocar o solo para transmitir a direção durante o taxiamento.
-  T.section('ATR72 taxi: contato da bequilha e resposta de guinada');
-  T.ok(FLEET.atr72.profile.steerDeg === 30, 'ATR72 limita o esterçamento da bequilha a 30°');
-  let taxi = load('atr72');
-  taxi.run(`P.pos.set(0, 0, 0); P.q.identity(); basis(); placeOnGround();
-    P.vel.set(0, 0, -4); P.w.set(0, 0, 0); P.onGround = true; P.parking = false;
-    P.engine = 'on'; P.thr = 0.15;`);
-  taxi.input({ yaw: 0, thrAbs: 0.15 });
-  taxi.step(1);
-  T.ok(taxi.get('P.gear.N.contact'), 'bequilha dianteira em contato com o solo desde o início do táxi');
-  const taxiHeading0 = taxi.state().hdg;
-  taxi.input({ yaw: 0.55, thrAbs: 0.15 });
-  let maxNoseLoad = 0, maxNoseSide = 0, maxNoseYawMoment = 0, sumNoseLoad = 0, sumNoseSide = 0, sumNoseYawMoment = 0, contactFrames = 0, maxYawRate = 0;
-  for (let i = 0; i < 120 * 3; i++) {
-    taxi.step(1);
-    maxNoseLoad = Math.max(maxNoseLoad, taxi.get('P.gear.N.normalForce') || 0);
-    maxNoseSide = Math.max(maxNoseSide, Math.abs(taxi.get('P.gear.N.lateralForce') || 0));
-    maxNoseYawMoment = Math.max(maxNoseYawMoment, Math.abs(taxi.get('P.gear.N.yawMoment') || 0));
-    if (taxi.get('P.gear.N.contact')) { contactFrames++; sumNoseLoad += taxi.get('P.gear.N.normalForce') || 0; sumNoseSide += Math.abs(taxi.get('P.gear.N.lateralForce') || 0); sumNoseYawMoment += Math.abs(taxi.get('P.gear.N.yawMoment') || 0); }
-    maxYawRate = Math.max(maxYawRate, Math.abs(taxi.get('P.w.z') || 0));
-  }
-  const contactRatio = contactFrames / 360, meanNoseLoad = sumNoseLoad / Math.max(contactFrames, 1);
-  console.log(`   diagnóstico: carga N máx/média ${f(maxNoseLoad,0)}/${f(meanNoseLoad,0)} N · força lateral máx/média ${f(maxNoseSide,0)}/${f(sumNoseSide/Math.max(contactFrames,1),0)} N · momento yaw máx/média ${f(maxNoseYawMoment,0)}/${f(sumNoseYawMoment/Math.max(contactFrames,1),0)} Nm · contato ${(contactRatio*100).toFixed(0)}% · yaw máx/final ${f(maxYawRate,4)}/${f(taxi.get('P.w.z'),4)} rad/s`);
-  const taxiState = taxi.state();
-  const taxiTurn = Math.abs(((taxiState.hdg - taxiHeading0 + 540) % 360) - 180);
-  T.ok(taxi.get('P.steer') > 0.25, 'comando do leme chega à bequilha com esterçamento útil');
-  T.ok(contactRatio > 0.7, `bequilha permanece em contato durante o táxi (${f(contactRatio*100,0)}% dos frames)`);
-  T.ok(meanNoseLoad > 5000, `bequilha mantém carga útil durante o táxi (média ${f(meanNoseLoad,0)} N)`);
-  T.ok(maxNoseLoad > 1000, `bequilha transmite carga vertical ao solo (máx. ${f(maxNoseLoad, 0)} N)`);
-  T.ok(maxNoseSide > 1000, `pneu da bequilha gera força lateral ao esterçar (máx. ${f(maxNoseSide, 0)} N)`);
-  T.ok(taxiTurn > 8, `leme/roda dianteira produz guinada útil no taxiamento (${f(taxiTurn, 1)}° em 3 s)`);
-
   // velocidade mínima do piloto automático: acima do estol com flape recolhido e sem travar a aproximação com flape cheio
   T.section('piloto automático: velocidade mínima por flape');
   const src = read('js/piloto-automatico/piloto-automatico.js'), bloco = src.slice(src.indexOf('const apFloor'), src.indexOf('const apAlt'));

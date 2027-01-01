@@ -6,12 +6,6 @@
    Y vertical e Z longitudinal (positivo para trás).
    Conversão correta: DFS X = -AC3D Z; DFS Y = AC3D Y; DFS Z = AC3D X.
    ========================================================================= */
-const ATR_SOURCE_TO_DFS = new THREE.Matrix4().set(
-  0, 0, -1, 0,
-  0, 1,  0, 0,
-  1, 0,  0, 0,
-  0, 0,  0, 1
-);
 function setupFleet(id, gltf) {
   const data = window.DFS_FLEET[id], g = data.geo, model = gltf.scene;
   const cgOffsetZ = Number(g.cgOffsetZ) || 0;
@@ -20,33 +14,11 @@ function setupFleet(id, gltf) {
   // PV converte pontos físicos para o referencial do centro de gravidade.
   const V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
   const PV = (a) => new THREE.Vector3(a[0], a[1], a[2] + cgOffsetZ);
-  // Extensão calculada para assentar também a bequilha do ATR72: compensa a diferença
-  // entre altura/raio das rodas principais e dianteira, mantendo o GLB como referência.
-  const noseGearExtension = id === 'atr72'
-    ? Math.max(0, (g.wheels.L[3] - g.wheels.L[1] - 0.09) - (g.wheels.N[3] - g.wheels.N[1] - 0.025))
-    : 0;
-  // O ATR72 possui várias texturas grandes. Em telas touch, limitar a 1024 px
-  // evita picos de memória/GPU durante a primeira renderização em celulares.
-  const textureLimit = id === 'atr72' && TOUCH
-    ? Math.min(QUAL[qual].tex, 1024)
-    : (qual === 'high' ? 4096 : QUAL[qual].tex);
-  shrinkTextures(model, textureLimit);
+  shrinkTextures(model, qual === 'high' ? 4096 : QUAL[qual].tex);
   // Exterior e Flight Deck FGMEMBERS compartilham coordenadas AC3D; conversão aplicada uma única vez no grupo completo.
-  if (id === 'atr72') {
-    model.position.set(0, 0, 0);
-    model.quaternion.setFromRotationMatrix(ATR_SOURCE_TO_DFS);
-    model.scale.set(1, 1, 1);
-    model.traverse((o) => {
-      if (o.name === 'lpropblur' || o.name === 'rpropblur') o.visible = false;
-      // "tailsupport" é uma haste de suporte/exportação sob a cauda, não uma
-      // superfície ou peça operacional do ATR72.
-      if (o.name === 'tailsupport') o.visible = false;
-    });
-  }
   AV.root.add(model); AV.root.updateMatrixWorld(true);
   const meshes = []; model.traverse((o) => { if (o.isMesh) meshes.push(o); });
-  // Partes do piloto/mãos do Flight Deck não devem ocupar a câmera em primeira pessoa.
-  AV.pilotOccluders = id === 'atr72' ? meshes.filter((o) => /pilot|crew|(^|[_ .-])hands?([_ .-]|$)|(^|[_ .-])arms?([_ .-]|$)/i.test(o.name)).map((mesh) => ({ mesh, visible: mesh.visible })) : [];
+  AV.pilotOccluders = [];
   for (const o of meshes) {
     let see = false;
     for (const m of [].concat(o.material)) {
@@ -95,9 +67,6 @@ function setupFleet(id, gltf) {
     part(name, grp); AV.surfaces.push(grp);
   }
 
-  // O ATR72 possui peças próprias de manche, manetes, pedais e alavancas no GLB.
-  if (window.DFS_ATR72_ANIM) DFS_ATR72_ANIM.bind(id, model, AV);
-
   // roda do nariz: a perna (sem as portas) vira junto com o comando de guinada
   if (g.noseSteer && AV.parts.wheel_N) {
     const box = new THREE.Box3(), c = V(g.wheels.N);
@@ -136,7 +105,7 @@ function setupFleet(id, gltf) {
   const skin = meshes.filter((o) => [].concat(o.material).some((m) => {
     if (/^DefaultWhite(_texture\.png)?$/.test(m.name)) return true;
     const img = m.map && m.map.image;
-    return /^ac3dmat1$/.test(m.name) && !!img && img.width / img.height <= 2.5;   // ATR 72
+    return /^ac3dmat1$/.test(m.name) && !!img && img.width / img.height <= 2.5;
   }));
   const gear = new Set(); for (const k of ['L', 'R', 'N']) rig[k].g.traverse((o) => gear.add(o));
   const door = AV.parts.door, dc = data.door, q0 = door && door.quaternion.clone();   // pinta com a porta FECHADA, senão ela ganha a cor da barriga
