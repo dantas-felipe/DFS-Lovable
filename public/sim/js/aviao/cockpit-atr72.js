@@ -57,18 +57,20 @@
       return null;
     }
 
-    // A face dianteira do painel aponta para +Z, em direção ao piloto.
-    const screenW = Math.min(0.17, size.x * 0.29);
-    const screenH = Math.min(0.135, size.y * 0.31);
-    const screenY = center.y + size.y * 0.13;
-    const screenZ = bounds.max.z + 0.012;
+    // As três telas ocupam a área útil da placa, com margens para não
+    // ultrapassar o painel físico nem cobrir molduras e comandos adjacentes.
+    // Mantém a face voltada ao piloto (+Z), mas escala pela dimensão real do GLB.
+    const screenW = Math.min(0.145, size.x * 0.235);
+    const screenH = Math.min(0.118, size.y * 0.27);
+    const screenY = center.y + size.y * 0.10;
+    const screenZ = bounds.max.z + Math.max(0.006, size.z * 0.12);
     const group = new THREE.Group();
     group.name = 'atr72_functional_displays';
     AV.root.add(group);
 
     const screens = [];
     for (let i = 0; i < TYPES.length; i++) {
-      const x = center.x + (i - 1) * screenW * 1.08;
+      const x = center.x + (i - 1) * screenW * 1.10;
       screens.push(makeScreen(group, TYPES[i], x, screenY, screenZ, screenW, screenH));
     }
     panel = { root: AV.root, group, screens, plate, screenW, screenH };
