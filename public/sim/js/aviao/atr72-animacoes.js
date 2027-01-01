@@ -12,6 +12,8 @@
   let bound = false;
   let activeAV = null;
   let cargoDoorPos = 0;
+  let passengerDoorPos = 0;
+  let passengerDoorSign = 1;
   let yokeRollParts = [];
 
   function save(name, object, AV) {
@@ -55,6 +57,8 @@
     bound = false;
     activeAV = AV;
     cargoDoorPos = 0;
+    passengerDoorPos = 0;
+    passengerDoorSign = 1;
     yokeRollParts = [];
 
     // Manche: o grupo de rolagem e a haste de arfagem já existem no GLB.
@@ -90,14 +94,44 @@
 
     // A porta de carga é uma peça separada no GLB. A dobradiça fica na borda
     // superior externa; o eixo longitudinal acompanha a fuselagem.
+    const localBounds = (object) => {
+      AV.root.updateMatrixWorld(true);
+      const inverse = AV.root.matrixWorld.clone().invert();
+      return new THREE.Box3().setFromObject(object).applyMatrix4(inverse);
+    };
     const cargoMesh = lift(model, AV, 'cargodr');
     if (cargoMesh) {
-      const bounds = new THREE.Box3().setFromObject(cargoMesh);
+      // A dobradiça usa coordenadas locais do avião (não coordenadas de mundo),
+      // evitando que o painel descreva um arco deslocado quando o avião gira.
+      const bounds = localBounds(cargoMesh);
       const hinge = new THREE.Vector3(bounds.min.x, bounds.max.y, (bounds.min.z + bounds.max.z) * 0.5);
       makePivot(AV, 'cargoDoor', cargoMesh, hinge);
     }
 
+    // A porta principal é uma peça independente do GLB. Só aceita nomes que
+    // identifiquem explicitamente a porta de entrada/passageiros; nunca usa a cargueira.
+    let passengerMesh = null;
+    model.traverse((o) => {
+      if (passengerMesh || !o.isObject3D || o === model) return;
+      if (/^(?:passenger|pax|entry|main|cabin)[ _-]*door(?:[._ -].*)?$/i.test(o.name) ||
+          /^(?:door|door_)(?:passenger|pax|entry|main|cabin)(?:[._ -].*)?$/i.test(o.name)) passengerMesh = o;
+    });
+    if (passengerMesh) {
+      passengerMesh = lift(model, AV, passengerMesh.name);
+      const bounds = localBounds(passengerMesh);
+      const center = bounds.getCenter(new THREE.Vector3());
+      const side = Math.sign(center.x) || 1;
+      passengerDoorSign = side;
+      // Dobradiça vertical na borda dianteira da porta; a folha abre para fora.
+      const hingeZ = bounds.min.z;
+      const hinge = new THREE.Vector3(side > 0 ? bounds.max.x : bounds.min.x, center.y, hingeZ);
+      makePivot(AV, 'passengerDoor', passengerMesh, hinge);
+    } else {
+      console.info('[ATR72] porta de passageiros independente não encontrada no GLB; nenhuma geometria foi inventada.');
+    }
+
     AV.cargoDoorPos = 0;
+    AV.passengerDoorPos = 0;
     bound = true;
   }
 
@@ -143,13 +177,20 @@
     AV.cargoDoorPos = cargoDoorPos;
     const eased = cargoDoorPos * cargoDoorPos * (3 - 2 * cargoDoorPos);
     rotate(AV, 'cargoDoor', AXIS_Z, -1.12 * eased);
+
+    const passengerTarget = window.DFS_DOOR && window.DFS_DOOR.open() ? 1 : 0;
+    passengerDoorPos += Math.max(-step / 1.15, Math.min(step / 1.15, passengerTarget - passengerDoorPos));
+    AV.passengerDoorPos = passengerDoorPos;
+    const passengerEased = passengerDoorPos * passengerDoorPos * (3 - 2 * passengerDoorPos);
+    rotate(AV, 'passengerDoor', AXIS_Y, passengerDoorSign * 1.18 * passengerEased);
   }
 
   function reset() {
     cargoDoorPos = 0;
-    if (typeof AV !== 'undefined') AV.cargoDoorPos = 0;
+    passengerDoorPos = 0;
+    if (typeof AV !== 'undefined') { AV.cargoDoorPos = 0; AV.passengerDoorPos = 0; }
     if (typeof P !== 'undefined') P.cargoDoorSel = 0;
   }
 
-  window.DFS_ATR72_ANIM = { bind, update, reset };
+  window.DFS_ATR72_ANIM = { bind, update, reset, hasPassengerDoor: () => !!(activeAV && activeAV.parts && activeAV.parts.passengerDoor) };
 })();
