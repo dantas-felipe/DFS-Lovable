@@ -69,8 +69,12 @@ async function init() {
     let auto = null; try { auto = JSON.parse(sessionStorage.getItem('dfs_auto') || 'null'); sessionStorage.removeItem('dfs_auto'); } catch (e) { /* sem armazenamento */ }
     if (auto && !hop) { try { await ensureAircraft(auto.ac); activateAircraft(auto.ac); } catch (e) { console.warn(e); } window.DFS_API.startFlight(auto.orig, auto.fuel); }   // veio do plano de voo: já decola da origem   // veio de um salto de região: continua o voo de onde parou
   } catch (err) {
-    console.error(err);
-    console.error('[carregamento]', err); $('loadErrText').textContent = 'Parte do simulador não carregou. Verifique sua conexão e tente novamente.';
+    console.error('[carregamento] Falha ao inicializar o simulador:', err);
+    const detail = err && (err.stack || err.message) ? (err.stack || err.message) : String(err);
+    const message = 'Falha ao carregar: ' + (err && err.message ? err.message : String(err));
+    const errorText = $('loadErrText');
+    errorText.textContent = message;
+    errorText.title = detail;
     $('loadErr').classList.remove('hidden');
   }
 }
