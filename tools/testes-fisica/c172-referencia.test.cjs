@@ -48,7 +48,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   T.ok(Number.isFinite(rear.cg) && rear.cg > base.cg, 'passageiro traseiro desloca o CG para trás');
   sim.run('DFS_WB.reset(); DFS_WB.setLoad("baggage1", 10)');
   const area1 = sim.get('DFS_WB.compute(1, AC)').cg;
-  sim.run('DFS_WB.reset(); DFS_WB.setLoad("baggage2", 10)');
+  sim.run('DFS_WB.reset(); DFS_WB.setLoad("baggage1", 0); DFS_WB.setLoad("baggage2", 10)');
   const area2 = sim.get('DFS_WB.compute(1, AC)').cg;
   T.ok(area2 > area1, 'mesma massa no bagageiro 2 desloca mais o CG para trás que no 1');
 
