@@ -59,9 +59,9 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
 
   T.section('5) inércia incremental pela distribuição longitudinal');
   sim.run('DFS_WB.reset(); DFS_WB.apply(AC, P)');
-  const inertiaBase = sim.get('({ ...P.inertia, delta: P.inertiaDeltaLongitudinal })');
+  const inertiaBase = sim.get('({ ...P.inertia, delta: P.inertiaDeltaLongitudinal, scale: P.inertiaScale })');
   T.ok(Math.abs(inertiaBase.delta) < 1e-8, 'carga padrão conserva a referência anterior de inércia');
-  T.ok(near(inertiaBase.Ixx, ac.Ixx * P.inertiaScale, 1e-8), 'Ixx mantém a escala-base sem inventar coordenadas laterais/verticais');
+  T.ok(near(inertiaBase.Ixx, ac.Ixx * inertiaBase.scale, 1e-8), 'Ixx mantém a escala-base sem inventar coordenadas laterais/verticais');
 
   sim.run('DFS_WB.reset(); DFS_WB.setLoad("baggage1", 10); DFS_WB.apply(AC, P)');
   const inertiaArea1 = sim.get('({ ...P.inertia, delta: P.inertiaDeltaLongitudinal, scale: P.inertiaScale })');
