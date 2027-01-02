@@ -3,8 +3,8 @@
    PESO E BALANCEAMENTO
    C172S: estações do POH (FS em polegadas), convertidas para metros e
    referenciadas ao braço de CG vazio configurado para este perfil.
-   Atenção: o braço vazio de 39,5 in é uma referência de simulação; cada
-   aeronave real exige sua própria ficha de pesagem e braço vazio.
+   Atenção: 39,5 in é uma referência de simulação; cada aeronave real exige
+   sua própria ficha de pesagem e braço vazio.
    Eixo longitudinal: +x = para trás.
    ========================================================================= */
 const DFS_WB = (() => {
@@ -62,6 +62,38 @@ const DFS_WB = (() => {
     };
   }
 
+  function pointMassMoment(fuelKg, stations, cg, p, fuelArm) {
+    // Momento de inércia longitudinal conhecido: massas pontuais distribuídas
+    // somente no eixo x. A estrutura vazia é referenciada ao seu CG (x = 0).
+    let value = p.emptyMass * cg * cg + fuelKg * (fuelArm - cg) ** 2;
+    for (const spec of Object.values(stations)) {
+      value += spec.kg * (spec.arm - cg) ** 2;
+    }
+    return value;
+  }
+
+  function c172LongitudinalDelta(wb, p, ac, fuelArm) {
+    // Calibração incremental: conserva exatamente a inércia antiga na carga
+    // padrão e corrige apenas a redistribuição longitudinal em relação a ela.
+    // Sem coordenadas y/z, não estima Ixx nem produtos de inércia.
+    const referenceLoad = { pilot: 82, copilot: 0, rear: 0, baggage1: 10, baggage2: 0 };
+    const referenceStations = {};
+    let referenceMass = p.emptyMass + (ac.mf || 0);
+    let referenceMoment = (ac.mf || 0) * fuelArm;
+    for (const [key, spec] of Object.entries(p.stations)) {
+      let kg = clamp(Number(referenceLoad[key]) || 0, 0, spec.max);
+      if (key === 'baggage1') kg = Math.min(kg, p.baggageCombinedMax || kg);
+      const arm = stationArm(spec, p);
+      referenceStations[key] = { kg, arm };
+      referenceMass += kg;
+      referenceMoment += kg * arm;
+    }
+    const referenceCg = referenceMoment / referenceMass;
+    const referenceJ = pointMassMoment(ac.mf || 0, referenceStations, referenceCg, p, fuelArm);
+    const currentJ = pointMassMoment(wb.fuelMass, wb.stations, wb.cg, p, fuelArm);
+    return currentJ - referenceJ * (wb.mass / referenceMass);
+  }
+
   function compute(fuelFrac, ac) {
     const p = profile();
     const fuel = (ac.mf || 0) * clamp(fuelFrac, 0, 1);
@@ -74,7 +106,7 @@ const DFS_WB = (() => {
     let baggage1 = 0, baggage2 = 0;
     for (const key of Object.keys(p.stations)) {
       const spec = p.stations[key];
-      let kg = clamp(Number(load[key === 'baggage' ? 'baggage1' : key]) || 0, 0, spec.max);
+      const kg = clamp(Number(load[key === 'baggage' ? 'baggage1' : key]) || 0, 0, spec.max);
       if (key === 'baggage1' || key === 'baggage') baggage1 = kg;
       else if (key === 'baggage2') baggage2 = kg;
     }
@@ -99,7 +131,7 @@ const DFS_WB = (() => {
     const min = limits.minM / Math.max(ac.c || 1, 0.01);
     const max = limits.maxM / Math.max(ac.c || 1, 0.01);
     return {
-      mass, fuelMass: fuel, cg, cgNorm, cgMinM: limits.minM, cgMaxM: limits.maxM,
+      mass, fuelMass: fuel, fuelArm, cg, cgNorm, cgMinM: limits.minM, cgMaxM: limits.maxM,
       min, max, maxMass: p.maxMass, cgRefNorm: p.cgRefNorm,
       cgWithin: cg >= limits.minM && cg <= limits.maxM,
       weightWithin: mass <= p.maxMass,
@@ -116,11 +148,20 @@ const DFS_WB = (() => {
     P.cgNorm = wb.cgNorm;
     P.cgRefNorm = wb.cgRefNorm;
     P.wb = wb;
-    // Inércias continuam na aproximação anterior nesta etapa. O cálculo
-    // tensorial por estações será introduzido e validado separadamente.
     const km = wb.mass / Math.max(ac.mRef, 1);
     const spread = 1 + Math.min(0.08, Math.abs(wb.cgNorm) * 0.10);
-    P.inertiaScale = km * spread;
+    const baseScale = km * spread;
+    let deltaLongitudinal = 0;
+    if ((window.DFS_CURRENT_AIRCRAFT || 'c172') === 'c172') {
+      deltaLongitudinal = c172LongitudinalDelta(wb, profile(), ac, wb.fuelArm);
+    }
+    P.inertiaScale = baseScale;
+    P.inertiaDeltaLongitudinal = deltaLongitudinal;
+    P.inertia = {
+      Ixx: Math.max(1, ac.Ixx * baseScale),
+      Iyy: Math.max(1, ac.Iyy * baseScale + deltaLongitudinal),
+      Izz: Math.max(1, ac.Izz * baseScale + deltaLongitudinal),
+    };
     return wb;
   }
 
