@@ -77,12 +77,8 @@ const DFS_WB = (() => {
     // Calibração incremental: conserva exatamente a inércia antiga na carga
     // padrão e corrige apenas a redistribuição longitudinal em relação a ela.
     // Sem coordenadas y/z, não estima Ixx nem produtos de inércia.
-    // A referência usa o mesmo combustível efetivamente carregado no estado
-    // atual. Usar ac.mf (capacidade total) deslocava a referência quando o
-    // tanque estava parcial ou vazio, criando uma correção artificial de inércia.
-    const referenceFuelKg = wb.fuelMass;
-    let referenceMass = p.emptyMass + referenceFuelKg;
-    let referenceMoment = referenceFuelKg * fuelArm;
+    let referenceMass = p.emptyMass + (ac.mf || 0);
+    let referenceMoment = (ac.mf || 0) * fuelArm;
     for (const key in p.stations) {
       const spec = p.stations[key];
       let kg = key === 'pilot' ? 82 : key === 'baggage1' ? 10 : 0;
@@ -93,7 +89,7 @@ const DFS_WB = (() => {
     }
     const referenceCg = referenceMoment / referenceMass;
     let referenceJ = p.emptyMass * referenceCg * referenceCg
-      + referenceFuelKg * (fuelArm - referenceCg) ** 2;
+      + (ac.mf || 0) * (fuelArm - referenceCg) ** 2;
     for (const key in p.stations) {
       const spec = p.stations[key];
       const kg = clamp(key === 'pilot' ? 82 : key === 'baggage1' ? 10 : 0, 0, spec.max);
