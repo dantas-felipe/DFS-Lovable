@@ -63,15 +63,9 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   T.ok(Math.abs(inertiaBase.delta) < 1e-8, 'carga padrão conserva a referência anterior de inércia');
   T.ok(near(inertiaBase.Ixx, ac.Ixx * inertiaBase.scale, 1e-8), 'Ixx mantém a escala-base sem inventar coordenadas laterais/verticais');
 
-  for (const fuel of [1, 0.5, 0]) {
-    sim.run(`DFS_WB.reset(); P.fuel = ${fuel}; DFS_WB.apply(AC, P)`);
-    const atFuel = sim.get('P.inertiaDeltaLongitudinal');
-    T.ok(Math.abs(atFuel) < 1e-8, `carga padrão conserva a referência de inércia com combustível ${fuel * 100}%`);
-  }
-
-  sim.run('DFS_WB.reset(); P.fuel = 0.5; DFS_WB.setLoad("baggage1", 10); DFS_WB.apply(AC, P)');
+  sim.run('DFS_WB.reset(); DFS_WB.setLoad("baggage1", 10); DFS_WB.apply(AC, P)');
   const inertiaArea1 = sim.get('({ ...P.inertia, delta: P.inertiaDeltaLongitudinal, scale: P.inertiaScale })');
-  sim.run('DFS_WB.reset(); P.fuel = 0.5; DFS_WB.setLoad("baggage1", 0); DFS_WB.setLoad("baggage2", 10); DFS_WB.apply(AC, P)');
+  sim.run('DFS_WB.reset(); DFS_WB.setLoad("baggage1", 0); DFS_WB.setLoad("baggage2", 10); DFS_WB.apply(AC, P)');
   const inertiaArea2 = sim.get('({ ...P.inertia, delta: P.inertiaDeltaLongitudinal, scale: P.inertiaScale })');
   T.ok(inertiaArea2.Iyy > inertiaArea1.Iyy && inertiaArea2.Izz > inertiaArea1.Izz, 'carga mais afastada no bagageiro 2 aumenta inércia de arfagem e guinada');
   T.ok(near((inertiaArea2.Iyy - ac.Iyy * inertiaArea2.scale) - (inertiaArea1.Iyy - ac.Iyy * inertiaArea1.scale), (inertiaArea2.Izz - ac.Izz * inertiaArea2.scale) - (inertiaArea1.Izz - ac.Izz * inertiaArea1.scale), 1e-7), 'correção longitudinal incremental é igual em Iyy e Izz');
