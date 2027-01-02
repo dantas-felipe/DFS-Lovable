@@ -73,8 +73,9 @@ async function init() {
     const detail = err && (err.stack || err.message) ? (err.stack || err.message) : String(err);
     const message = 'Falha ao carregar: ' + (err && err.message ? err.message : String(err));
     const errorText = $('loadErrText');
-    errorText.textContent = message;
+    errorText.textContent = message + '\n\nDetalhes técnicos:\n' + detail;
     errorText.title = detail;
+    errorText.style.cssText += ';white-space:pre-wrap;overflow-wrap:anywhere;max-height:38vh;overflow:auto;text-align:left;font-size:12px';
     $('loadErr').classList.remove('hidden');
   }
 }
