@@ -65,7 +65,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
 
   sim.run('DFS_WB.reset(); DFS_WB.setLoad("baggage1", 10); DFS_WB.apply(AC, P)');
   const inertiaArea1 = sim.get('({ ...P.inertia, delta: P.inertiaDeltaLongitudinal, scale: P.inertiaScale })');
-  sim.run('DFS_WB.reset(); DFS_WB.setLoad("baggage2", 10); DFS_WB.apply(AC, P)');
+  sim.run('DFS_WB.reset(); DFS_WB.setLoad("baggage1", 0); DFS_WB.setLoad("baggage2", 10); DFS_WB.apply(AC, P)');
   const inertiaArea2 = sim.get('({ ...P.inertia, delta: P.inertiaDeltaLongitudinal, scale: P.inertiaScale })');
   T.ok(inertiaArea2.Iyy > inertiaArea1.Iyy && inertiaArea2.Izz > inertiaArea1.Izz, 'carga mais afastada no bagageiro 2 aumenta inércia de arfagem e guinada');
   T.ok(near((inertiaArea2.Iyy - AC.Iyy * inertiaArea2.scale) - (inertiaArea1.Iyy - AC.Iyy * inertiaArea1.scale), (inertiaArea2.Izz - AC.Izz * inertiaArea2.scale) - (inertiaArea1.Izz - AC.Izz * inertiaArea1.scale), 1e-7), 'correção longitudinal incremental é igual em Iyy e Izz');
