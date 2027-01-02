@@ -57,6 +57,20 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   T.ok(near(baggageLimit.stations.baggage1.kg + baggageLimit.stations.baggage2.kg, 54.4, 0.01), 'bagagem combinada limitada a 120 lb');
   T.ok(near(baggageLimit.stations.baggage2.kg, 22.7, 0.01), 'bagageiro 2 respeita limite de 50 lb');
 
+  T.section('5) inércia incremental pela distribuição longitudinal');
+  sim.run('DFS_WB.reset(); DFS_WB.apply(AC, P)');
+  const inertiaBase = sim.get('({ ...P.inertia, delta: P.inertiaDeltaLongitudinal })');
+  T.ok(Math.abs(inertiaBase.delta) < 1e-8, 'carga padrão conserva a referência anterior de inércia');
+  T.ok(near(inertiaBase.Ixx, AC.Ixx * P.inertiaScale, 1e-8), 'Ixx mantém a escala-base sem inventar coordenadas laterais/verticais');
+
+  sim.run('DFS_WB.reset(); DFS_WB.setLoad("baggage1", 10); DFS_WB.apply(AC, P)');
+  const inertiaArea1 = sim.get('({ ...P.inertia, delta: P.inertiaDeltaLongitudinal })');
+  sim.run('DFS_WB.reset(); DFS_WB.setLoad("baggage2", 10); DFS_WB.apply(AC, P)');
+  const inertiaArea2 = sim.get('({ ...P.inertia, delta: P.inertiaDeltaLongitudinal })');
+  T.ok(inertiaArea2.Iyy > inertiaArea1.Iyy && inertiaArea2.Izz > inertiaArea1.Izz, 'carga mais afastada no bagageiro 2 aumenta inércia de arfagem e guinada');
+  T.ok(near(inertiaArea2.Iyy - inertiaArea1.Iyy, inertiaArea2.Izz - inertiaArea1.Izz, 1e-7), 'correção longitudinal é igual em Iyy e Izz');
+  T.ok(near(inertiaArea2.Ixx, inertiaArea1.Ixx, 1e-8), 'mesma massa mantém Ixx igual sem coordenadas y/z');
+
   sim.run('DFS_WB.reset()');
 
   T.done();
