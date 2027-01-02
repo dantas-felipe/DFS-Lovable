@@ -529,9 +529,12 @@ function physicsStep(dt) {
   P.ay = _v1.dot(P.right) / (AC.mass * G);
   // integra rotação (equações de Euler)
   const p = P.w.x, q = P.w.y, r = P.w.z, km = P.inertiaScale || AC.mass / AC.mRef;
-  P.w.x += (tau.L - (AC.Izz - AC.Iyy) * km * q * r) / (AC.Ixx * km) * dt;
-  P.w.y += (tau.M - (AC.Ixx - AC.Izz) * km * p * r) / (AC.Iyy * km) * dt;
-  P.w.z += (tau.N - (AC.Iyy - AC.Ixx) * km * p * q) / (AC.Izz * km) * dt;
+  const Ixx = P.inertia && Number.isFinite(P.inertia.Ixx) ? P.inertia.Ixx : AC.Ixx * km;
+  const Iyy = P.inertia && Number.isFinite(P.inertia.Iyy) ? P.inertia.Iyy : AC.Iyy * km;
+  const Izz = P.inertia && Number.isFinite(P.inertia.Izz) ? P.inertia.Izz : AC.Izz * km;
+  P.w.x += (tau.L - (Izz - Iyy) * q * r) / Ixx * dt;
+  P.w.y += (tau.M - (Ixx - Izz) * p * r) / Iyy * dt;
+  P.w.z += (tau.N - (Iyy - Ixx) * p * q) / Izz * dt;
   wModel(_v1);
   const wl = _v1.length();
   if (wl > 1e-7) { _q.setFromAxisAngle(_v1.divideScalar(wl), wl * dt); P.q.multiply(_q).normalize(); }
