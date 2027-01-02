@@ -10,7 +10,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
 (async () => {
   const { makeSim } = await require('./hil.cjs').ready();
   const sim = makeSim();
-  const ac = sim.get('({ S: AC.S, b: AC.b, c: AC.c, Ixx: AC.Ixx, Iyy: AC.Iyy, Izz: AC.Izz, m0: AC.m0, mf: AC.mf, vne: AC.vne })');
+  const ac = sim.get('({ S: AC.S, b: AC.b, c: AC.c, Ixx: ac.Ixx, Iyy: ac.Iyy, Izz: ac.Izz, m0: AC.m0, mf: AC.mf, vne: AC.vne })');
 
   T.section('1) geometria e inércia — referência C172P em unidades SI');
   T.ok(near(ac.S, 16.2, 0.15), `área alar ${ac.S} m² (referência ≈ 16,16 m²)`);
@@ -61,15 +61,15 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   sim.run('DFS_WB.reset(); DFS_WB.apply(AC, P)');
   const inertiaBase = sim.get('({ ...P.inertia, delta: P.inertiaDeltaLongitudinal })');
   T.ok(Math.abs(inertiaBase.delta) < 1e-8, 'carga padrão conserva a referência anterior de inércia');
-  T.ok(near(inertiaBase.Ixx, AC.Ixx * P.inertiaScale, 1e-8), 'Ixx mantém a escala-base sem inventar coordenadas laterais/verticais');
+  T.ok(near(inertiaBase.Ixx, ac.Ixx * P.inertiaScale, 1e-8), 'Ixx mantém a escala-base sem inventar coordenadas laterais/verticais');
 
   sim.run('DFS_WB.reset(); DFS_WB.setLoad("baggage1", 10); DFS_WB.apply(AC, P)');
   const inertiaArea1 = sim.get('({ ...P.inertia, delta: P.inertiaDeltaLongitudinal, scale: P.inertiaScale })');
   sim.run('DFS_WB.reset(); DFS_WB.setLoad("baggage1", 0); DFS_WB.setLoad("baggage2", 10); DFS_WB.apply(AC, P)');
   const inertiaArea2 = sim.get('({ ...P.inertia, delta: P.inertiaDeltaLongitudinal, scale: P.inertiaScale })');
   T.ok(inertiaArea2.Iyy > inertiaArea1.Iyy && inertiaArea2.Izz > inertiaArea1.Izz, 'carga mais afastada no bagageiro 2 aumenta inércia de arfagem e guinada');
-  T.ok(near((inertiaArea2.Iyy - AC.Iyy * inertiaArea2.scale) - (inertiaArea1.Iyy - AC.Iyy * inertiaArea1.scale), (inertiaArea2.Izz - AC.Izz * inertiaArea2.scale) - (inertiaArea1.Izz - AC.Izz * inertiaArea1.scale), 1e-7), 'correção longitudinal incremental é igual em Iyy e Izz');
-  T.ok(near(inertiaArea2.Ixx, AC.Ixx * inertiaArea2.scale, 1e-8), 'Ixx recebe somente a escala-base, sem correção longitudinal inventada');
+  T.ok(near((inertiaArea2.Iyy - ac.Iyy * inertiaArea2.scale) - (inertiaArea1.Iyy - ac.Iyy * inertiaArea1.scale), (inertiaArea2.Izz - ac.Izz * inertiaArea2.scale) - (inertiaArea1.Izz - ac.Izz * inertiaArea1.scale), 1e-7), 'correção longitudinal incremental é igual em Iyy e Izz');
+  T.ok(near(inertiaArea2.Ixx, ac.Ixx * inertiaArea2.scale, 1e-8), 'Ixx recebe somente a escala-base, sem correção longitudinal inventada');
 
   sim.run('DFS_WB.reset()');
 
