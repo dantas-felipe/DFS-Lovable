@@ -66,7 +66,8 @@ const DFS_WB = (() => {
     // Momento de inércia longitudinal conhecido: massas pontuais distribuídas
     // somente no eixo x. A estrutura vazia é referenciada ao seu CG (x = 0).
     let value = p.emptyMass * cg * cg + fuelKg * (fuelArm - cg) ** 2;
-    for (const spec of Object.values(stations)) {
+    for (const key in stations) {
+      const spec = stations[key];
       value += spec.kg * (spec.arm - cg) ** 2;
     }
     return value;
@@ -76,20 +77,24 @@ const DFS_WB = (() => {
     // Calibração incremental: conserva exatamente a inércia antiga na carga
     // padrão e corrige apenas a redistribuição longitudinal em relação a ela.
     // Sem coordenadas y/z, não estima Ixx nem produtos de inércia.
-    const referenceLoad = { pilot: 82, copilot: 0, rear: 0, baggage1: 10, baggage2: 0 };
-    const referenceStations = {};
     let referenceMass = p.emptyMass + (ac.mf || 0);
     let referenceMoment = (ac.mf || 0) * fuelArm;
-    for (const [key, spec] of Object.entries(p.stations)) {
-      let kg = clamp(Number(referenceLoad[key]) || 0, 0, spec.max);
+    for (const key in p.stations) {
+      const spec = p.stations[key];
+      let kg = key === 'pilot' ? 82 : key === 'baggage1' ? 10 : 0;
+      kg = clamp(kg, 0, spec.max);
       if (key === 'baggage1') kg = Math.min(kg, p.baggageCombinedMax || kg);
-      const arm = stationArm(spec, p);
-      referenceStations[key] = { kg, arm };
       referenceMass += kg;
-      referenceMoment += kg * arm;
+      referenceMoment += kg * stationArm(spec, p);
     }
     const referenceCg = referenceMoment / referenceMass;
-    const referenceJ = pointMassMoment(ac.mf || 0, referenceStations, referenceCg, p, fuelArm);
+    let referenceJ = p.emptyMass * referenceCg * referenceCg
+      + (ac.mf || 0) * (fuelArm - referenceCg) ** 2;
+    for (const key in p.stations) {
+      const spec = p.stations[key];
+      const kg = clamp(key === 'pilot' ? 82 : key === 'baggage1' ? 10 : 0, 0, spec.max);
+      referenceJ += kg * (stationArm(spec, p) - referenceCg) ** 2;
+    }
     const currentJ = pointMassMoment(wb.fuelMass, wb.stations, wb.cg, p, fuelArm);
     return currentJ - referenceJ * (wb.mass / referenceMass);
   }
@@ -157,11 +162,10 @@ const DFS_WB = (() => {
     }
     P.inertiaScale = baseScale;
     P.inertiaDeltaLongitudinal = deltaLongitudinal;
-    P.inertia = {
-      Ixx: Math.max(1, ac.Ixx * baseScale),
-      Iyy: Math.max(1, ac.Iyy * baseScale + deltaLongitudinal),
-      Izz: Math.max(1, ac.Izz * baseScale + deltaLongitudinal),
-    };
+    const inertia = P.inertia || (P.inertia = { Ixx: 0, Iyy: 0, Izz: 0 });
+    inertia.Ixx = Math.max(1, ac.Ixx * baseScale);
+    inertia.Iyy = Math.max(1, ac.Iyy * baseScale + deltaLongitudinal);
+    inertia.Izz = Math.max(1, ac.Izz * baseScale + deltaLongitudinal);
     return wb;
   }
 
