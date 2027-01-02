@@ -68,8 +68,10 @@ function loadFuelTruckTpl() {
       const m = new THREE.Mesh(g, /001/.test(o.material.name) ? mCab : mCarga); m.name = o.name; m.castShadow = m.receiveShadow = true;
       const meio = g.boundingBox.getCenter(new THREE.Vector3());
       if (/wheels/.test(o.name)) {   // gira em torno do próprio eixo
-        g.translate(-meio.x, -meio.y, -meio.z); m.position.copy(meio);
-        m.userData.raio = (g.boundingBox.max.y - g.boundingBox.min.y) / 2; g.computeBoundingBox(); m.userData.raio = g.boundingBox.max.y;
+        g.translate(-meio.x, -meio.y, -meio.z);
+        g.computeBoundingBox();
+        m.position.copy(meio);
+        m.userData.raio = Math.max(0.01, (g.boundingBox.max.y - g.boundingBox.min.y) / 2);
       }
       if (/^Beacon/.test(o.name)) beacon.copy(meio);
       wrap.add(m);
