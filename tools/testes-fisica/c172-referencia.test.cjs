@@ -10,7 +10,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
 (async () => {
   const { makeSim } = await require('./hil.cjs').ready();
   const sim = makeSim();
-  const ac = sim.get('({ S: AC.S, b: AC.b, c: AC.c, Ixx: ac.Ixx, Iyy: ac.Iyy, Izz: ac.Izz, m0: AC.m0, mf: AC.mf, vne: AC.vne })');
+  const ac = sim.get('({ S: AC.S, b: AC.b, c: AC.c, Ixx: AC.Ixx, Iyy: AC.Iyy, Izz: AC.Izz, m0: AC.m0, mf: AC.mf, vne: AC.vne })');
 
   T.section('1) geometria e inércia — referência C172P em unidades SI');
   T.ok(near(ac.S, 16.2, 0.15), `área alar ${ac.S} m² (referência ≈ 16,16 m²)`);
